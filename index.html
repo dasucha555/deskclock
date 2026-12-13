@@ -13,7 +13,7 @@
   District data: OpenGISData-Thailand (CC BY 4.0). Weather: Open-Meteo. Photos: Picsum.
   Holidays (2025-2040) pre-computed from python-holidays (MIT); lunar dates computed in the browser.
 -->
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body class="theme-light">
 <div id="bgphoto"></div>
@@ -30,6 +30,7 @@
   <div id="fc-mid"><div id="fc-box"><div id="fc-temp"></div><div id="fc-clock">00:00</div></div></div>
   <div id="fc-extra"></div>
   <div id="fc-wx" class="card"></div>
+  <a id="fc-news" class="card news-line" style="display:none;" target="_blank" rel="noopener"></a>
   <div id="fc-slots-wrap"><div id="fc-big" style="display:none;"></div><div id="fc-slots"></div></div>
   <div id="fc-sync" class="mu"></div>
   <div id="fc-hint" class="mu">&nbsp;</div>
@@ -61,7 +62,6 @@
       </div>
       <div id="left-bottom">
         <div id="rain-alert" class="alert warn" style="display:none;"></div>
-        <div id="news-card" class="alert" style="display:none;"><span id="news-badge" class="news-tag">ข่าวต้นชั่วโมง</span><span id="news-text"></span></div>
       </div>
     </div>
     <div id="right">
@@ -79,6 +79,7 @@
         class="sep mu">|</span><span class="mu">สูงสุด <b id="tmax" class="val">--°</b> <span id="tmax-t"></span></span><span
         class="sep mu">|</span><span class="mu">UV <b id="uv-max" class="val">--</b> <span id="uv-level"></span> <span id="uv-t"></span></span>
     </div>
+    <a id="news-line" class="card news-line" style="display:none;" target="_blank" rel="noopener"></a>
     <div id="slots-wrap"><div id="big-panel" style="display:none;"></div><div id="slots"></div></div>
     <div id="sync-row"><div id="sync" class="mu"><b id="strip-label"></b> · <span id="sync-text"></span></div></div>
   </div>
@@ -262,8 +263,8 @@
 <audio id="radio-audio" preload="none"></audio>
 <div id="resume-tip">▶ แตะที่ใดก็ได้บนจอ เพื่อเปิดวิทยุต่อ<small id="resume-name"></small></div>
 <!-- ลำดับห้ามสลับ · แก้ไฟล์แล้วให้เพิ่มเลข ?v= กันเครื่องจำไฟล์เก่า -->
-<script src="data.js?v=3"></script>
-<script src="ui.js?v=3"></script>
-<script src="football.js?v=3"></script>
+<script src="data.js?v=4"></script>
+<script src="ui.js?v=4"></script>
+<script src="football.js?v=4"></script>
 </body>
 </html>

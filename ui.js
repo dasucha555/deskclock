@@ -23,7 +23,7 @@ var appState = {
     dayColor: true, shift: false, page: 0, fullClock: false, bgOpacity: 5, lastHourKey: "", loadedAt: 0,
     radioMode: "idle", isPlaying: false, usingBackup: false, reconnectCount: 0,
     checkTimer: null, reconnectTimer: null, weatherRetryTimer: null, newsRetryTimer: null,
-    lastMinuteKey: "", lastDayKey: "", gpsLocation: null, newsList: [], newsCycleIndex: 0,
+    lastMinuteKey: "", lastDayKey: "", gpsLocation: null, newsPool: {},
     calY: 0, calM: 0, calPicked: "", calReturnTimer: null, wxData: null, dailyWx: {}, stripKey: "",
     sunRise: null, sunSet: null, nextRise: null, scale: 1, narrow: false
 };
@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 3;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 4;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -302,7 +302,7 @@ function layoutFullClock() {
     var h = window.innerHeight, w = window.innerWidth, rem = 16 * appState.scale;
     var fc = $("fullclock"), el = $("fc-clock"), mid = $("fc-mid");
     fc.style.height = h + "px";
-    var other = $("fc-top").offsetHeight + $("fc-extra").offsetHeight + $("fc-wx").offsetHeight + $("fc-slots-wrap").offsetHeight + $("fc-sync").offsetHeight + $("fc-hint").offsetHeight + rem * 1.6;
+    var other = $("fc-top").offsetHeight + $("fc-extra").offsetHeight + $("fc-wx").offsetHeight + $("fc-news").offsetHeight + $("fc-slots-wrap").offsetHeight + $("fc-sync").offsetHeight + $("fc-hint").offsetHeight + rem * 1.6;
     var availH = Math.max(100, h - other);
     var availW = w - rem * 2.2;
     el.style.fontSize = "100px";
@@ -444,6 +444,7 @@ function updateClockAndDate() {
     }
     var hourKey = dk + "-" + now.getHours();
     if (hourKey !== appState.lastHourKey) { appState.lastHourKey = hourKey; loadBackgroundPhoto(); }
+    if (now.getMinutes() % 30 === 28) { fetchNews(); }   /* fresh just before the news window */
     updateNewsVisibility(now);
     updateSunBar(now);
     checkDailyReload(now);
@@ -986,10 +987,10 @@ function renderWeather(data, cachedTime) {
     syncFullClock();
 }
 
-/* Bottom strip: picked calendar day (1 min) > :00-:20 7-day > :21-:59 today every 3 h */
+/* Bottom strip: picked calendar day (1 min) > :00-:30 7-day > :31-:59 today every 3 h */
 function stripMode(now) {
     if (appState.calPicked) { return "day:" + appState.calPicked; }
-    return now.getMinutes() <= 20 ? "week" : "today";
+    return now.getMinutes() <= 30 ? "week" : "today";
 }
 function slotHtml(label, icon, main, rainVal, extraCls, style) {
     return '<div class="slot card' + (extraCls || "") + '"' + (style ? ' style="' + style + '"' : "") + '><div class="t">' + label + "</div><div>" + icon +
@@ -1094,7 +1095,7 @@ function updateSunBar(now) {
     fill.style.width = Math.round(pct * 1000) / 10 + "%";
 }
 
-/* ===================== Top-of-hour news (last 24 h only) ===================== */
+/* ===================== News: :00-:02 and :30-:32, shown in place of the current weather ===================== */
 function scheduleNewsRetry() {
     if (appState.newsRetryTimer) { return; }
     appState.newsRetryTimer = setTimeout(function () { appState.newsRetryTimer = null; fetchNews(); }, 3 * 60 * 1000);
@@ -1127,7 +1128,7 @@ function freshItems(items, maxHours, mustMatch) {
         for (j = 0; mustMatch && j < mustMatch.length; j++) { if (st.title.indexOf(mustMatch[j]) !== -1) { ok = true; break; } }
         if (!ok) { continue; }
         seen[st.title] = 1;
-        out.push({ title: st.title, src: st.src, time: d });
+        out.push({ title: st.title, src: st.src, time: d, link: /^https?:\/\//.test(items[i].link || "") ? items[i].link : "" });
     }
     out.sort(function (a, b) { return b.time.getTime() - a.time.getTime(); });
     return out;
@@ -1144,13 +1145,10 @@ function fetchNews() {
     function done() {
         pending--;
         if (pending > 0) { return; }
-        var list = [], i;
-        if (res.local) { for (i = 0; i < res.local.length && i < 8; i++) { res.local[i].kind = "local"; list.push(res.local[i]); } }
-        if (res.gold && res.gold.length) { res.gold[0].kind = "gold"; list.push(res.gold[0]); }
-        if (res.lotto && res.lotto.length) { res.lotto[0].kind = "lotto"; list.push(res.lotto[0]); }
         if (res.local === null && res.gold === null && res.lotto === null) { scheduleNewsRetry(); return; }
-        appState.newsList = list;
-        appState.newsCycleIndex = 0;
+        var k, i;
+        for (k in res) { for (i = 0; res[k] && i < res[k].length; i++) { res[k][i].kind = k; } }
+        appState.newsPool = res;
         updateNewsVisibility(new Date());
     }
     var q = '"' + loc.district + '" OR "' + loc.province + '" when:1d';
@@ -1160,34 +1158,41 @@ function fetchNews() {
         res.lotto = freshItems(r.items || [], 18, ["รางวัลที่ 1"]); done();
     }, function () { done(); });
 }
-function newsTimeLabel(d) {
-    var now = new Date(), hm = padZero(d.getHours()) + ":" + padZero(d.getMinutes()) + " น.";
-    return (dateKey(d) === dateKey(now) ? "วันนี้ " : "เมื่อวาน ") + hm;
+function newsTimeLabel(d) { return padZero(d.getHours()) + ":" + padZero(d.getMinutes()) + " น."; }
+/* today only: newest local, gold, lottery; a missing one is filled with the next local story */
+function newsPick(now) {
+    var today = dateKey(now), pool = appState.newsPool;
+    function ofToday(list) {
+        var out = [], i;
+        for (i = 0; list && i < list.length; i++) { if (dateKey(list[i].time) === today) { out.push(list[i]); } }
+        return out;
+    }
+    var local = ofToday(pool.local), gold = ofToday(pool.gold), lotto = ofToday(pool.lotto);
+    var picks = local.slice(0, 1).concat(gold.slice(0, 1), lotto.slice(0, 1)), i;
+    for (i = 1; picks.length < 3 && i < local.length; i++) { picks.push(local[i]); }
+    return picks;
 }
-function isNewsWindow(d) { var m = d.getMinutes(); return m <= 5 || (m >= 30 && m <= 35); }
+function setNewsLine(el, base, html, link) {
+    el.style.display = html ? "block" : "none";
+    base.style.display = html ? "none" : "";
+    setIfChanged(el.id, html);
+    if (link) { el.setAttribute("href", link); } else { el.removeAttribute("href"); }
+}
+/* one story per minute, newest local story first */
 function updateNewsVisibility(now) {
-    var card = $("news-card");
-    if (!card) { return; }
-    var show = isNewsWindow(now) && appState.newsList.length > 0;
-    if (show) {
-        var it = appState.newsList[appState.newsCycleIndex % appState.newsList.length];
-        var badge = $("news-badge");
-        if (it.kind === "gold") { badge.className = "news-tag news-gold"; setText("news-badge", "ราคาทอง"); }
-        else if (it.kind === "lotto") { badge.className = "news-tag news-lotto"; setText("news-badge", "ผลสลากฯ"); }
-        else { badge.className = "news-tag"; setText("news-badge", "ข่าว • " + getLocationById(appState.locationId).district); }
-        setHtml("news-text", escHtml(it.title) + '<span class="news-meta mu">' + escHtml(newsTimeLabel(it.time) + (it.src ? " · " + it.src : "")) + "</span>");
-        var meta = $("news-text").innerHTML, at = meta.indexOf("<span");
-        appState.bigNews = '<div class="bn-title">' + $("news-badge").outerHTML.replace(/ id="[^"]*"/, "") + meta.substr(0, at) + "</div>" + meta.substr(at);
-    } else { appState.bigNews = ""; }
-    bigRender();
-    syncFullClock();
-}
-function cycleNews() {
-    var now = new Date();
-    if (!isNewsWindow(now) || appState.newsList.length === 0) { return; }
-    appState.newsCycleIndex = (appState.newsCycleIndex + 1) % appState.newsList.length;
-    updateNewsVisibility(now);
-    syncFullClock();
+    var minute = now.getMinutes() % 30, html = "", link = "", picks = minute < 3 ? newsPick(now) : [];
+    if (picks.length) {
+        var i = minute % picks.length, it = picks[i];
+        var tag = it.kind === "gold" ? "ราคาทอง" : (it.kind === "lotto" ? "ผลสลากฯ" : "ข่าว • " + getLocationById(appState.locationId).district);
+        var cls = it.kind === "gold" ? " news-gold" : (it.kind === "lotto" ? " news-lotto" : "");
+        link = it.link;
+        html = '<span class="news-meta mu">' + escHtml(newsTimeLabel(it.time) + (link ? " · แตะอ่าน ›" : "")) + '</span><span class="news-tag' + cls + '">' +
+               escHtml(tag) + "</span> <b>" + escHtml(it.title) + "</b>";
+    }
+    var wasShown = $("fc-news").style.display !== "none";
+    setNewsLine($("news-line"), $("now-line"), html, link);
+    setNewsLine($("fc-news"), $("fc-wx"), html, link);
+    if (wasShown !== !!html) { layoutPage(); layoutFullClock(); }
 }
 
 /* ===================== Background photo URL (Picsum) ===================== */
@@ -1454,7 +1459,7 @@ function onLocationDropdownChange() {
     var sel = $("loc-select");
     if (!sel || !sel.value || sel.value === appState.locationId) { return; }
     appState.locationId = sel.value; savePref(STORAGE_KEYS.locationId, appState.locationId);
-    appState.newsList = [];
+    appState.newsPool = {};
     fetchWeather(); fetchNews();
 }
 function watchSearchInput(inputId, onChange) {
@@ -1556,7 +1561,7 @@ function useCurrentPosition() {
         setText("gps-status", "ได้ตำแหน่งแล้ว: " + appState.gpsLocation.label + acc);
         $("loc-search").value = "";
         populateLocationSelect("");
-        appState.newsList = [];
+        appState.newsPool = {};
         fetchWeather(); fetchNews();
     }, function (err) {
         var msg = "หาตำแหน่งไม่สำเร็จ";
@@ -1815,9 +1820,7 @@ function initDashboard() {
     window.addEventListener("resize", onResize, false);
     window.addEventListener("orientationchange", function () { setTimeout(onResize, 300); }, false);
     setInterval(updateClockAndDate, 1000);
-    setInterval(cycleNews, 8000);
     setInterval(fetchWeather, 20 * 60 * 1000);
-    setInterval(fetchNews, 15 * 60 * 1000);
     initUpdates();
 }
 window.onload = initDashboard;

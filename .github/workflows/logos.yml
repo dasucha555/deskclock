@@ -1,0 +1,35 @@
+name: Update team logos
+on:
+  schedule:
+    - cron: "0 18 * * 0"   # จันทร์ 01:00 เวลาไทย
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [data.js, scripts/update_logos.py, .github/workflows/logos.yml]
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: logos
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/update_logos.py
+      - name: Commit if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add logos
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "อัปเดตโลโก้ทีม"
+          git pull --rebase
+          git push
+          # commit จาก Actions ไม่สั่งสร้าง Pages เอง
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

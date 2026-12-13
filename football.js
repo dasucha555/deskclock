@@ -31,13 +31,17 @@ function fbLogo(t) {
     var img = "";
     if (t.logo) {
         var small = t.logo.replace(/^https:\/\/a\.espncdn\.com(\/i\/.*)$/, "https://a.espncdn.com/combiner/i?img=$1&w=96&h=96");
-        img = '<img alt="" src="' + escHtml(small) + '" data-full="' + escHtml(t.logo) + '" onerror="fbImgError(this)">';
+        var id = String(t.id).replace(/\D/g, "");   /* our own copy first (scripts/update_logos.py) */
+        img = '<img alt="" src="' + escHtml(id ? "logos/" + id + ".png" : small) + '" data-small="' + escHtml(id ? small : "") +
+              '" data-full="' + escHtml(t.logo) + '" onerror="fbImgError(this)">';
     }
     return '<span class="fb-logo" style="background:' + t.color + ";color:" + fbInk(t.color) + ';"><i>' + escHtml(t.abbr) + "</i>" + img + "</span>";
 }
+/* our copy -> small ESPN copy -> full ESPN image -> club colour and short name */
 function fbImgError(img) {
-    var full = img.getAttribute("data-full");
-    if (full && img.src !== full) { img.removeAttribute("data-full"); img.src = full; }
+    var small = img.getAttribute("data-small"), full = img.getAttribute("data-full");
+    if (small) { img.removeAttribute("data-small"); img.src = small; }
+    else if (full && img.getAttribute("src") !== full) { img.removeAttribute("data-full"); img.src = full; }
     else if (img.parentNode) { img.parentNode.removeChild(img); }
 }
 function fbEventFrom(d) {
@@ -174,7 +178,7 @@ function fbAlertTick() {
             fbPaint(c.item, c.flip);
             if (age >= 8000) { c.steady = true; }
         }
-        if (age < (fb.queue.length ? 10000 : 30000)) { return; }
+        if (age < (fbIsSplit(c.item.kind) ? 10000 : 8000)) { return; }
     }
     if (!fb.queue.length) { if (c) { fbHideAlert(); } return; }
     var item = fb.queue.shift(), html = fbBarHtml(item);
@@ -195,13 +199,13 @@ function fbActiveSources() {
     }
     return out;
 }
-/* every 30 s while a match is on or about to start, otherwise every 10 minutes */
+/* every minute while a match is on or about to start, otherwise every 2 hours (waking just before kick-off) */
 function fbInterval(slug) {
-    var id, m, now = fbNow(), wait = 10 * 60000;
+    var id, m, now = fbNow(), wait = 2 * 3600000;
     for (id in fb.matches) {
         m = fb.matches[id];
-        if (m.slug === slug && (m.state === "in" || (m.state === "pre" && m.time - now < 60000 && now - m.time < 3 * 3600000))) { return 30000; }
-        if (m.slug === slug && m.state === "pre" && m.time > now) { wait = Math.min(wait, Math.max(30000, m.time - now)); }
+        if (m.slug === slug && (m.state === "in" || (m.state === "pre" && m.time - now <= 2 * 60000 && now - m.time < 3 * 3600000))) { return 60000; }
+        if (m.slug === slug && m.state === "pre" && m.time > now) { wait = Math.min(wait, Math.max(60000, m.time - now - 2 * 60000)); }
     }
     return wait;
 }
@@ -877,10 +881,10 @@ function fbMomentumHtml(m) {
     return '<div class="fb-mom">' + bars + '<u></u></div><div class="fb-sub">' + text + ' <span class="mu">(ประเมิน)</span></div>';
 }
 
-/* ---------- big panel where the forecast strip is: football alert > rain > news > live score ---------- */
+/* ---------- big panel where the forecast strip is: football alert > rain > live score ---------- */
 function bigLive() {
     var d = new Date(), id, m, g, list = [];
-    if (!appState.fbOn || d.getMinutes() % 5 !== 3 || d.getSeconds() >= 30) { return ""; }
+    if (!appState.fbOn || d.getMinutes() % 5 !== 3 || d.getSeconds() >= 10) { return ""; }
     for (id in fb.matches) { m = fb.matches[id]; g = fbGroupOf(m.slug); if (m.state === "in" && g && fbCfg.groups[g.id]) { list.push(m); } }
     if (!list.length) { return ""; }
     list.sort(function (a, b) { return a.id < b.id ? -1 : 1; });
@@ -893,8 +897,7 @@ function bigRender() {
     var html = "", kind = "", live;
     if (appState.fbOn && fb.current) { kind = "alert"; html = fbBarHtml(fb.current.item); }
     else if ($("slots").innerHTML.indexOf("rainslot") === -1) {
-        if (appState.bigNews) { kind = "news"; html = appState.bigNews; }
-        else { live = bigLive(); if (live) { kind = "live"; html = live; } }
+        live = bigLive(); if (live) { kind = "live"; html = live; }
     }
     if (html === (appState.bigHtml || "")) { return; }
     appState.bigHtml = html;
@@ -904,7 +907,7 @@ function bigRender() {
         el.innerHTML = html;
         el.style.display = html ? "block" : "none";
         $(ids[i][1]).style.display = html ? "none" : "";
-        if (kind !== "alert") { el.className = "card big-panel" + (kind === "news" ? " big-news" : " fb-bar fb-one fb-live"); el.removeAttribute("style"); el.style.display = html ? "block" : "none"; }
+        if (kind !== "alert") { el.className = "card big-panel fb-bar fb-one fb-live"; el.removeAttribute("style"); el.style.display = html ? "block" : "none"; }
         if (kind === "live") { el.style.borderLeftColor = fb.liveColors[0]; el.style.borderRightColor = fb.liveColors[1]; }
     }
     fbRelayout();
