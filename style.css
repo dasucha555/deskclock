@@ -359,10 +359,12 @@ body.theme-dark .fb-plain, body.theme-black .fb-plain { background: #1a1f27; col
 .fb-tabs .btn { margin: 0 0.3rem 0.4rem 0; }
 .fb-head { font-weight: 800; margin: 0.6rem 0 0.2rem 0; }
 .fb-match { border-radius: 0.6rem; border-left: 0.7rem solid !important; border-right: 0.7rem solid !important; padding: 0.35rem 0.4rem; margin-bottom: 0.4rem; cursor: pointer; }
-.fb-line { display: table; width: 100%; table-layout: fixed; font-weight: 700; }
-.fb-line > span { display: table-cell; vertical-align: middle; white-space: nowrap; overflow: hidden; }
+.fb-line { width: 100%; table-layout: fixed; border-collapse: collapse; font-weight: 700; }
+.fb-line td { vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0; }
 .fb-h { text-align: right; }
-.fb-s { width: 6.5rem; text-align: center; font-size: 1.35rem; }
+.fb-s { width: 5rem; text-align: center; font-size: 1.35rem; }
+.fb-lr { width: 5.6rem; text-align: left; }
+.fb-lr.h { text-align: right; }
 .fb-sub { text-align: center; font-size: 0.78rem; }
 .fb-ev { font-size: 0.85rem; line-height: 1.6; padding: 0.2rem 0.5rem 0 0.5rem; }
 .fb-opt { display: block; font-size: 1.05rem; padding: 0.55rem 0; border-bottom: 1px solid rgba(128,128,128,0.18); cursor: pointer; }
@@ -423,3 +425,69 @@ body.narrow .fb-row.fb-split td.fb-half, body.narrow .fb-row td.fb-mid { padding
 .fb-ev .ev-away { text-align: right; border-right: 0.4rem solid; padding-right: 0.4rem; margin-bottom: 0.2rem; }
 .fb-ev .fb-logo { font-size: 1.1rem; }
 .fb-ev { font-size: 1.1rem; }
+
+/* ---------- อันดับหลังโลโก้ (สูงครึ่งหนึ่งของโลโก้) ---------- */
+.fb-rank { display: inline-block; vertical-align: middle; font-weight: 800; line-height: 1.25; padding: 0 0.12em; border-radius: 0.2em; cursor: pointer; }
+.fb-rank small, #fb-table small { display: inline; font-size: 0.5em; font-weight: 700; }
+.up { color: #1b5e20; }
+.dn { color: #b71c1c; }
+.z1 { background: #cfe3fb; color: #1c1e21; }
+.z2 { background: #ffe2b8; color: #1c1e21; }
+.z3 { background: #f9cccc; color: #1c1e21; }
+.fb-line .fb-rank { font-size: 1.05rem; }
+.fb-row .fb-rank { font-size: 3rem; }               /* โลโก้ ~96px */
+body.narrow .fb-row .fb-rank { font-size: 1.65rem; }
+body.narrow .fb-line .fb-logo { font-size: 0.8rem; margin: 0 0.15em; }
+body.narrow .fb-line .fb-rank { font-size: 0.85rem; }
+body.narrow .fb-lr { width: 3.9rem; }
+body.narrow .fb-s { width: 3.6rem; font-size: 1.1rem; }
+.fb-legend { font-size: 0.8rem; margin-top: 0.5rem; }
+.fb-legend b { font-weight: 600; padding: 0 0.3rem; }
+
+/* ---------- ส่วนขยายของแต่ละคู่ ---------- */
+.fb-more-btn { min-height: 2.6rem; line-height: 2.6rem; text-align: center; font-weight: 700; color: #1976d2; cursor: pointer; font-size: 0.95rem; }
+body.theme-dark .fb-more-btn, body.theme-black .fb-more-btn { color: #64b5f6; }
+.fb-more { border-top: 1px solid rgba(128,128,128,0.3); padding: 0 0.5rem 0.3rem 0.5rem; font-size: 0.95rem; cursor: default; }
+.fb-t { font-weight: 800; margin: 0.6rem 0 0.25rem 0; }
+.fb-t .mu { font-weight: 400; font-size: 0.8rem; }
+.fb-prob { display: table; width: 100%; height: 0.85rem; table-layout: fixed; border-radius: 0.4rem; overflow: hidden; }
+.fb-prob i { display: table-cell; }
+.fb-pair, .fb-odds { width: 100%; border-collapse: collapse; }
+.fb-pair td { padding: 0.15rem 0; text-align: center; }
+.fb-pair td.l { text-align: left; }
+.fb-pair td.r { text-align: right; }
+.fb-odds { table-layout: fixed; }
+.fb-odds td { text-align: center; padding: 0.3rem; background: rgba(128,128,128,0.14); border: 3px solid transparent; background-clip: padding-box; }
+.fb-f { display: inline-block; width: 1.7rem; height: 1.7rem; line-height: 1.7rem; margin: 0 0.1rem; border-radius: 0.3rem; text-align: center; color: #fff; font-style: normal; font-weight: 700; }
+.fb-f.w { background: #2e7d32; }
+.fb-f.d { background: #6b7280; }
+.fb-f.l { background: #c62828; }
+.fb-h2h { padding: 0.15rem 0; }
+
+/* ---------- ทีมโปรด และตารางคะแนน ---------- */
+.fb-favs { padding: 0.4rem 0; }
+.fb-chip { display: inline-block; padding: 0.35rem 0.6rem; margin: 0.15rem 0; border-radius: 1rem; background: rgba(25,118,210,0.16); cursor: pointer; }
+.fb-teams { padding: 0 0 0.3rem 1rem; }
+.fb-team { display: inline-block; width: 14rem; max-width: 100%; padding: 0.45rem 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.fb-team input { width: 1.4rem; height: 1.4rem; vertical-align: middle; margin: 0 0.3rem 0 0; }
+#fb-table { display: none; position: fixed; left: 0; right: 0; bottom: 0; max-height: 75%; overflow-y: auto; -webkit-overflow-scrolling: touch; z-index: 35;
+            padding: 0.5rem 0.8rem 1rem 0.8rem; border-top: 3px solid #1976d2; }
+#fb-table table { width: 100%; border-collapse: collapse; }
+#fb-table th, #fb-table td { padding: 0.3rem 0.25rem; text-align: center; border-bottom: 1px solid rgba(128,128,128,0.25); white-space: nowrap; }
+#fb-table .l { text-align: left; }
+#fb-table tr.fav td.l { font-weight: 800; }
+.fb-table-head .btn { float: right; }
+.fb-table-head { overflow: hidden; padding-bottom: 0.3rem; }
+.fb-goal .fb-row td { padding: 0 0.25rem; }
+.fb-goal .fb-row .fb-ico { font-size: 3rem; }
+.fb-goal .fb-row .fb-min { font-size: 2.6rem; }
+.fb-goal .fb-row td.fb-who { font-size: 2.9rem; line-height: 1.15; }
+.fb-goal .fb-row .fb-num { font-size: 4rem; }
+.fb-goal .fb-row td.fb-who small { display: block; font-size: 0.5em; }   /* (จุดโทษ) อยู่บรรทัดสอง */
+/* จอแคบ: แถบประตูมีสองโลโก้ ย่อลงให้ชื่อคนยิงยังอ่านได้ */
+body.narrow .fb-goal .fb-row .fb-logo { font-size: 1.15rem; margin: 0 0.1em; }
+body.narrow .fb-goal .fb-row .fb-rank { font-size: 1.15rem; }
+body.narrow .fb-goal .fb-row td { padding: 0 0.1rem; }
+body.narrow .fb-goal .fb-row .fb-ico { font-size: 1.4rem; }
+body.narrow .fb-goal .fb-row .fb-min, body.narrow .fb-goal .fb-row td.fb-who { font-size: 1.3rem; }
+body.narrow .fb-goal .fb-row .fb-num { font-size: 1.7rem; }
