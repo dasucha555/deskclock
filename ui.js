@@ -1,0 +1,1752 @@
+/* ui.js — การทำงานทั้งหมดของหน้าเว็บ (ยกเว้นฟุตบอล อยู่ใน football.js)
+   ค้นหาหัวข้อด้วย ===== เช่น Helpers, Layout, Full Clock, Clock & date, Big calendar, Pages,
+   Month calendar, Weather, news, Radio, Settings, GPS, clock icons, rain notice, radio timer, Init */
+/* Strict ES5: var, function(){}, XMLHttpRequest only */
+var KEY_PREFIX = "deskclock_";
+var STORAGE_KEYS = {
+    radioId: KEY_PREFIX + "radio", radioOn: KEY_PREFIX + "radio_on", customRadioUrl: KEY_PREFIX + "custom_url", locationId: KEY_PREFIX + "location",
+    gpsCoords: KEY_PREFIX + "gps", theme: KEY_PREFIX + "theme", dayColor: KEY_PREFIX + "daycolor",
+    page: KEY_PREFIX + "page", fullClock: KEY_PREFIX + "fullclock", bgOpacity: KEY_PREFIX + "bg_opacity", reloadDay: KEY_PREFIX + "reload_day", shift: KEY_PREFIX + "shift", brightness: KEY_PREFIX + "brightness", weatherCache: KEY_PREFIX + "wx_cache", pmCache: KEY_PREFIX + "pm_cache"
+};
+var OLD_KEYS = ["ipad2_dash_radio_id_v2", "ipad2_dash_custom_radio_url_v2", "ipad2_dash_location_id_v3", "ipad2_dash_theme_v2", "ipad2_dash_gps_coords_v1"];
+
+var DARK_THEMES = { dark: 1, black: 1 };
+
+
+
+
+var THAI_LOCATIONS = [];
+var MAX_LOCATION_OPTIONS = 250;
+
+var appState = {
+    radioId: "coolfahrenheit", customRadioUrl: "", locationId: DEFAULT_LOCATION_ID, theme: "light",
+    dayColor: true, shift: false, page: 0, fullClock: false, bgOpacity: 5, lastHourKey: "", loadedAt: 0,
+    radioMode: "idle", isPlaying: false, usingBackup: false, reconnectCount: 0,
+    checkTimer: null, reconnectTimer: null, weatherRetryTimer: null, newsRetryTimer: null,
+    lastMinuteKey: "", lastDayKey: "", gpsLocation: null, newsList: [], newsCycleIndex: 0,
+    calY: 0, calM: 0, calPicked: "", calReturnTimer: null, wxData: null, dailyWx: {}, stripKey: "",
+    sunRise: null, sunSet: null, nextRise: null, scale: 1, narrow: false
+};
+
+/* ===================== Helpers ===================== */
+var UA = navigator.userAgent || "";
+var IS_ANDROID = /Android/i.test(UA);
+
+function loadPref(key, fallback) {
+    try { if (window.localStorage) { var v = window.localStorage.getItem(key); if (v !== null && v !== undefined) { return v; } } } catch (e) {}
+    return fallback;
+}
+function savePref(key, value) { try { if (window.localStorage) { window.localStorage.setItem(key, String(value)); } } catch (e) {} }
+function padZero(n) { return n < 10 ? "0" + n : String(n); }
+function escHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function $(id) { return document.getElementById(id); }
+function setText(id, text) { var el = $(id); if (el) { el.innerHTML = escHtml(text); } }
+function setHtml(id, html) { var el = $(id); if (el) { el.innerHTML = html; } }
+function normalizeText(s) { return String(s || "").toLowerCase().replace(/[\s\.\-\(\)]/g, ""); }
+function dateKey(d) { return d.getFullYear() + "-" + padZero(d.getMonth() + 1) + "-" + padZero(d.getDate()); }
+function ymdKey(y, m, d) { return y + "-" + padZero(m) + "-" + padZero(d); }
+
+/* ===================== Locations & search ===================== */
+function buildFullLocationsList() {
+    var list = [], i, parts, prov, isBkk, prefix, item;
+    for (i = 0; i < EXTRA_LOCATIONS.length; i++) {
+        item = EXTRA_LOCATIONS[i];
+        item.search = normalizeText("ตำบล " + item.district + " " + item.province + " " + item.districtEn + " " + item.provinceEn + " " + item.label);
+        list.push(item);
+    }
+    var rows = DISTRICT_DATA.split(";");
+    for (i = 0; i < rows.length; i++) {
+        parts = rows[i].split("|");
+        if (parts.length < 6) { continue; }
+        prov = PROVINCES[parseInt(parts[1], 10)];
+        isBkk = (prov[0] === "กรุงเทพมหานคร");
+        prefix = isBkk ? "เขต" : "อ.";
+        item = {
+            id: "amp_" + parts[0], district: parts[2], districtEn: parts[3], province: prov[0], provinceEn: prov[1],
+            label: prefix + parts[2] + " " + (isBkk ? "กรุงเทพฯ" : "จ." + prov[0]),
+            shortLabel: prefix + parts[2] + " " + (isBkk ? "กรุงเทพฯ" : "จ." + prov[0]),
+            lat: parseFloat(parts[4]), lon: parseFloat(parts[5])
+        };
+        item.search = normalizeText(item.district + " " + item.province + " " + item.districtEn + " " + item.provinceEn + (isBkk ? " กรุงเทพ bkk" : ""));
+        list.push(item);
+    }
+    THAI_LOCATIONS = list;
+}
+function cleanQueryToken(tok) {
+    var prefixes = ["อำเภอ", "จังหวัด", "ตำบล", "เขต", "อ.", "จ.", "ต.", "amphoe", "khet", "changwat"];
+    var t = String(tok).toLowerCase(), i, changed = true;
+    for (i = 0; i < prefixes.length; i++) { if (t === prefixes[i]) { return ""; } }
+    while (changed) {
+        changed = false;
+        for (i = 0; i < prefixes.length; i++) {
+            if (t.indexOf(prefixes[i]) === 0 && t.length > prefixes[i].length) { t = t.substring(prefixes[i].length); changed = true; }
+        }
+    }
+    return normalizeText(t);
+}
+function getQueryTokens(query) {
+    var raw = String(query || "").replace(/^\s+|\s+$/g, "").split(/\s+/), out = [], i, t;
+    for (i = 0; i < raw.length; i++) { t = cleanQueryToken(raw[i]); if (t) { out.push(t); } }
+    return out;
+}
+function getLocationById(id) {
+    var i;
+    if (id === "gps" && appState.gpsLocation) { return appState.gpsLocation; }
+    for (i = 0; i < THAI_LOCATIONS.length; i++) { if (THAI_LOCATIONS[i].id === id) { return THAI_LOCATIONS[i]; } }
+    return THAI_LOCATIONS[0];
+}
+
+/* ===================== Thai lunar calendar & holidays ===================== */
+var LUNAR_TABLE = [];
+var HOLIDAYS = {};
+function dayNum(y, m, d) { return Math.round(Date.UTC(y, m - 1, d) / 86400000); }
+function parseIsoDayNum(s) { var p = s.split("-"); return dayNum(parseInt(p[0], 10), parseInt(p[1], 10), parseInt(p[2], 10)); }
+
+function initCalendarData() {
+    var rows = LUNAR_YEARS.split(";"), i, p;
+    for (i = 0; i < rows.length; i++) {
+        p = rows[i].split(",");
+        LUNAR_TABLE.push({ year: parseInt(p[0], 10), start: parseIsoDayNum(p[1]), flag: parseInt(p[2], 10) });
+    }
+    var hs = HOLIDAY_DATA.split(";"), k;
+    for (i = 0; i < hs.length; i++) {
+        p = hs[i].split("|");
+        if (p.length < 2) { continue; }
+        k = p[0].substr(0, 4) + "-" + p[0].substr(4, 2) + "-" + p[0].substr(6, 2);
+        HOLIDAYS[k] = HOLIDAYS[k] ? HOLIDAYS[k] + " / " + p[1] : p[1];
+    }
+}
+
+/* Returns { text: "ขึ้น 8 ค่ำ เดือน 12", phra: true/false } or null */
+var lunarCache = {};
+function lunarInfo(y, m, d) {
+    var key = ymdKey(y, m, d);
+    if (lunarCache.hasOwnProperty(key)) { return lunarCache[key]; }
+    var n = dayNum(y, m, d), i, row = null, res = null;
+    for (i = 0; i < LUNAR_TABLE.length - 1; i++) {
+        if (n >= LUNAR_TABLE[i].start && n < LUNAR_TABLE[i + 1].start) { row = LUNAR_TABLE[i]; break; }
+    }
+    if (row) {
+        var off = n - row.start, mo, len, name, label;
+        var months = [];
+        for (mo = 1; mo <= 12; mo++) {
+            len = (mo % 2 === 1) ? 29 : 30;
+            if (mo === 7 && row.flag === 2) { len += 1; }
+            name = mo === 1 ? "อ้าย" : (mo === 2 ? "ยี่" : String(mo));
+            months.push({ label: "เดือน" + (mo <= 2 ? "" : " ") + name, len: len });
+            if (mo === 8 && row.flag === 1) { months.push({ label: "เดือน 8 หลัง", len: 30 }); }
+        }
+        for (i = 0; i < months.length; i++) {
+            if (off < months[i].len) {
+                label = months[i].label;
+                res = {
+                    text: (off < 15 ? "ขึ้น " + (off + 1) : "แรม " + (off - 14)) + " ค่ำ " + label,
+                    phra: (off === 7 || off === 14 || off === 22 || off === months[i].len - 1),
+                    moon: off === 14 ? "f" : ((off === 7 || off === 22) ? "h" : (off === months[i].len - 1 ? "n" : ""))
+                };
+                break;
+            }
+            off -= months[i].len;
+        }
+    }
+    lunarCache[key] = res;
+    return res;
+}
+function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
+function dateAdd(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12, 0, 0); }
+
+/* ===================== Layout & scaling ===================== */
+function detectDevice() {
+    var dev = "คอมพิวเตอร์ / อื่นๆ", m;
+    if (/iPad/.test(UA)) { m = UA.match(/OS (\d+)_(\d+)/); dev = "iPad (iOS " + (m ? m[1] + "." + m[2] : "?") + ")"; }
+    else if (/iPhone/.test(UA)) { m = UA.match(/OS (\d+)_(\d+)/); dev = "iPhone (iOS " + (m ? m[1] + "." + m[2] : "?") + ")"; }
+    else if (IS_ANDROID) { m = UA.match(/Android ([\d\.]+)/); dev = "Android " + (m ? m[1] : "") + (/Mobile/.test(UA) ? " (มือถือ)" : " (แท็บเล็ต)"); }
+    else if (/Macintosh/.test(UA)) { dev = (navigator.maxTouchPoints > 1) ? "iPad (iPadOS)" : "Mac"; }
+    else if (/Windows/.test(UA)) { dev = "Windows PC"; }
+    else if (/Linux/.test(UA)) { dev = "Linux"; }
+    var br = "เบราว์เซอร์อื่น";
+    if (/Firefox\/(\d+)/.test(UA)) { br = "Firefox " + UA.match(/Firefox\/(\d+)/)[1]; }
+    else if (/Edg\/(\d+)/.test(UA)) { br = "Edge " + UA.match(/Edg\/(\d+)/)[1]; }
+    else if (/Chrome\/(\d+)/.test(UA)) { br = "Chrome " + UA.match(/Chrome\/(\d+)/)[1]; }
+    else if (/Version\/([\d\.]+).*Safari/.test(UA)) { br = "Safari " + UA.match(/Version\/([\d\.]+)/)[1]; }
+    else if (IS_ANDROID) { br = "Android Browser"; }
+    return { device: dev, browser: br };
+}
+
+function updateDeviceInfo() {
+    var info = detectDevice();
+    var w = window.innerWidth, h = window.innerHeight;
+    var html = "<b>อุปกรณ์</b> " + escHtml(info.device) + "<br>" +
+        "<b>เบราว์เซอร์</b> " + escHtml(info.browser) + "<br>" +
+        "<b>หน้าจอ</b> " + screen.width + " × " + screen.height + " (ความคมชัด ×" + (window.devicePixelRatio || 1) + ")<br>" +
+        "<b>พื้นที่หน้าเว็บ</b> " + w + " × " + h + " (" + (w >= h ? "แนวนอน" : "แนวตั้ง") + ")<br>" +
+        "<b>รูปแบบ</b> " + (appState.narrow ? "เรียงลงล่าง (จอแคบ/แนวตั้ง)" : "เต็มจอ ซ้าย-ขวา") + " · ขยายตัวอักษร ×" + (Math.round(appState.scale * 100) / 100) + "<br>" +
+        "<b>บันทึกค่าในเครื่อง</b> " + (storageWorks() ? "ใช้ได้" : "ใช้ไม่ได้ (โหมดส่วนตัว?)");
+    setHtml("dev-info", html);
+}
+function storageWorks() { try { window.localStorage.setItem(KEY_PREFIX + "t", "1"); window.localStorage.removeItem(KEY_PREFIX + "t"); return true; } catch (e) { return false; } }
+
+function layoutPage() {
+    var w = window.innerWidth, h = window.innerHeight;
+    var narrow = (w < 700) || (w / h < 1.15);
+    var scale;
+    if (narrow) { scale = Math.max(0.78, Math.min(1.6, w / 760)); }
+    else { scale = Math.max(0.72, Math.min(2.4, Math.min(w / 1024, h / 768))); }
+    appState.narrow = narrow;
+    appState.scale = scale;
+    document.documentElement.style.fontSize = (16 * scale).toFixed(2) + "px";
+    var cls = bodyClass();
+    if (document.body.className !== cls) { document.body.className = cls; renderCalendar(); }
+    layoutPager(w, h);
+
+    var screenEl = $("screen"), mainEl = $("main"), left = $("left");
+    var rem = 16 * scale;
+    var topH = $("topbar").offsetHeight;
+    var botH = $("bottom").offsetHeight;
+    var padV = rem * 1.1;
+    var mainH;
+    if (!narrow) {
+        mainH = Math.max(200, h - topH - botH - padV);
+        mainEl.style.height = mainH + "px";
+        left.style.height = mainH + "px";
+        screenEl.style.height = h + "px";
+    } else {
+        mainEl.style.height = "auto";
+        left.style.height = "auto";
+        screenEl.style.height = "auto";
+        mainH = 0;
+    }
+    fitClock(mainH);
+    layoutCalendar(mainH);
+    layoutFullClock();
+    layoutBigCal();
+    updateDeviceInfo();
+}
+
+function bodyClass() {
+    return "theme-" + appState.theme + (appState.narrow ? " narrow" : "");
+}
+
+/* ===================== Full Clock view ===================== */
+function layoutFullClock() {
+    var h = window.innerHeight, w = window.innerWidth, rem = 16 * appState.scale;
+    var fc = $("fullclock"), el = $("fc-clock"), mid = $("fc-mid");
+    fc.style.height = h + "px";
+    var other = $("fc-top").offsetHeight + $("fc-extra").offsetHeight + $("fc-wx").offsetHeight + $("fc-slots-wrap").offsetHeight + $("fc-sync").offsetHeight + $("fc-hint").offsetHeight + rem * 1.6;
+    var availH = Math.max(100, h - other);
+    var availW = w - rem * 2.2;
+    el.style.fontSize = "100px";
+    var w100 = el.offsetWidth || 280;
+    var size = Math.floor(Math.min(100 * availW / w100, availH / (0.86 + 0.2)));
+    size = Math.max(40, size);
+    el.style.fontSize = size + "px";
+    var tEl = $("fc-temp");
+    tEl.style.fontSize = Math.max(16, Math.round(size * 0.13)) + "px";
+    var tempH = tEl.innerHTML ? tEl.offsetHeight + size * 0.02 : 0;
+    mid.style.height = availH + "px";
+    mid.style.paddingTop = Math.max(0, Math.floor((availH - el.offsetHeight - tempH) / 2 + tempH)) + "px";
+}
+function setIfChanged(id, html) { var el = $(id); if (el && el.innerHTML !== html) { el.innerHTML = html; return true; } return false; }
+function syncFullClock() {
+    var chg = false;
+    var sub = $("sub-info").innerHTML.replace(/ id="[^"]*"/g, "");
+    chg = setIfChanged("fc-lunar", $("lunar-text").innerHTML + $("lunar-tags").innerHTML + '<span class="sub">' + sub + "</span>") || chg;
+    setText("fc-sun-left", $("sun-left").innerHTML.replace(/&amp;/g, "&"));
+    setText("fc-sun-right", $("sun-right").innerHTML.replace(/&amp;/g, "&"));
+    if ($("fc-sunbar").className !== $("sunbar").className) { $("fc-sunbar").className = $("sunbar").className; }
+    $("fc-sunfill").style.width = $("sunfill").style.width;
+    chg = setIfChanged("fc-slots", $("slots").innerHTML) || chg;
+    chg = setIfChanged("fc-sync", $("sync").innerHTML.replace(/ id="[^"]*"/g, "")) || chg;
+    var wx = '<span id="fc-wx-icon">' + $("now-icon").innerHTML + "</span><b>" + escHtml($("now-temp").innerHTML.replace(/&amp;/g, "&")) + "</b> " +
+             $("now-cond").innerHTML + '<span class="sep mu">|</span><span class="mu">ฝน</span> <b>' + $("now-rain").innerHTML + "</b>" +
+             '<span class="sep mu">|</span><span class="mu">PM2.5</span> <b>' + $("now-pm").innerHTML + "</b> " +
+             '<span class="pm" style="background-color:' + ($("now-pm-badge").style.backgroundColor || "#9aa0a6") + '">' + $("now-pm-badge").innerHTML + "</span>" +
+             '<span class="sep mu">|</span><span class="mu">สูงสุด</span> <b>' + $("tmax").innerHTML + "</b> " + $("tmax-t").innerHTML +
+             '<span class="sep mu">|</span><span class="mu">UV</span> <b>' + $("uv-max").innerHTML + "</b> " + $("uv-level").innerHTML + " " + $("uv-t").innerHTML;
+    chg = setIfChanged("fc-wx", wx) || chg;
+    var tHtml = $("now-temp").innerHTML.indexOf("--") === -1 ? $("now-icon").innerHTML + escHtml($("now-temp").innerHTML.replace("C", "")) : "";
+    if ($("fc-temp").innerHTML !== tHtml) { $("fc-temp").innerHTML = tHtml; layoutFullClock(); }
+    var extra = "";
+    if ($("rain-alert").style.display !== "none") { extra += '<div class="alert warn">' + $("rain-alert").innerHTML + "</div>"; }
+    var ex = $("fc-extra"), changed = ex.innerHTML !== extra;
+    ex.innerHTML = extra;
+    if (changed || chg) { layoutFullClock(); }
+}
+function fitClock(mainH) {
+    var el = $("clock"), left = $("left");
+    if (!el || !left) { return; }
+    var rem = 16 * appState.scale;
+    var availW = left.clientWidth - rem * 0.6;
+    el.style.fontSize = "100px";
+    var w100 = el.offsetWidth || 280;
+    var size = Math.floor(100 * availW / w100);
+    if (!appState.narrow) {
+        var chipsH = $("chips").offsetHeight;
+        var subH = rem * 0.3;
+        var lb = $("left-bottom").offsetHeight;
+        var availH = mainH - chipsH - subH - lb - rem * 0.6;
+        size = Math.min(size, Math.floor(availH / 0.86));
+        el.style.fontSize = Math.max(40, size) + "px";
+        // centre the clock block vertically in the free space
+        var wrap = $("clock-wrap");
+        var used = el.offsetHeight + subH;
+        var free = mainH - chipsH - lb - used;
+        wrap.style.marginTop = Math.max(0, Math.floor(free / 2 - rem * 0.3)) + "px";
+    } else {
+        size = Math.min(size, Math.floor(window.innerHeight * 0.32));
+        el.style.fontSize = Math.max(40, size) + "px";
+        $("clock-wrap").style.marginTop = "0px";
+    }
+}
+
+/* ===================== Clock & date ===================== */
+function applyClockColor() {
+    var dObj = THAI_DAYS[new Date().getDay()];
+    var c = appState.dayColor ? (DARK_THEMES[appState.theme] ? dObj.light : dObj.dark) : "";
+    var a = $("clock"), b = $("fc-clock");
+    if (a) { a.style.color = c; }
+    if (b) { b.style.color = c; }
+}
+
+/* Reload once a day at 05:00 (fresh photo, memory, newest version) — skipped while the radio is on */
+function checkDailyReload(now) {
+    if (now.getHours() !== 5 || now.getMinutes() !== 0) { return; }
+    if (new Date().getTime() - appState.loadedAt < 5 * 60 * 1000) { return; }
+    if (appState.isPlaying || appState.radioMode !== "idle") { return; }
+    var dk = dateKey(now);
+    if (loadPref(STORAGE_KEYS.reloadDay, "") === dk) { return; }
+    savePref(STORAGE_KEYS.reloadDay, dk);
+    savePref(STORAGE_KEYS.page, 0);
+    window.location.reload();
+}
+
+/* Faint full-screen photo, new one every hour */
+function loadBackgroundPhoto() {
+    var bg = $("bgphoto");
+    if (!bg) { return; }
+    if (!appState.bgOpacity) { bg.style.display = "none"; bg.style.backgroundImage = "none"; return; }
+    var img = new Image();
+    img.onload = function () {
+        bg.style.backgroundImage = "url(" + img.src + ")";
+        bg.style.display = "block";
+        setTimeout(function () { bg.style.opacity = String(appState.bgOpacity / 100); }, 30);
+    };
+    img.onerror = function () {};   // keep the theme colour if the photo fails
+    img.src = photoUrl();
+}
+function onBgOpacityChange() {
+    var v = parseInt($("bg-select").value, 10);
+    appState.bgOpacity = isNaN(v) ? 5 : v;
+    savePref(STORAGE_KEYS.bgOpacity, appState.bgOpacity);
+    var bg = $("bgphoto");
+    if (appState.bgOpacity && bg.style.backgroundImage && bg.style.backgroundImage !== "none") {
+        bg.style.display = "block"; bg.style.opacity = String(appState.bgOpacity / 100);
+    } else { loadBackgroundPhoto(); }
+}
+
+function updateClockAndDate() {
+    var now = new Date();
+    var minuteKey = now.getHours() + ":" + now.getMinutes() + ":" + now.getDate();
+    if (minuteKey === appState.lastMinuteKey) { return; }
+    appState.lastMinuteKey = minuteKey;
+    var hhmm = padZero(now.getHours()) + ":" + padZero(now.getMinutes());
+    setText("clock", hhmm);
+    setText("fc-clock", hhmm);
+    refreshClockIcons();
+
+    var dayObj = THAI_DAYS[now.getDay()];
+    var circle = $("day-circle");
+    if (circle) { circle.style.backgroundColor = dayObj.color; }
+    setText("thai-date", dayObj.name + "ที่ " + now.getDate() + " " + THAI_MONTHS[now.getMonth()] + " " + (now.getFullYear() + 543));
+    setText("fc-date-text", dayObj.name + "ที่ " + now.getDate() + " " + THAI_MONTHS[now.getMonth()] + " " + (now.getFullYear() + 543));
+    var fcDot = $("fc-dot");
+    if (fcDot) { fcDot.style.backgroundColor = dayObj.color; }
+    applyClockColor();
+
+    var dk = dateKey(now);
+    if (dk !== appState.lastDayKey) {
+        appState.lastDayKey = dk;
+        updateLunarLine(now);
+        updateChips(now);
+        appState.calY = now.getFullYear(); appState.calM = now.getMonth() + 1; appState.calPicked = "";
+        renderCalendar();
+        layoutPage();
+    }
+    var hourKey = dk + "-" + now.getHours();
+    if (hourKey !== appState.lastHourKey) { appState.lastHourKey = hourKey; loadBackgroundPhoto(); }
+    updateNewsVisibility(now);
+    updateSunBar(now);
+    checkDailyReload(now);
+    renderStrip(now);
+    syncFullClock();
+    if (appState.shift && now.getMinutes() % 5 === 0) { applyPixelShift(); }
+}
+
+function updateLunarLine(now) {
+    var y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
+    var li = lunarInfo(y, m, d), tm = dateAdd(now, 1);
+    var liT = lunarInfo(tm.getFullYear(), tm.getMonth() + 1, tm.getDate());
+    var tags = "";
+    setText("lunar-text", li ? li.text : "");
+    if (li && li.phra) { tags += '<span class="tag tag-phra">วันพระ</span>'; }
+    else if (liT && liT.phra) { tags += '<span class="tag tag-phra" style="opacity:0.75;">พรุ่งนี้วันพระ</span>'; }
+    var hol = holidayOf(y, m, d);
+    if (hol) { tags += '<span class="tag tag-hol">' + escHtml(hol) + '</span>'; }
+    setHtml("lunar-tags", tags);
+}
+
+function updateChips(now) {
+    var html = "", i, d, li, hol, foundPhra = false, foundHol = false;
+    for (i = 1; i <= 45 && !(foundPhra && foundHol); i++) {
+        d = dateAdd(now, i);
+        if (!foundPhra && i <= 15) {
+            li = lunarInfo(d.getFullYear(), d.getMonth() + 1, d.getDate());
+            if (li && li.phra) {
+                foundPhra = true;
+                html += '<span class="chip card">🔔 วันพระถัดไป <b>' + d.getDate() + " " + THAI_MONTHS_SHORT[d.getMonth()] + "</b> " +
+                        (i === 1 ? "(พรุ่งนี้)" : "(อีก " + i + " วัน)") + "</span>";
+            }
+        }
+        if (!foundHol) {
+            hol = holidayOf(d.getFullYear(), d.getMonth() + 1, d.getDate());
+            if (hol) {
+                foundHol = true;
+                html += '<span class="chip card">🎉 ' + escHtml(hol) + " <b>" + (i === 1 ? "พรุ่งนี้" : "อีก " + i + " วัน") + "</b></span>";
+            }
+        }
+    }
+    setHtml("chips", html);
+}
+
+var SHIFT_OFFSETS = [[0, 0], [3, 2], [5, -2], [2, 3], [4, -1], [1, 2]];
+var shiftIndex = 0;
+function applyPixelShift() {
+    var wrap = $("clock-wrap");
+    if (!wrap) { return; }
+    if (!appState.shift) { wrap.style.left = "0px"; wrap.style.top = "0px"; return; }
+    shiftIndex = (shiftIndex + 1) % SHIFT_OFFSETS.length;
+    wrap.style.left = SHIFT_OFFSETS[shiftIndex][0] + "px";
+    wrap.style.top = SHIFT_OFFSETS[shiftIndex][1] + "px";
+}
+
+/* ===================== Big calendar page ===================== */
+var EN_MONTHS = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
+var BC_DAYS = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัส", "ศุกร์", "เสาร์"];
+var BC_LOTUS = '<svg class="blot" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 6c4 4 4 11 0 16c-4-5-4-12 0-16z"/><path d="M16 22c-6 0-10-4-11-9c5 0 9 3 11 9z"/><path d="M16 22c6 0 10-4 11-9c-5 0-9 3-11 9z"/><path d="M5 26h22"/></g></svg>';
+function bcMoon(t) {
+    var s = '<svg class="bmo" viewBox="0 0 20 20">';
+    if (t === "f") { s += '<circle class="mo-f" cx="10" cy="10" r="8.5"/>'; }
+    else if (t === "h") { s += '<circle class="mo-o" cx="10" cy="10" r="8.5"/><path class="mo-h" d="M10 1.5a8.5 8.5 0 0 1 0 17z"/>'; }
+    else { s += '<circle class="mo-n" cx="10" cy="10" r="8.5"/>'; }
+    return s + "</svg>";
+}
+function renderBigCal() {
+    var tbl = $("bigcal");
+    if (!tbl) { return; }
+    if (!appState.calY) { var n0 = new Date(); appState.calY = n0.getFullYear(); appState.calM = n0.getMonth() + 1; }
+    var y = appState.calY, m = appState.calM, todayKey = dateKey(new Date());
+    var first = new Date(y, m - 1, 1, 12, 0, 0).getDay();
+    var days = new Date(y, m, 0, 12, 0, 0).getDate();
+    var html = "<tr>", i, d, k, li, hol, cls, cell = 0, inner;
+    for (i = 0; i < 7; i++) { html += "<th>" + BC_DAYS[i] + "</th>"; }
+    html += "</tr><tr>";
+    for (i = 0; i < first; i++) { html += '<td class="e"><div class="bc"></div></td>'; cell++; }
+    for (d = 1; d <= days; d++) {
+        k = ymdKey(y, m, d);
+        li = lunarInfo(y, m, d);
+        hol = holidayOf(y, m, d);
+        cls = "bc w" + (cell % 7) + (hol ? " hol" : "") + (k === todayKey ? " today" : "");
+        inner = '<span class="bn">' + d + "</span>" + (li && li.phra ? BC_LOTUS : "") + (li && li.moon ? bcMoon(li.moon) : "") +
+                (hol ? '<span class="bh">' + escHtml(hol) + "</span>" : "");
+        html += '<td onclick="calPick(' + d + ')"><div class="' + cls + '">' + inner + "</div></td>";
+        cell++;
+        if (cell % 7 === 0 && d < days) { html += "</tr><tr>"; }
+    }
+    while (cell % 7 !== 0) { html += '<td class="e"><div class="bc"></div></td>'; cell++; }
+    html += "</tr>";
+    tbl.innerHTML = html;
+    appState.calRows = cell / 7;
+    var pm = m === 1 ? 12 : m - 1, nm = m === 12 ? 1 : m + 1;
+    setText("bc-th", THAI_MONTHS[m - 1] + " " + (y + 543));
+    setText("bc-num", String(m));
+    setText("bc-en", EN_MONTHS[m - 1] + " " + y);
+    setText("bc-prev-b", "‹ " + THAI_MONTHS_SHORT[pm - 1]);
+    setText("bc-next-b", THAI_MONTHS_SHORT[nm - 1] + " ›");
+    renderBcTip();
+    layoutBigCal();
+}
+function renderBcTip() {
+    var tip = $("bc-tip");
+    if (!tip) { return; }
+    var pk = appState.calPicked;
+    if (!pk) { tip.style.display = "none"; return; }
+    var p = pk.split("-"), y = parseInt(p[0], 10), m = parseInt(p[1], 10), d = parseInt(p[2], 10);
+    if (y !== appState.calY || m !== appState.calM) { tip.style.display = "none"; return; }
+    var li = lunarInfo(y, m, d), hol = holidayOf(y, m, d), dw = appState.dailyWx[pk];
+    var dow = new Date(y, m - 1, d, 12, 0, 0).getDay();
+    var html = "<b>" + THAI_DAYS[dow].name + "ที่ " + d + " " + THAI_MONTHS_SHORT[m - 1] + "</b>" + (li ? " · " + escHtml(li.text) : "") +
+               (li && li.phra ? ' · <b style="color:#F9A825;">วันพระ</b>' : "") + (hol ? ' · <b style="color:#E53935;">' + escHtml(hol) + "</b>" : "");
+    if (dw) { html += "<br>" + weatherIcon(dw.code, 1) + " <b>" + dw.max + "°</b>/" + dw.min + "° · ฝน " + dw.rain + "%"; }
+    tip.innerHTML = html;
+    tip.style.display = "block";
+}
+function layoutBigCal() {
+    var page = $("calpage"), tbl = $("bigcal");
+    if (!page || !tbl) { return; }
+    var w = window.innerWidth, h = window.innerHeight, rem = 16 * appState.scale;
+    page.style.height = h + "px";
+    var rows = appState.calRows || 6;
+    var avail = h - rem * 0.5 - $("bc-head").offsetHeight - rem * 1.8 - rem * 1.7 - 2;
+    var cellH = Math.max(rem * 2.5, Math.floor(avail / rows));
+    var cellW = (w - rem * 2) / 7;
+    tbl.style.fontSize = Math.floor(Math.min(cellH * 0.62, cellW * 0.55)) + "px";
+    var bcs = tbl.getElementsByTagName("div"), i;
+    for (i = 0; i < bcs.length; i++) { bcs[i].style.height = cellH + "px"; }
+    var hs = tbl.getElementsByClassName("bh"), hf = Math.max(11, Math.floor(Math.min(cellH * 0.13, cellW * 0.16)));
+    for (i = 0; i < hs.length; i++) { hs[i].style.fontSize = hf + "px"; }
+}
+
+/* ===================== Pages: Full Clock · Home · Calendar · Menu ===================== */
+/* Normal mode: Home + 3 menu pages. Full Clock mode: Full Clock + Full calendar + 3 menu pages. */
+function activePages() { return (appState.fullClock ? [0, 2, 3, 4, 5] : [1, 3, 4, 5]).concat(appState.fbOn ? [6, 7] : []); }
+function pageCount() { return activePages().length; }
+function setTrack(px, animate) {
+    var tr = $("track");
+    if (!tr) { return; }
+    var t = "translate3d(" + px + "px,0,0)";
+    tr.style.webkitTransition = animate ? "-webkit-transform 0.35s ease" : "none";
+    tr.style.transition = animate ? "transform 0.35s ease" : "none";
+    tr.style.webkitTransform = t;
+    tr.style.transform = t;
+}
+function layoutPager(w, h) {
+    var pg = $("pager"), tr = $("track"), i, el, act = activePages(), on, j;
+    if (!pg || !tr) { return; }
+    if (appState.page >= act.length) { appState.page = 0; }
+    pg.style.height = h + "px";
+    tr.style.width = (w * act.length) + "px";
+    tr.style.height = h + "px";
+    for (i = 0; i < 8; i++) {
+        el = $("pg" + i); on = false;
+        for (j = 0; j < act.length; j++) { if (act[j] === i) { on = true; } }
+        el.style.display = on ? "block" : "none";
+        el.style.width = w + "px"; el.style.height = h + "px";
+    }
+    setTrack(-appState.page * w, false);
+    updateDots();
+}
+function updateDots() {
+    var d = $("dots"), i, spans, n = pageCount();
+    if (!d) { return; }
+    spans = d.getElementsByTagName("span");
+    for (i = 0; i < spans.length; i++) {
+        spans[i].style.display = i < n ? "inline-block" : "none";
+        spans[i].className = "pdot" + (i === appState.page ? " on" : "");
+    }
+}
+function goPage(n, instant) {
+    n = Math.max(0, Math.min(pageCount() - 1, n));
+    if (n !== appState.page && document.activeElement && document.activeElement.blur) { try { document.activeElement.blur(); } catch (e) {} }
+    appState.page = n;
+    savePref(STORAGE_KEYS.page, n);
+    setTrack(-n * window.innerWidth, !instant);
+    updateDots();
+}
+function goMenu() { goPage(activePages().indexOf(3)); }
+function toggleFullClock() {
+    appState.fullClock = !appState.fullClock;
+    savePref(STORAGE_KEYS.fullClock, appState.fullClock ? "1" : "0");
+    appState.page = 0;
+    savePref(STORAGE_KEYS.page, 0);
+    refreshSwitches();
+    appState.lastMinuteKey = "";
+    updateClockAndDate();
+    syncFullClock();
+    layoutPage();
+    renderCalendar();
+    goPage(0, true);
+}
+var swipe = { on: false, lock: "", x0: 0, y0: 0, dx: 0 };
+function isFormTag(t) {
+    var tag = t && t.tagName ? t.tagName.toLowerCase() : "";
+    return tag === "input" || tag === "select" || tag === "textarea" || tag === "option";
+}
+function onSwipeStart(e) {
+    if (!e.touches || e.touches.length !== 1 || isFormTag(e.target)) { swipe.on = false; return; }
+    swipe.on = true; swipe.lock = ""; swipe.dx = 0;
+    swipe.x0 = e.touches[0].pageX; swipe.y0 = e.touches[0].pageY;
+}
+function onSwipeMove(e) {
+    if (!swipe.on || !e.touches || !e.touches.length) { return; }
+    var dx = e.touches[0].pageX - swipe.x0, dy = e.touches[0].pageY - swipe.y0;
+    if (!swipe.lock) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) { return; }
+        swipe.lock = Math.abs(dx) > Math.abs(dy) * 1.3 ? "h" : "v";
+    }
+    if (swipe.lock !== "h") { return; }
+    if (e.preventDefault) { e.preventDefault(); }
+    var p = appState.page;
+    if ((p === 0 && dx > 0) || (p === pageCount() - 1 && dx < 0)) { dx = dx / 3; }
+    swipe.dx = dx;
+    setTrack(-p * window.innerWidth + dx, false);
+}
+function onSwipeEnd() {
+    if (!swipe.on) { return; }
+    swipe.on = false;
+    if (swipe.lock !== "h") { return; }
+    var w = window.innerWidth, th = Math.min(w * 0.15, 80), p = appState.page;
+    if (swipe.dx < -th) { p++; } else if (swipe.dx > th) { p--; }
+    goPage(p);
+}
+function onPageKey(e) {
+    if (isFormTag(e.target)) { return; }
+    if (e.keyCode === 37) { goPage(appState.page - 1); }
+    else if (e.keyCode === 39) { goPage(appState.page + 1); }
+}
+function initPager() {
+    var pg = $("pager");
+    pg.addEventListener("touchstart", onSwipeStart, false);
+    pg.addEventListener("touchmove", onSwipeMove, false);
+    pg.addEventListener("touchend", onSwipeEnd, false);
+    pg.addEventListener("touchcancel", onSwipeEnd, false);
+    pg.addEventListener("scroll", function () { if (pg.scrollLeft) { pg.scrollLeft = 0; } }, false);
+    document.addEventListener("keydown", onPageKey, false);
+    var n = parseInt(loadPref(STORAGE_KEYS.page, "0"), 10);
+    appState.page = (isNaN(n) || n < 0 || n >= pageCount()) ? 0 : n;
+    updateDots();
+}
+
+/* ===================== Month calendar ===================== */
+function renderCalendar() {
+    if (!appState.calY) { var n0 = new Date(); appState.calY = n0.getFullYear(); appState.calM = n0.getMonth() + 1; }
+    var y = appState.calY, m = appState.calM;
+    var now = new Date();
+    var todayKey = dateKey(now);
+    var first = new Date(y, m - 1, 1, 12, 0, 0).getDay();
+    var days = new Date(y, m, 0, 12, 0, 0).getDate();
+    var heads = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+    var html = "<tr>", i, d, cls, li, hol, k, cell = 0;
+    for (i = 0; i < 7; i++) { html += '<th class="mu' + (i === 0 ? " sun" : "") + '">' + heads[i] + "</th>"; }
+    html += "</tr><tr>";
+    for (i = 0; i < first; i++) { html += '<td class="e"></td>'; cell++; }
+    var monthHols = [];
+    for (d = 1; d <= days; d++) {
+        k = ymdKey(y, m, d);
+        li = lunarInfo(y, m, d);
+        hol = holidayOf(y, m, d);
+        cls = "card";
+        if (cell % 7 === 0 || hol) { cls += " red"; }
+        if (k === todayKey) { cls += " today"; }
+        if (k === appState.calPicked) { cls += " picked"; }
+        if (hol) { monthHols.push(d + " " + hol); }
+        html += '<td class="' + cls + '" onclick="calPick(' + d + ')">' + d + (li && li.phra ? '<i class="dot"></i>' : "") + "</td>";
+        cell++;
+        if (cell % 7 === 0 && d < days) { html += "</tr><tr>"; }
+    }
+    while (cell % 7 !== 0) { html += '<td class="e"></td>'; cell++; }
+    html += "</tr>";
+    $("cal").innerHTML = html;
+    appState.calRows = cell / 7;
+    setText("cal-title", (appState.narrow ? THAI_MONTHS[m - 1] : THAI_MONTHS_SHORT[m - 1]) + " " + (y + 543));
+    renderCalInfo(monthHols);
+    renderBigCal();
+}
+
+function renderCalInfo(monthHols) {
+    var html = "";
+    if (appState.calPicked) {
+        var p = appState.calPicked.split("-"), y = parseInt(p[0], 10), m = parseInt(p[1], 10), d = parseInt(p[2], 10);
+        var li = lunarInfo(y, m, d), hol = holidayOf(y, m, d);
+        var dow = new Date(y, m - 1, d, 12, 0, 0).getDay();
+        html += "<b>" + THAI_DAYS[dow].name + "ที่ " + d + " " + THAI_MONTHS_SHORT[m - 1] + "</b><br>" + (li ? escHtml(li.text) : "") +
+                (li && li.phra ? ' <span style="color:#F9A825;font-weight:700;">วันพระ</span>' : "") +
+                (hol ? '<br><span class="r">' + escHtml(hol) + "</span>" : "");
+    } else {
+        html += "<i></i>วันพระ · <span class=\"r\">แดง</span>=อาทิตย์/วันหยุด";
+        var i;
+        for (i = 0; i < monthHols.length; i++) { html += "<br>" + escHtml(monthHols[i]); }
+    }
+    setHtml("cal-info", html);
+}
+
+function layoutCalendar(mainH) {
+    var rows = appState.calRows || 6;
+    var rem = 16 * appState.scale;
+    var cellH;
+    if (!appState.narrow) {
+        var infoMin = rem * 4.2;
+        cellH = Math.floor((mainH - rem * 1.9 - rem * 1.5 - infoMin - rows * 2) / rows);
+        cellH = Math.max(rem * 1.6, Math.min(cellH, rem * 4.4));
+    } else {
+        cellH = Math.max(rem * 2.2, Math.min(window.innerHeight * 0.065, rem * 3.4));
+    }
+    var tds = $("cal").getElementsByTagName("td"), i;
+    for (i = 0; i < tds.length; i++) { tds[i].style.height = cellH + "px"; }
+    var fs = Math.min(cellH * 0.42, $("right").clientWidth / 7 * 0.5);
+    $("cal").style.fontSize = Math.max(11, fs) + "px";
+    var info = $("cal-info");
+    if (!appState.narrow) {
+        info.style.maxHeight = Math.max(rem * 2, mainH - rem * 1.9 - rem * 1.5 - rows * (cellH + 2) - rem * 0.6) + "px";
+    } else { info.style.maxHeight = "none"; }
+}
+
+function calPick(d) {
+    var k = ymdKey(appState.calY, appState.calM, d);
+    appState.calPicked = (appState.calPicked === k) ? "" : k;
+    renderCalendar();
+    renderStrip(new Date());
+    layoutCalendar(parseFloat($("main").style.height) || 0);
+    armCalReturn();
+}
+function calClearPick() {
+    appState.calPicked = "";
+    renderCalendar();
+    renderStrip(new Date());
+    layoutCalendar(parseFloat($("main").style.height) || 0);
+}
+function calToday() {
+    var now = new Date();
+    appState.calY = now.getFullYear(); appState.calM = now.getMonth() + 1; appState.calPicked = "";
+    renderCalendar(); renderStrip(now); layoutPage();
+}
+function calMove(step) {
+    var m = appState.calM + step, y = appState.calY;
+    if (m < 1) { m = 12; y--; }
+    if (m > 12) { m = 1; y++; }
+    appState.calM = m; appState.calY = y; appState.calPicked = "";
+    renderCalendar();
+    layoutPage();
+    armCalReturn();
+}
+function armCalReturn() {
+    if (appState.calReturnTimer) { clearTimeout(appState.calReturnTimer); }
+    appState.calReturnTimer = setTimeout(function () {
+        var now = new Date();
+        appState.calY = now.getFullYear(); appState.calM = now.getMonth() + 1; appState.calPicked = "";
+        renderCalendar(); renderStrip(now); layoutPage();
+    }, 60000);
+}
+
+/* ===================== Weather icons (inline SVG, 64x64) ===================== */
+var SVG_SUN = '<circle cx="32" cy="32" r="12" fill="#FFB300"/><g stroke="#FFB300" stroke-width="4" stroke-linecap="round"><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13.6 13.6l5.7 5.7M44.7 44.7l5.7 5.7M13.6 50.4l5.7-5.7M44.7 19.3l5.7-5.7"/></g>';
+var SVG_MOON = '<path d="M40 10a22 22 0 1 0 14 34A18 18 0 0 1 40 10z" fill="#FBC02D"/>';
+var SVG_SUN_S = '<g transform="translate(-6,-8) scale(.8)">' + SVG_SUN + '</g>';
+var SVG_MOON_S = '<g transform="translate(-4,-6) scale(.75)">' + SVG_MOON + '</g>';
+function svgCloud(c, dy) { return '<path transform="translate(0,' + dy + ')" d="M18 46h30a10 10 0 0 0 0-20 14 14 0 0 0-27-3A11 11 0 0 0 18 46z" fill="' + c + '"/>'; }
+var SVG_DROPS = '<g stroke="#1E88E5" stroke-width="4" stroke-linecap="round"><path d="M22 50l-3 7M32 50l-3 7M42 50l-3 7"/></g>';
+var SVG_DRIZ = '<g fill="#42A5F5"><circle cx="22" cy="53" r="2.5"/><circle cx="32" cy="56" r="2.5"/><circle cx="42" cy="53" r="2.5"/></g>';
+var SVG_HEAVY = '<g stroke="#1565C0" stroke-width="4" stroke-linecap="round"><path d="M18 49l-4 9M27 49l-4 9M36 49l-4 9M45 49l-4 9"/></g>';
+var SVG_BOLT = '<path d="M34 42l-8 12h7l-3 9 11-14h-7l4-7z" fill="#FFD600" stroke="#F57F17" stroke-width="1.5" stroke-linejoin="round"/>';
+var SVG_FOG = '<g stroke="#90A4AE" stroke-width="4" stroke-linecap="round"><path d="M12 50h40M16 57h32"/></g>';
+
+function weatherIcon(code, isDay) {
+    var body, night = (isDay === 0);
+    if (code === 0) { body = night ? SVG_MOON : SVG_SUN; }
+    else if (code === 1 || code === 2) { body = (night ? SVG_MOON_S : SVG_SUN_S) + svgCloud("#CFD8DC", 4); }
+    else if (code === 3) { body = svgCloud("#90A4AE", 0); }
+    else if (code === 45 || code === 48) { body = svgCloud("#B0BEC5", -6) + SVG_FOG; }
+    else if (code >= 51 && code <= 57) { body = svgCloud("#90A4AE", -6) + SVG_DRIZ; }
+    else if (code === 61 || code === 66 || code === 63) { body = svgCloud("#78909C", -6) + SVG_DROPS; }
+    else if (code === 65 || code === 67 || code === 82) { body = svgCloud("#546E7A", -6) + SVG_HEAVY; }
+    else if (code === 80 || code === 81) { body = (night ? SVG_MOON_S : SVG_SUN_S) + svgCloud("#90A4AE", -2) + SVG_DROPS; }
+    else if (code >= 95) { body = svgCloud("#455A64", -8) + SVG_BOLT; }
+    else { body = svgCloud("#B0BEC5", 0); }
+    return '<svg class="wico" viewBox="0 0 64 64">' + body + "</svg>";
+}
+function describeWeatherCode(code, isDay) {
+    if (code === 0) return isDay === 0 ? "ฟ้าใส" : "ท้องฟ้าแจ่มใส";
+    if (code === 1 || code === 2) return "มีเมฆบางส่วน";
+    if (code === 3) return "มีเมฆมาก";
+    if (code === 45 || code === 48) return "มีหมอก";
+    if (code >= 51 && code <= 57) return "ฝนปรอย";
+    if (code === 65 || code === 67 || code === 82) return "ฝนตกหนัก";
+    if (code >= 61 && code <= 67) return "ฝนตก";
+    if (code === 80 || code === 81) return "ฝนเป็นช่วงๆ";
+    if (code >= 95) return "พายุฝนฟ้าคะนอง";
+    return "อากาศทั่วไป";
+}
+function getPm25Level(v) {
+    if (typeof v !== "number" || isNaN(v)) { return { text: "--", color: "#9aa0a6" }; }
+    if (v <= 15) return { text: "ดีมาก", color: "#1E88E5" };
+    if (v <= 25) return { text: "ดี", color: "#43A047" };
+    if (v <= 37.5) return { text: "ปานกลาง", color: "#F9A825" };
+    if (v <= 75) return { text: "เริ่มมีผลกระทบ", color: "#FB8C00" };
+    return { text: "มีผลต่อสุขภาพ", color: "#E53935" };
+}
+function uvLevelText(uv) {
+    if (uv < 3) return "ต่ำ"; if (uv < 6) return "ปานกลาง"; if (uv < 8) return "สูง"; if (uv < 11) return "สูงมาก"; return "อันตราย";
+}
+function timeFromIso(iso) { var m = String(iso || "").match(/T(\d{2}):(\d{2})/); return m ? m[1] + ":" + m[2] : "--:--"; }
+function isoToDate(iso) {
+    var m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+    return m ? new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10), parseInt(m[4], 10), parseInt(m[5], 10), 0) : null;
+}
+
+/* ===================== Weather fetch (cached on device) ===================== */
+function scheduleWeatherRetry() {
+    if (appState.weatherRetryTimer) { return; }
+    appState.weatherRetryTimer = setTimeout(function () { appState.weatherRetryTimer = null; fetchWeather(); }, 90 * 1000);
+}
+function xhrGet(url, timeout, ok, fail) {
+    try {
+        var xhr = new XMLHttpRequest();
+        var done = false;
+        xhr.open("GET", url, true);
+        xhr.timeout = timeout;
+        xhr.ontimeout = function () { if (!done) { done = true; fail("timeout"); } };
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4 || done) { return; }
+            done = true;
+            if (xhr.status === 200 && xhr.responseText) {
+                var data = null;
+                try { data = JSON.parse(xhr.responseText); } catch (e) { fail("parse"); return; }
+                ok(data, xhr.responseText);
+            } else { fail("status " + xhr.status); }
+        };
+        xhr.send(null);
+    } catch (e) { fail("network"); }
+}
+
+function fetchWeather() {
+    var loc = getLocationById(appState.locationId);
+    setText("location-label", "📍 " + loc.shortLabel);
+    setText("loc-coord", "ตำแหน่งที่ใช้: " + loc.label + " (" + loc.lat + ", " + loc.lon + ")");
+    var url = "https://api.open-meteo.com/v1/forecast?latitude=" + loc.lat + "&longitude=" + loc.lon +
+        "&current=temperature_2m,precipitation,weather_code,is_day" +
+        "&hourly=temperature_2m,precipitation_probability,weather_code,is_day,uv_index" +
+        "&daily=sunrise,sunset,uv_index_max,weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+        "&timezone=Asia%2FBangkok&forecast_days=16";
+    xhrGet(url, 15000, function (data, raw) {
+        try {
+            renderWeather(data, false);
+            savePref(STORAGE_KEYS.weatherCache, JSON.stringify({ loc: appState.locationId, t: new Date().getTime(), d: data }));
+        } catch (e) { setText("sync-text", "อ่านข้อมูลอากาศไม่สำเร็จ — จะลองใหม่"); scheduleWeatherRetry(); }
+    }, function () {
+        setText("sync-text", "เชื่อมต่ออากาศไม่ได้ — แสดงข้อมูลล่าสุดที่จำไว้ จะลองใหม่ใน 1–2 นาที");
+        scheduleWeatherRetry();
+    });
+    var aq = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + loc.lat + "&longitude=" + loc.lon + "&current=pm2_5&timezone=Asia%2FBangkok";
+    xhrGet(aq, 15000, function (data) {
+        var v = (data.current && typeof data.current.pm2_5 === "number") ? Math.round(data.current.pm2_5 * 10) / 10 : null;
+        renderPm(v);
+        if (v !== null) { savePref(STORAGE_KEYS.pmCache, JSON.stringify({ loc: appState.locationId, v: v })); }
+    }, function () {});
+}
+
+function renderPm(v) {
+    var lvl = getPm25Level(v);
+    setText("now-pm", v !== null ? String(v) : "--");
+    setText("now-pm-badge", lvl.text);
+    var b = $("now-pm-badge");
+    if (b) { b.style.backgroundColor = lvl.color; }
+    syncFullClock();
+}
+
+function loadCachedWeather() {
+    try {
+        var c = JSON.parse(loadPref(STORAGE_KEYS.weatherCache, "null"));
+        if (c && c.loc === appState.locationId && c.d) { renderWeather(c.d, c.t); }
+        var p = JSON.parse(loadPref(STORAGE_KEYS.pmCache, "null"));
+        if (p && p.loc === appState.locationId) { renderPm(p.v); }
+    } catch (e) {}
+}
+
+function renderWeather(data, cachedTime) {
+    var cur = data.current || {}, hourly = data.hourly || {}, daily = data.daily || {};
+    var times = hourly.time || [], temps = hourly.temperature_2m || [], rains = hourly.precipitation_probability || [];
+    var codes = hourly.weather_code || hourly.weathercode || [], isDays = hourly.is_day || [];
+    var now = new Date();
+    var nowKey = dateKey(now) + "T" + padZero(now.getHours()) + ":00";
+    var nowIdx = -1, i;
+    for (i = 0; i < times.length; i++) { if (times[i] === nowKey) { nowIdx = i; break; } }
+
+    var code = typeof cur.weather_code === "number" ? cur.weather_code : (nowIdx >= 0 ? codes[nowIdx] : 2);
+    var isDay = typeof cur.is_day === "number" ? cur.is_day : (nowIdx >= 0 ? isDays[nowIdx] : 1);
+    var temp = typeof cur.temperature_2m === "number" ? cur.temperature_2m : (nowIdx >= 0 ? temps[nowIdx] : null);
+    if (cachedTime) { // cached data: use the hourly row for the current time
+        if (nowIdx >= 0) { code = codes[nowIdx]; isDay = isDays[nowIdx]; temp = temps[nowIdx]; }
+    }
+    setHtml("now-icon", weatherIcon(code, isDay));
+    setText("now-temp", temp !== null && temp !== undefined ? Math.round(temp) + "°C" : "--°C");
+    setText("now-cond", describeWeatherCode(code, isDay));
+    setText("now-rain", nowIdx >= 0 && typeof rains[nowIdx] === "number" ? Math.round(rains[nowIdx]) + "%" : "--%");
+
+    var uv = daily.uv_index_max || [], uvH = hourly.uv_index || [], dmaxT = daily.temperature_2m_max || [];
+    var tKey = dateKey(now), hiT = -1, hiTv = -999, hiU = -1, hiUv = -1;
+    for (i = 0; i < times.length; i++) {
+        if (String(times[i]).substr(0, 10) !== tKey) { continue; }
+        if (typeof temps[i] === "number" && temps[i] > hiTv) { hiTv = temps[i]; hiT = i; }
+        if (typeof uvH[i] === "number" && uvH[i] > hiUv) { hiUv = uvH[i]; hiU = i; }
+    }
+    if (hiT >= 0) { setText("tmax", Math.round(hiTv) + "°"); setText("tmax-t", timeFromIso(times[hiT]) + " น."); }
+    else if (typeof dmaxT[0] === "number") { setText("tmax", Math.round(dmaxT[0]) + "°"); setText("tmax-t", ""); }
+    if (hiU >= 0) {
+        setText("uv-max", String(Math.round(hiUv))); setText("uv-level", "(" + uvLevelText(hiUv) + ")");
+        setText("uv-t", hiUv >= 0.5 ? timeFromIso(times[hiU]) + " น." : "");
+    } else if (typeof uv[0] === "number") {
+        setText("uv-max", String(Math.round(uv[0]))); setText("uv-level", "(" + uvLevelText(uv[0]) + ")"); setText("uv-t", "");
+    }
+
+    var rises = daily.sunrise || [], sets = daily.sunset || [];
+    appState.sunRise = isoToDate(rises[0]); appState.sunSet = isoToDate(sets[0]); appState.nextRise = isoToDate(rises[1]);
+    appState.prevSet = null;
+    updateSunBar(now);
+
+    // daily summary (for the 7-day strip and calendar icons)
+    var dd = daily.time || [], dc = daily.weather_code || [], dmax = daily.temperature_2m_max || [], dmin = daily.temperature_2m_min || [],
+        drain = daily.precipitation_probability_max || [];
+    appState.dailyWx = {};
+    for (i = 0; i < dd.length; i++) {
+        if (typeof dmax[i] === "number" && typeof dmin[i] === "number") {
+            appState.dailyWx[dd[i]] = { code: dc[i], max: Math.round(dmax[i]), min: Math.round(dmin[i]), rain: typeof drain[i] === "number" ? Math.round(drain[i]) : "--" };
+        }
+    }
+    appState.wxData = data;
+    appState.sky = { code: code, isDay: isDay, hour: nowKey };
+    refreshClockIcons();
+    appState.stripKey = "";
+    renderStrip(now);
+    renderBcTip();
+    updateRainAlert(times, rains, codes, nowIdx);
+
+    var stamp = cachedTime ? new Date(cachedTime) : now;
+    setText("sync-text", (cachedTime ? "ข้อมูลที่จำไว้ " : "อัปเดตอากาศ ") + padZero(stamp.getHours()) + ":" + padZero(stamp.getMinutes()) +
+            (cachedTime ? " (กำลังโหลดใหม่...)" : "") + " · " + getLocationById(appState.locationId).shortLabel);
+    if (!appState.narrow) { layoutPage(); }
+    syncFullClock();
+}
+
+/* Bottom strip: picked calendar day (1 min) > :00-:20 7-day > :21-:59 today every 3 h */
+function stripMode(now) {
+    if (appState.calPicked) { return "day:" + appState.calPicked; }
+    return now.getMinutes() <= 20 ? "week" : "today";
+}
+function slotHtml(label, icon, main, rainVal, extraCls, style) {
+    return '<div class="slot card' + (extraCls || "") + '"' + (style ? ' style="' + style + '"' : "") + '><div class="t">' + label + "</div><div>" + icon +
+           '<span class="tp">' + main + '</span></div><div class="' + (rainVal >= 60 ? "hi" : "mu") + '">ฝน ' + rainVal + "%</div></div>";
+}
+function renderStrip(now) {
+    var data = appState.wxData;
+    if (!data) { return; }
+    var mode = stripMode(now), rain = mode.substr(0, 4) === "day:" ? "" : rainNotice(now);
+    var key = mode + "|" + now.getHours() + "|" + dateKey(now) + "|" + rain;
+    if (key === appState.stripKey) { return; }
+    appState.stripKey = key;
+    if (rain) { setHtml("slots", rain); setText("strip-label", "แจ้งเตือนฝน"); syncFullClock(); return; }
+    var hourly = data.hourly || {}, times = hourly.time || [], temps = hourly.temperature_2m || [], rains = hourly.precipitation_probability || [];
+    var codes = hourly.weather_code || hourly.weathercode || [], isDays = hourly.is_day || [];
+    var html = "", i, n = 0, r, label = "";
+    if (mode === "week") {
+        label = "พยากรณ์ 7 วัน";
+        var d, k, w, dow, col, dark = DARK_THEMES[appState.theme];
+        for (i = 0; i < 7; i++) {
+            d = dateAdd(now, i); k = dateKey(d); w = appState.dailyWx[k];
+            if (!w) { continue; }
+            dow = d.getDay();
+            col = dark ? THAI_DAYS[dow].light : THAI_DAYS[dow].dark;
+            html += '<div class="slot card" style="border-top:0.3rem solid ' + THAI_DAYS[dow].color + ';"><div class="t" style="color:' + col + ';">' +
+                    (i === 0 ? "วันนี้" : (i === 1 ? "พรุ่งนี้" : ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสฯ", "ศุกร์", "เสาร์"][dow] + " " + d.getDate())) +
+                    "</div><div>" + weatherIcon(w.code, 1) + '<span class="tp">' + w.max + '°</span><span class="mu" style="font-size:0.85em;">/' + w.min +
+                    '°</span></div><div class="' + (w.rain >= 60 ? "hi" : "mu") + '">ฝน ' + w.rain + "%</div></div>";
+            n++;
+        }
+    } else {
+        var nowKey = dateKey(now) + "T" + padZero(now.getHours()) + ":00", start = -1, prefix = "", dt, lab;
+        if (mode === "today") {
+            label = "วันนี้ ทุก 3 ชม.";
+            for (i = 0; i < times.length; i++) { if (times[i] === nowKey) { start = i + 1; break; } }
+            if (start < 0) { start = 0; }
+        } else {
+            var pk = mode.substr(4), pp = pk.split("-");
+            var pdow = new Date(parseInt(pp[0], 10), parseInt(pp[1], 10) - 1, parseInt(pp[2], 10), 12, 0, 0).getDay();
+            label = "พยากรณ์ " + THAI_DAYS[pdow].name + "ที่ " + parseInt(pp[2], 10) + " " + THAI_MONTHS_SHORT[parseInt(pp[1], 10) - 1];
+            for (i = 0; i < times.length; i++) { if (times[i] === pk + "T00:00") { start = i; break; } }
+        }
+        for (i = start; start >= 0 && i < times.length && n < 8; i += 3) {
+            if (mode !== "today" && times[i].substr(0, 10) !== mode.substr(4)) { break; }
+            dt = isoToDate(times[i]);
+            r = typeof rains[i] === "number" ? Math.round(rains[i]) : "--";
+            lab = timeFromIso(times[i]);
+            if (mode === "today" && dt && dt.getDate() !== now.getDate() && dt.getHours() < 3) { lab = "พรุ่งนี้ " + lab; }
+            html += slotHtml(lab, weatherIcon(codes[i], isDays[i]), typeof temps[i] === "number" ? Math.round(temps[i]) + "°" : "--", r);
+            n++;
+        }
+        if (n === 0) {
+            html = '<div class="slot card" style="padding:0.9rem;">ยังไม่มีพยากรณ์ของวันนี้ (มีล่วงหน้าประมาณ 16 วัน และไม่มีของวันที่ผ่านมาแล้ว)</div>';
+        }
+    }
+    setHtml("slots", html);
+    setText("strip-label", label);
+    syncFullClock();
+}
+
+function updateRainAlert(times, rains, codes, nowIdx) {
+    var box = $("rain-alert");
+    if (!box) { return; }
+    var maxP = -1, i, from = -1, to = -1, thunder = false;
+    if (nowIdx >= 0) {
+        for (i = nowIdx; i <= nowIdx + 3 && i < rains.length; i++) {
+            if (typeof rains[i] === "number" && rains[i] >= 60) {
+                if (from < 0) { from = i; }
+                to = i;
+                if (rains[i] > maxP) { maxP = rains[i]; }
+                if (codes[i] >= 95) { thunder = true; }
+            }
+        }
+    }
+    if (maxP >= 60) {
+        var txt = "☔ ระวังฝน " + (from === nowIdx ? "ตอนนี้" : timeFromIso(times[from])) +
+                  (to > from ? "–" + timeFromIso(times[to + 1] || times[to]) : "") + " โอกาส " + Math.round(maxP) + "%" + (thunder ? " มีพายุฝนฟ้าคะนอง" : "");
+        box.innerHTML = escHtml(txt);
+        box.style.display = "block";
+    } else { box.style.display = "none"; }
+}
+
+function updateSunBar(now) {
+    var fill = $("sunfill"), bar = $("sunbar");
+    if (!fill || !appState.sunRise || !appState.sunSet) { return; }
+    var t = now.getTime(), rise = appState.sunRise.getTime(), set = appState.sunSet.getTime(), pct;
+    if (t >= rise && t <= set) {
+        bar.className = "";
+        pct = (t - rise) / (set - rise);
+        setText("sun-left", "☀ ขึ้น " + padZero(appState.sunRise.getHours()) + ":" + padZero(appState.sunRise.getMinutes()));
+        setText("sun-right", "ตก " + padZero(appState.sunSet.getHours()) + ":" + padZero(appState.sunSet.getMinutes()) + " 🌇");
+    } else {
+        bar.className = "night";
+        var nr = (t > set && appState.nextRise) ? appState.nextRise.getTime() : rise;
+        var ps = (t > set) ? set : set - 86400000;
+        pct = (t - ps) / (nr - ps);
+        var nrD = new Date(nr), psD = new Date(ps);
+        setText("sun-left", "🌙 ตก " + padZero(psD.getHours()) + ":" + padZero(psD.getMinutes()));
+        setText("sun-right", "ขึ้น " + padZero(nrD.getHours()) + ":" + padZero(nrD.getMinutes()) + " 🌅");
+    }
+    pct = Math.max(0, Math.min(1, pct));
+    fill.style.width = Math.round(pct * 1000) / 10 + "%";
+}
+
+/* ===================== Top-of-hour news (last 24 h only) ===================== */
+function scheduleNewsRetry() {
+    if (appState.newsRetryTimer) { return; }
+    appState.newsRetryTimer = setTimeout(function () { appState.newsRetryTimer = null; fetchNews(); }, 3 * 60 * 1000);
+}
+/* rss2json pubDate is "YYYY-MM-DD HH:MM:SS" in UTC */
+function parseFeedDate(s) {
+    var m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+    if (!m) { return null; }
+    return new Date(Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10), parseInt(m[4], 10), parseInt(m[5], 10), 0));
+}
+function feedUrl(query) {
+    var bust = Math.floor(new Date().getTime() / (15 * 60 * 1000));   // new cache key every 15 min
+    var rss = "https://news.google.com/rss/search?q=" + encodeURIComponent(query) + "&hl=th&gl=TH&ceid=TH:th&x=" + bust;
+    return "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(rss);
+}
+function splitTitle(raw) {
+    var t = String(raw || ""), i = t.lastIndexOf(" - ");
+    return i > 10 ? { title: t.substring(0, i), src: t.substring(i + 3) } : { title: t, src: "" };
+}
+function freshItems(items, maxHours, mustMatch) {
+    var out = [], now = new Date().getTime(), i, d, age, st, j, ok, seen = {};
+    for (i = 0; i < items.length; i++) {
+        d = parseFeedDate(items[i].pubDate);
+        if (!d) { continue; }
+        age = (now - d.getTime()) / 3600000;
+        if (age > maxHours || age < -1) { continue; }
+        st = splitTitle(items[i].title);
+        if (!st.title || seen[st.title]) { continue; }
+        ok = !mustMatch;
+        for (j = 0; mustMatch && j < mustMatch.length; j++) { if (st.title.indexOf(mustMatch[j]) !== -1) { ok = true; break; } }
+        if (!ok) { continue; }
+        seen[st.title] = 1;
+        out.push({ title: st.title, src: st.src, time: d });
+    }
+    out.sort(function (a, b) { return b.time.getTime() - a.time.getTime(); });
+    return out;
+}
+function locationNames(loc) {
+    var names = [loc.district, loc.province];
+    if (loc.province === "กรุงเทพมหานคร") { names.push("กรุงเทพ"); names.push("กทม"); }
+    return names;
+}
+function fetchNews() {
+    var loc = getLocationById(appState.locationId);
+    var names = locationNames(loc);
+    var res = { local: null, gold: null, lotto: null }, pending = 3;
+    function done() {
+        pending--;
+        if (pending > 0) { return; }
+        var list = [], i;
+        if (res.local) { for (i = 0; i < res.local.length && i < 8; i++) { res.local[i].kind = "local"; list.push(res.local[i]); } }
+        if (res.gold && res.gold.length) { res.gold[0].kind = "gold"; list.push(res.gold[0]); }
+        if (res.lotto && res.lotto.length) { res.lotto[0].kind = "lotto"; list.push(res.lotto[0]); }
+        if (res.local === null && res.gold === null && res.lotto === null) { scheduleNewsRetry(); return; }
+        appState.newsList = list;
+        appState.newsCycleIndex = 0;
+        updateNewsVisibility(new Date());
+    }
+    var q = '"' + loc.district + '" OR "' + loc.province + '" when:1d';
+    xhrGet(feedUrl(q), 20000, function (r) { res.local = freshItems(r.items || [], 24, names); done(); }, function () { done(); });
+    xhrGet(feedUrl("ราคาทองวันนี้ when:1d"), 20000, function (r) { res.gold = freshItems(r.items || [], 12, ["ทอง"]); done(); }, function () { done(); });
+    xhrGet(feedUrl("ผลสลากกินแบ่งรัฐบาล รางวัลที่ 1 when:1d"), 20000, function (r) {
+        res.lotto = freshItems(r.items || [], 18, ["รางวัลที่ 1"]); done();
+    }, function () { done(); });
+}
+function newsTimeLabel(d) {
+    var now = new Date(), hm = padZero(d.getHours()) + ":" + padZero(d.getMinutes()) + " น.";
+    return (dateKey(d) === dateKey(now) ? "วันนี้ " : "เมื่อวาน ") + hm;
+}
+function isNewsWindow(d) { var m = d.getMinutes(); return m <= 5 || (m >= 30 && m <= 35); }
+function updateNewsVisibility(now) {
+    var card = $("news-card");
+    if (!card) { return; }
+    var show = isNewsWindow(now) && appState.newsList.length > 0;
+    if (show) {
+        var it = appState.newsList[appState.newsCycleIndex % appState.newsList.length];
+        var badge = $("news-badge");
+        if (it.kind === "gold") { badge.className = "news-tag news-gold"; setText("news-badge", "ราคาทอง"); }
+        else if (it.kind === "lotto") { badge.className = "news-tag news-lotto"; setText("news-badge", "ผลสลากฯ"); }
+        else { badge.className = "news-tag"; setText("news-badge", "ข่าว • " + getLocationById(appState.locationId).district); }
+        setHtml("news-text", escHtml(it.title) + '<span class="news-meta mu">' + escHtml(newsTimeLabel(it.time) + (it.src ? " · " + it.src : "")) + "</span>");
+        var meta = $("news-text").innerHTML, at = meta.indexOf("<span");
+        appState.bigNews = '<div class="bn-title">' + $("news-badge").outerHTML.replace(/ id="[^"]*"/, "") + meta.substr(0, at) + "</div>" + meta.substr(at);
+    } else { appState.bigNews = ""; }
+    bigRender();
+    syncFullClock();
+}
+function cycleNews() {
+    var now = new Date();
+    if (!isNewsWindow(now) || appState.newsList.length === 0) { return; }
+    appState.newsCycleIndex = (appState.newsCycleIndex + 1) % appState.newsList.length;
+    updateNewsVisibility(now);
+    syncFullClock();
+}
+
+/* ===================== Background photo URL (Picsum) ===================== */
+function photoUrl() {
+    var now = new Date(), r = Math.min(2, window.devicePixelRatio || 1);
+    var w = Math.min(1600, Math.round(window.innerWidth * r)), h = Math.min(1600, Math.round(window.innerHeight * r));
+    return "https://picsum.photos/seed/desk" + dateKey(now).replace(/-/g, "") + padZero(now.getHours()) + "/" + w + "/" + h;
+}
+
+/* ===================== Radio ===================== */
+function getAudio() { return $("radio-audio"); }
+function getStationById(id) {
+    var i;
+    for (i = 0; i < RADIO_STATIONS.length; i++) { if (RADIO_STATIONS[i].id === id) { return RADIO_STATIONS[i]; } }
+    return RADIO_STATIONS[0];
+}
+/* Android 4.x cannot play HLS (.m3u8) or AAC reliably -> prefer the MP3 link */
+function preferredUrls(st) {
+    var main = st.id === "custom_stream" ? appState.customRadioUrl : st.url, backup = st.backupUrl;
+    if (IS_ANDROID && backup && (st.aacMain || /\.m3u8|aac/i.test(main))) { return [backup, main]; }
+    return [main, backup];
+}
+function getActiveStreamUrl() { return preferredUrls(getStationById(appState.radioId))[0]; }
+function updateOfficialLinks() {
+    var st = getStationById(appState.radioId), el = $("btn-official");
+    if (el) { el.href = st.officialUrl || "https://www.coolism.net/"; }
+}
+function setRadioStatusUI(dotColor, shortText, detailText) {
+    var dot = $("status-dot");
+    if (dot) { dot.style.backgroundColor = dotColor; }
+    setText("mini-status", shortText);
+    if (detailText) { setText("radio-detail", detailText); }
+}
+function updateStationLabels() { setText("station-label", "♪ " + getStationById(appState.radioId).short); updateOfficialLinks(); }
+function updatePlayButtonLabel() {
+    var b = $("btn-play"), f = $("fc-radio"), on = appState.isPlaying;
+    if (b) { b.innerHTML = on ? "หยุดวิทยุ" : "เล่นวิทยุ"; }
+    if (f) { f.innerHTML = on ? "♪ วิทยุ: เปิด" : "♪ วิทยุ: ปิด"; f.className = on ? "btn on" : "btn"; }
+}
+/* Remember whether the radio is on, and turn it back on when the page opens again.
+   Browsers (iOS always) block sound until the first touch, so if the automatic start is blocked
+   a tip asks for one tap anywhere and the radio starts on that tap. */
+function setRadioIntent(on) { appState.radioWanted = on; savePref(STORAGE_KEYS.radioOn, on ? "1" : "0"); }
+function showResumeTip(show) {
+    var t = $("resume-tip");
+    if (show) { setText("resume-name", "♪ " + getStationById(appState.radioId).name); }
+    if (t) { t.style.display = show ? "block" : "none"; }
+}
+function onResumeGesture() {
+    document.removeEventListener("touchend", onResumeGesture, false);
+    document.removeEventListener("mousedown", onResumeGesture, false);
+    document.removeEventListener("keydown", onResumeGesture, false);
+    showResumeTip(false);
+    if (!appState.resumePending) { return; }
+    appState.resumePending = false;
+    if (appState.isPlaying || !appState.radioWanted) { return; }
+    appState.resumeAt = new Date().getTime();
+    startStation(false);
+}
+function armResumeGesture() {
+    document.addEventListener("touchend", onResumeGesture, false);
+    document.addEventListener("mousedown", onResumeGesture, false);
+    document.addEventListener("keydown", onResumeGesture, false);
+}
+function onAutoplayBlocked() {
+    if (!appState.autoResume || appState.isPlaying) { return; }
+    appState.autoResume = false;
+    if (appState.autoTimer) { clearTimeout(appState.autoTimer); appState.autoTimer = null; }
+    clearRadioTimers(); appState.radioMode = "idle"; appState.isPlaying = false;
+    stopAudioElement(); updatePlayButtonLabel();
+    setRadioStatusUI("#039BE5", "แตะจอเพื่อฟัง", "สถานะคลื่น: เบราว์เซอร์ต้องให้แตะจอ 1 ครั้งก่อนเปิดเสียง — แตะที่ใดก็ได้");
+    if (appState.resumePending) { showResumeTip(true); }
+}
+function autoResumeRadio() {
+    if (!appState.radioWanted) { return; }
+    var st = getStationById(appState.radioId);
+    if (!preferredUrls(st)[0]) { return; }
+    appState.resumePending = true;
+    armResumeGesture();
+    appState.autoResume = true;
+    startStation(false);
+    /* Old Safari/Android give no signal when sound is blocked: if nothing plays within 6 s, ask for a tap */
+    if (!appState.playGivesPromise) {
+        appState.autoTimer = setTimeout(function () { appState.autoTimer = null; onAutoplayBlocked(); }, 6000);
+    }
+}
+function endAutoResume() {
+    appState.autoResume = false; appState.resumePending = false;
+    if (appState.autoTimer) { clearTimeout(appState.autoTimer); appState.autoTimer = null; }
+    showResumeTip(false);
+}
+function clearRadioTimers() {
+    if (appState.checkTimer) { clearTimeout(appState.checkTimer); appState.checkTimer = null; }
+    if (appState.reconnectTimer) { clearTimeout(appState.reconnectTimer); appState.reconnectTimer = null; }
+}
+function safePlay(audio) {
+    try {
+        var p = audio.play();
+        appState.playGivesPromise = !!(p && typeof p["catch"] === "function");
+        if (appState.playGivesPromise) {
+            p["catch"](function (err) { if (err && err.name === "NotAllowedError") { onAutoplayBlocked(); } });
+        }
+    } catch (e) {}
+}
+function loadAndPlay(url) {
+    var audio = getAudio();
+    if (!audio) { return; }
+    audio.src = url; audio.load(); safePlay(audio);
+    if (appState.checkTimer) { clearTimeout(appState.checkTimer); }
+    appState.checkTimer = setTimeout(function () { onStreamFailed("ไม่ตอบสนองภายใน 12 วินาที"); }, 12000);
+}
+function stopAudioElement() {
+    var audio = getAudio();
+    if (!audio) { return; }
+    try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch (e) {}
+    audio.muted = false;
+}
+function startStation(isCheckOnly) {
+    var st = getStationById(appState.radioId), url = getActiveStreamUrl(), audio = getAudio();
+    if (!audio) { return; }
+    clearRadioTimers();
+    if (!url) {
+        appState.radioMode = "idle"; appState.isPlaying = false; updatePlayButtonLabel();
+        setRadioStatusUI("#FB8C00", "ฟังผ่านเว็บ", "สถานะคลื่น: " + st.note);
+        return;
+    }
+    appState.radioMode = isCheckOnly ? "checking" : "connecting";
+    appState.usingBackup = false; appState.reconnectCount = 0;
+    audio.muted = !!isCheckOnly;
+    setRadioStatusUI("#FB8C00", isCheckOnly ? "กำลังเช็ก..." : "กำลังเชื่อมต่อ...", "สถานะคลื่น: กำลังเชื่อมต่อ " + st.name + " ...");
+    loadAndPlay(url);
+}
+function onAudioPlaying() {
+    var st = getStationById(appState.radioId), audio = getAudio();
+    if (appState.checkTimer) { clearTimeout(appState.checkTimer); appState.checkTimer = null; }
+    var via = appState.usingBackup ? " (ลิงก์สำรอง)" : "";
+    if (appState.radioMode === "checking") {
+        appState.radioMode = "idle"; stopAudioElement();
+        setRadioStatusUI("#43A047", "คลื่นใช้ได้", "สถานะคลื่น: ใช้งานได้ ✓ " + st.name + via + " — " + st.note);
+        return;
+    }
+    if (appState.radioMode === "connecting" || appState.radioMode === "playing") {
+        appState.radioMode = "playing"; appState.isPlaying = true; appState.reconnectCount = 0;
+        endAutoResume();
+        if (audio) { audio.muted = false; }
+        updatePlayButtonLabel();
+        setRadioStatusUI("#039BE5", "กำลังฟัง", "สถานะคลื่น: กำลังเล่น " + st.name + via);
+    }
+}
+function onStreamFailed(reason) {
+    var st = getStationById(appState.radioId), urls = preferredUrls(st);
+    if (appState.radioMode === "idle") { return; }
+    if ((appState.radioMode === "connecting" || appState.radioMode === "checking") && !appState.usingBackup && urls[1] && st.id !== "custom_stream") {
+        appState.usingBackup = true;
+        setRadioStatusUI("#FB8C00", "ลองลิงก์สำรอง...", "สถานะคลื่น: ลิงก์หลักไม่ตอบ กำลังลองลิงก์สำรอง");
+        loadAndPlay(urls[1]);
+        return;
+    }
+    if (appState.radioMode === "playing" && appState.reconnectCount < 3) {
+        appState.reconnectCount++;
+        if (appState.checkTimer) { clearTimeout(appState.checkTimer); appState.checkTimer = null; }
+        setRadioStatusUI("#FB8C00", "เชื่อมต่อใหม่...", "สถานะคลื่น: สัญญาณหลุด กำลังเชื่อมต่อใหม่ครั้งที่ " + appState.reconnectCount);
+        appState.reconnectTimer = setTimeout(function () {
+            appState.reconnectTimer = null;
+            loadAndPlay(appState.usingBackup && urls[1] ? urls[1] : urls[0]);
+        }, 5000);
+        return;
+    }
+    clearRadioTimers();
+    endAutoResume();
+    appState.radioMode = "idle"; appState.isPlaying = false;
+    stopAudioElement(); updatePlayButtonLabel();
+    setRadioStatusUI("#E53935", "คลื่นไม่พร้อม", "สถานะคลื่น: เล่นไม่ได้ (" + reason + ") — " + st.name + " ลองเปิดเว็บสถานี หรือเลือกคลื่นอื่น");
+}
+function onAudioError() { onStreamFailed("โหลดสตรีมไม่ได้"); }
+function onAudioDropped() { if (appState.radioMode === "playing") { onStreamFailed("สัญญาณหลุด"); } }
+function toggleRadioPlay() {
+    /* the tap that resumed the radio also lands on this button: don't let it switch the radio straight off */
+    if (appState.resumeAt && new Date().getTime() - appState.resumeAt < 1500) { appState.resumeAt = 0; return; }
+    endAutoResume();
+    if (appState.isPlaying || appState.radioMode === "connecting") {
+        clearRadioTimers(); appState.radioMode = "idle"; appState.isPlaying = false;
+        stopAudioElement(); updatePlayButtonLabel();
+        setRadioIntent(false);
+        setRadioStatusUI("#9aa0a6", "หยุดแล้ว", "สถานะคลื่น: หยุดเล่น");
+    } else { setRadioIntent(true); startStation(false); }
+}
+function checkCurrentStream() {
+    if (appState.isPlaying) { setRadioStatusUI("#039BE5", "กำลังฟัง", "สถานะคลื่น: กำลังเล่นอยู่ ใช้งานได้ ✓"); return; }
+    startStation(true);
+}
+function applyCustomStreamUrl() {
+    var input = $("custom-url"), url = input ? input.value.replace(/^\s+|\s+$/g, "") : "";
+    if (url && url.indexOf("https://") !== 0) {
+        setRadioStatusUI("#E53935", "ต้องเป็น https", "สถานะคลื่น: ลิงก์ต้องขึ้นต้นด้วย https://");
+        return;
+    }
+    appState.customRadioUrl = url; savePref(STORAGE_KEYS.customRadioUrl, url);
+    appState.radioId = "custom_stream"; savePref(STORAGE_KEYS.radioId, "custom_stream");
+    $("radio-search").value = "";
+    populateRadioSelect("");
+    updateStationLabels();
+    if (appState.isPlaying) { toggleRadioPlay(); }
+    startStation(true);
+}
+
+/* ===================== Settings UI ===================== */
+function populateRadioSelect(query) {
+    var sel = $("radio-select"), q = normalizeText(query), html = "", any = false, i, st;
+    if (!sel) { return; }
+    for (i = 0; i < RADIO_STATIONS.length; i++) {
+        st = RADIO_STATIONS[i];
+        if (!q || normalizeText(st.name).indexOf(q) !== -1) {
+            html += '<option value="' + st.id + '"' + (st.id === appState.radioId ? ' selected="selected"' : "") + ">" + escHtml(st.name) + "</option>";
+            any = true;
+        }
+    }
+    if (!any) { html = '<option value="">-- ไม่พบสถานี --</option>'; }
+    sel.innerHTML = html;
+}
+function onRadioDropdownChange() {
+    var sel = $("radio-select");
+    if (!sel || !sel.value) { return; }
+    var wasPlaying = appState.isPlaying;
+    appState.radioId = sel.value; savePref(STORAGE_KEYS.radioId, appState.radioId);
+    updateStationLabels();
+    if (wasPlaying) { startStation(false); }
+    else { setRadioStatusUI("#9aa0a6", "พร้อม", "สถานะคลื่น: เลือก " + getStationById(appState.radioId).name + " แล้ว — กดเล่น หรือ ทดสอบ"); }
+}
+function locationMatches(loc, tokens) {
+    var i;
+    for (i = 0; i < tokens.length; i++) { if (loc.search.indexOf(tokens[i]) === -1) { return false; } }
+    return true;
+}
+function populateLocationSelect(query) {
+    var sel = $("loc-select");
+    if (!sel) { return; }
+    var tokens = getQueryTokens(query), html = "", shown = 0, total = 0, i, loc, s, selectedShown = false;
+    var current = getLocationById(appState.locationId);
+    for (i = 0; i < THAI_LOCATIONS.length; i++) {
+        loc = THAI_LOCATIONS[i];
+        if (tokens.length === 0 || locationMatches(loc, tokens)) {
+            total++;
+            if (shown < MAX_LOCATION_OPTIONS) {
+                s = (loc.id === appState.locationId) ? ' selected="selected"' : "";
+                if (s) { selectedShown = true; }
+                html += '<option value="' + loc.id + '"' + s + ">" + escHtml(loc.label) + "</option>";
+                shown++;
+            }
+        }
+    }
+    if (total === 0) { html = '<option value="">-- ไม่พบ ลองพิมพ์ให้สั้นลง --</option>'; }
+    else if (!selectedShown && appState.locationId === "gps" && current && tokens.length === 0) {
+        html = '<option value="gps" selected="selected">' + escHtml(current.label) + "</option>" + html;
+    } else if (!selectedShown) {
+        html = '<option value="" selected="selected">▼ แตะเพื่อเลือกจากผลค้นหา (พบ ' + total + " แห่ง)</option>" + html;
+    }
+    sel.innerHTML = html;
+    if (tokens.length === 0) { setText("loc-result", "ทั้งหมด " + THAI_LOCATIONS.length + " แห่ง — พิมพ์ชื่อเพื่อค้นหา"); }
+    else if (total > shown) { setText("loc-result", "พบ " + total + " แห่ง (แสดง " + shown + " แห่งแรก)"); }
+    else { setText("loc-result", "พบ " + total + " แห่ง — แตะรายการด้านบนเพื่อเลือก"); }
+}
+function onLocationDropdownChange() {
+    var sel = $("loc-select");
+    if (!sel || !sel.value || sel.value === appState.locationId) { return; }
+    appState.locationId = sel.value; savePref(STORAGE_KEYS.locationId, appState.locationId);
+    appState.newsList = [];
+    fetchWeather(); fetchNews();
+}
+function watchSearchInput(inputId, onChange) {
+    var input = $(inputId);
+    if (!input) { return; }
+    var last = input.value, poll = null;
+    function check() { if (input.value !== last) { last = input.value; onChange(input.value); } }
+    input.addEventListener("input", check, false);
+    input.addEventListener("keyup", check, false);
+    input.addEventListener("change", check, false);
+    input.addEventListener("compositionend", check, false);
+    input.addEventListener("focus", function () { if (!poll) { poll = setInterval(check, 400); } }, false);
+    input.addEventListener("blur", function () { check(); if (poll) { clearInterval(poll); poll = null; } }, false);
+}
+function applyTheme(name) {
+    var valid = { light: 1, cream: 1, sky: 1, dark: 1, black: 1 };
+    appState.theme = valid[name] ? name : "light";
+    savePref(STORAGE_KEYS.theme, appState.theme);
+    var sel = $("theme-select");
+    if (sel) { sel.value = appState.theme; }
+    document.body.className = bodyClass();
+    applyClockColor();
+}
+function onThemeChange() { applyTheme($("theme-select").value); }
+function refreshSwitches() {
+    $("sw-daycolor").className = "sw" + (appState.dayColor ? " on" : "");
+    $("sw-shift").className = "sw" + (appState.shift ? " on" : "");
+    $("sw-full").className = "sw" + (appState.fullClock ? " on" : "");
+}
+function toggleSetting(name) {
+    appState[name] = !appState[name];
+    savePref(STORAGE_KEYS[name], appState[name] ? "1" : "0");
+    refreshSwitches();
+    if (name === "dayColor") { applyClockColor(); }
+    if (name === "shift") { applyPixelShift(); }
+
+}
+/* Brightness: a black layer on top; 100% = no layer, 10% = 90% black */
+function setBrightness(v) {
+    v = Math.round(Number(v));
+    if (isNaN(v)) { return; }
+    v = Math.max(10, Math.min(100, v));
+    appState.brightness = v;
+    savePref(STORAGE_KEYS.brightness, v);
+    var d = $("dimmer");
+    if (d) { d.style.opacity = String((100 - v) / 100); d.style.display = v >= 100 ? "none" : "block"; }
+    setText("bright-val", v + "%");
+    var inp = $("bright-input");
+    if (inp && document.activeElement !== inp) { inp.value = ""; }
+}
+function stepBrightness(step) {
+    var cur = appState.brightness || 100;
+    var next = Math.round((cur + step) / 5) * 5;   // snap to 5%
+    if (next === cur) { next = cur + step; }
+    setBrightness(next);
+}
+function applyBrightnessInput() {
+    var inp = $("bright-input");
+    if (!inp) { return; }
+    var v = parseInt(String(inp.value).replace(/[^\d]/g, ""), 10);
+    if (!isNaN(v)) { setBrightness(v); inp.value = ""; inp.blur(); }
+}
+function clearSavedData() {
+    if (!window.confirm("ล้างค่าที่บันทึกไว้ทั้งหมดในเครื่องนี้?")) { return; }
+    try {
+        var ls = window.localStorage, keys = [], i, k;
+        for (i = 0; i < ls.length; i++) { k = ls.key(i); if (k && (k.indexOf(KEY_PREFIX) === 0 || k.indexOf("ipad2_dash_") === 0)) { keys.push(k); } }
+        for (i = 0; i < keys.length; i++) { ls.removeItem(keys[i]); }
+    } catch (e) {}
+    window.location.reload();
+}
+
+/* ===================== GPS ===================== */
+function findNearestDistrict(lat, lon) {
+    var best = null, bestDist = 1e9, cosLat = Math.cos(lat * Math.PI / 180), i, loc, dx, dy, dist;
+    for (i = 0; i < THAI_LOCATIONS.length; i++) {
+        loc = THAI_LOCATIONS[i];
+        if (loc.id.indexOf("amp_") !== 0) { continue; }
+        dx = (loc.lon - lon) * cosLat; dy = loc.lat - lat; dist = dx * dx + dy * dy;
+        if (dist < bestDist) { bestDist = dist; best = loc; }
+    }
+    return best;
+}
+function buildGpsLocation(lat, lon) {
+    var near = findNearestDistrict(lat, lon) || THAI_LOCATIONS[0];
+    return { id: "gps", district: near.district, districtEn: near.districtEn, province: near.province, provinceEn: near.provinceEn,
+             label: "📍 ตำแหน่งปัจจุบัน (ใกล้ " + near.label + ")", shortLabel: "ใกล้ " + near.shortLabel,
+             lat: Math.round(lat * 10000) / 10000, lon: Math.round(lon * 10000) / 10000, search: "" };
+}
+function useCurrentPosition() {
+    if (!navigator.geolocation) { setText("gps-status", "เครื่องนี้ไม่รองรับการหาตำแหน่ง"); return; }
+    setText("gps-status", "กำลังหาตำแหน่ง... (ถ้ามีหน้าต่างถาม ให้กด อนุญาต)");
+    navigator.geolocation.getCurrentPosition(function (pos) {
+        appState.gpsLocation = buildGpsLocation(pos.coords.latitude, pos.coords.longitude);
+        appState.locationId = "gps";
+        savePref(STORAGE_KEYS.gpsCoords, appState.gpsLocation.lat + "," + appState.gpsLocation.lon);
+        savePref(STORAGE_KEYS.locationId, "gps");
+        var acc = pos.coords.accuracy ? " (คลาดเคลื่อนประมาณ " + Math.round(pos.coords.accuracy) + " ม.)" : "";
+        setText("gps-status", "ได้ตำแหน่งแล้ว: " + appState.gpsLocation.label + acc);
+        $("loc-search").value = "";
+        populateLocationSelect("");
+        appState.newsList = [];
+        fetchWeather(); fetchNews();
+    }, function (err) {
+        var msg = "หาตำแหน่งไม่สำเร็จ";
+        if (err && err.code === 1) { msg = "ไม่ได้รับอนุญาต — เปิดสิทธิ์ตำแหน่งให้เบราว์เซอร์ในการตั้งค่าเครื่อง แล้วลองใหม่"; }
+        else if (err && err.code === 2) { msg = "หาตำแหน่งไม่ได้ — ตรวจว่าเปิด Wi-Fi และบริการตำแหน่งแล้ว"; }
+        else if (err && err.code === 3) { msg = "หมดเวลาหาตำแหน่ง — ลองกดใหม่"; }
+        setText("gps-status", msg);
+    }, { enableHighAccuracy: false, timeout: 20000, maximumAge: 10 * 60 * 1000 });
+}
+
+/* ===================== Added: clock icons (sky / moon) ===================== */
+/* Lit fraction of the cycle: 0 = new moon, 0.5 = full moon */
+function moonPhase(d) {
+    var p = ((d.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000) / 29.530588853;
+    return p - Math.floor(p);
+}
+function moonShape(p) {
+    var waning = p > 0.5, q = waning ? 1 - p : p;
+    var base = '<circle cx="32" cy="32" r="26" fill="#4b5366" stroke="#8a93a6" stroke-width="3"/>';
+    if (q < 0.03) { return base; }
+    if (q > 0.47) { return '<circle cx="32" cy="32" r="27" fill="#FBC02D"/>'; }
+    var rx = Math.max(0.1, Math.round(260 * Math.abs(Math.cos(2 * Math.PI * q))) / 10);
+    var lit = '<path d="M32 6A26 26 0 0 1 32 58A' + rx + ' 26 0 0 ' + (q < 0.25 ? 0 : 1) + ' 32 6z" fill="#FBC02D"/>';
+    return base + (waning ? '<g transform="translate(64,0) scale(-1,1)">' + lit + "</g>" : lit);
+}
+function skyNow(now) {
+    var key = dateKey(now) + "T" + padZero(now.getHours()) + ":00";
+    if (appState.sky && appState.sky.hour === key) { return appState.sky; }
+    var h = appState.wxData && appState.wxData.hourly, i;
+    if (h && h.time) {
+        var codes = h.weather_code || h.weathercode || [], isDays = h.is_day || [];
+        for (i = 0; i < h.time.length; i++) { if (h.time[i] === key) { return { code: codes[i], isDay: isDays[i] }; } }
+    }
+    return { code: 0, isDay: (now.getHours() >= 6 && now.getHours() < 18) ? 1 : 0 };
+}
+function clockIcon(now) {
+    var sky = skyNow(now), code = sky.code, night = sky.isDay === 0, body;
+    if (night && code === 0) { body = moonShape(moonPhase(now)); }
+    else if (night && (code === 1 || code === 2)) { body = '<g transform="translate(-4,-6) scale(.8)">' + moonShape(moonPhase(now)) + "</g>" + svgCloud("#CFD8DC", 6); }
+    else { return weatherIcon(code, sky.isDay); }
+    return '<svg viewBox="0 0 64 64">' + body + "</svg>";
+}
+function refreshClockIcons() {
+    var now = new Date(), icon = clockIcon(now);
+    var html = padZero(now.getHours()) + '<span class="ci"><i>' + icon + "</i><i>" + icon + "</i></span>" + padZero(now.getMinutes());
+    if (html === appState.clockHtml && $("clock").innerHTML.indexOf("ci") !== -1) { return; }
+    appState.clockHtml = html;
+    setHtml("clock", html);
+    setHtml("fc-clock", html);
+}
+
+/* ===================== Added: rain notice over the bottom forecast ===================== */
+/* Chance >= 60% within the next 3 hours: show for 5 minutes, again every 30 minutes */
+function rainNotice(now) {
+    var h = appState.wxData && appState.wxData.hourly;
+    if (!h || !h.time) { return ""; }
+    var times = h.time, rains = h.precipitation_probability || [], codes = h.weather_code || h.weathercode || [];
+    var key = dateKey(now) + "T" + padZero(now.getHours()) + ":00", idx = -1, i, from = -1, to = -1, maxP = -1, thunder = false;
+    for (i = 0; i < times.length; i++) { if (times[i] === key) { idx = i; break; } }
+    for (i = idx; idx >= 0 && i <= idx + 3 && i < rains.length; i++) {
+        if (typeof rains[i] === "number" && rains[i] >= 60) {
+            if (from < 0) { from = i; }
+            to = i;
+            if (rains[i] > maxP) { maxP = rains[i]; }
+            if (codes[i] >= 95) { thunder = true; }
+        }
+    }
+    if (from < 0) { appState.rainStart = 0; return ""; }
+    var minute = Math.floor(now.getTime() / 60000);
+    if (!appState.rainStart) { appState.rainStart = minute; }
+    if ((minute - appState.rainStart) % 30 >= 5) { return ""; }
+    var end = times[to + 1] || times[to];
+    return '<div class="slot card rainslot"><b>' + (thunder ? "\u26C8" : "\u2614") + " โอกาสฝนตก " + Math.round(maxP) + "%" + (thunder ? " มีฟ้าร้องฟ้าผ่า" : "") +
+           "</b><span>ช่วงเวลา " + (from === idx ? "ตอนนี้" : timeFromIso(times[from])) + " – " + timeFromIso(end) + " น.</span></div>";
+}
+
+/* ===================== Added: radio timer (saved on this device) ===================== */
+var TIMER_KEY = KEY_PREFIX + "timer";
+var TIMER_DAY_NAMES = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+var timerCfg = { on: "06:30", off: "22:00", onEn: false, offEn: false, days: "1111111", sleepAt: 0, lastOn: "", lastOff: "" };
+
+function saveTimer() { savePref(TIMER_KEY, JSON.stringify(timerCfg)); }
+/* "6:30", "6.30", "630", "0630" -> "06:30"; anything else -> "" */
+function parseTime(text) {
+    var m = String(text || "").replace(/\s/g, "").match(/^(\d{1,2})[:.]?(\d{2})$/);
+    if (!m) { return ""; }
+    var h = parseInt(m[1], 10), n = parseInt(m[2], 10);
+    return (h < 24 && n < 60) ? padZero(h) + ":" + padZero(n) : "";
+}
+function toMinutes(t) { var p = t.split(":"); return parseInt(p[0], 10) * 60 + parseInt(p[1], 10); }
+function nextTimerEvent(now) {
+    if (timerCfg.sleepAt) { var s = new Date(timerCfg.sleepAt); return "ปิด " + padZero(s.getHours()) + ":" + padZero(s.getMinutes()); }
+    var cur = now.getHours() * 60 + now.getMinutes(), best = -1, label = "", i, day;
+    function consider(en, time, word) {
+        if (!en) { return; }
+        var at = i * 1440 + toMinutes(time);
+        if (at > cur && (best < 0 || at < best)) {
+            best = at;
+            label = word + " " + time + (i === 0 ? "" : (i === 1 ? " พรุ่งนี้" : " " + TIMER_DAY_NAMES[day]));
+        }
+    }
+    for (i = 0; i <= 7 && best < 0; i++) {
+        day = (now.getDay() + i) % 7;
+        if (timerCfg.days.charAt(day) !== "1") { continue; }
+        consider(timerCfg.onEn, timerCfg.on, "เปิด");
+        consider(timerCfg.offEn, timerCfg.off, "ปิด");
+    }
+    return label;
+}
+function renderTimer(message) {
+    var i, html = "", next = nextTimerEvent(new Date());
+    for (i = 0; i < 7; i++) {
+        html += '<button type="button" class="btn' + (timerCfg.days.charAt(i) === "1" ? " btn-p" : "") + '" onclick="toggleTimerDay(' + i + ')">' + TIMER_DAY_NAMES[i] + "</button>";
+    }
+    setIfChanged("tm-days", html);
+    $("sw-tm-on").className = "sw" + (timerCfg.onEn ? " on" : "");
+    $("sw-tm-off").className = "sw" + (timerCfg.offEn ? " on" : "");
+    if (document.activeElement !== $("tm-on")) { $("tm-on").value = timerCfg.on; }
+    if (document.activeElement !== $("tm-off")) { $("tm-off").value = timerCfg.off; }
+    setText("tm-status", message || (next ? "บันทึกแล้ว · ครั้งถัดไป: " + next : "ยังไม่ได้ตั้งเวลา"));
+    var badge = next ? " \u00a0|\u00a0 \u23F0 " + next : "";
+    if (badge !== appState.timerBadge) {
+        appState.timerBadge = badge;
+        setText("sched-badge", badge);
+        syncFullClock();
+    }
+}
+function onTimeInput(id, field) {
+    var v = parseTime($(id).value);
+    if (!v) { $(id).value = timerCfg[field]; renderTimer("เวลาไม่ถูกต้อง — พิมพ์เช่น 06:30"); return; }
+    if (v !== timerCfg[field]) { timerCfg[field] = v; timerCfg[field === "on" ? "onEn" : "offEn"] = true; saveTimer(); }
+    $(id).value = v;
+    renderTimer();
+}
+function toggleTimer(name) { timerCfg[name] = !timerCfg[name]; saveTimer(); renderTimer(); }
+function setTimerDays(days) { timerCfg.days = days; saveTimer(); renderTimer(); }
+function toggleTimerDay(i) {
+    var d = timerCfg.days;
+    setTimerDays(d.substr(0, i) + (d.charAt(i) === "1" ? "0" : "1") + d.substr(i + 1));
+}
+function setSleep(minutes) {
+    timerCfg.sleepAt = minutes ? new Date().getTime() + minutes * 60000 : 0;
+    saveTimer(); renderTimer();
+}
+function timerStopRadio() {
+    endAutoResume(); clearRadioTimers();
+    appState.radioMode = "idle"; appState.isPlaying = false;
+    stopAudioElement(); updatePlayButtonLabel(); setRadioIntent(false);
+    setRadioStatusUI("#9aa0a6", "หยุดแล้ว", "สถานะคลื่น: ปิดตามเวลาที่ตั้งไว้");
+}
+function timerStartRadio() {
+    if (appState.isPlaying || appState.radioMode === "connecting" || appState.radioMode === "playing") { return; }
+    setRadioIntent(true);
+    autoResumeRadio();   /* if the browser blocks sound, it asks for one tap */
+}
+function timerTick() {
+    var now = new Date(), cur = now.getHours() * 60 + now.getMinutes();
+    function due(en, time, last) {
+        var late = cur - toMinutes(time), stamp = dateKey(now) + " " + time;
+        if (!en || timerCfg.days.charAt(now.getDay()) !== "1" || late < 0 || late > 1 || timerCfg[last] === stamp) { return false; }
+        timerCfg[last] = stamp; saveTimer();
+        return true;
+    }
+    if (due(timerCfg.onEn, timerCfg.on, "lastOn")) { timerStartRadio(); }
+    if (due(timerCfg.offEn, timerCfg.off, "lastOff")) { timerStopRadio(); }
+    if (timerCfg.sleepAt && now.getTime() >= timerCfg.sleepAt) { timerCfg.sleepAt = 0; saveTimer(); timerStopRadio(); }
+    renderTimer($("tm-status").innerHTML.indexOf("เวลาไม่ถูกต้อง") === 0 ? "เวลาไม่ถูกต้อง — พิมพ์เช่น 06:30" : "");
+}
+function initTimer() {
+    try {
+        var c = JSON.parse(loadPref(TIMER_KEY, "null")), k;
+        if (c) { for (k in timerCfg) { if (c.hasOwnProperty(k)) { timerCfg[k] = c[k]; } } }
+    } catch (e) {}
+    $("tm-on").addEventListener("change", function () { onTimeInput("tm-on", "on"); }, false);
+    $("tm-off").addEventListener("change", function () { onTimeInput("tm-off", "off"); }, false);
+    /* a sleep timer that ran out while the page was closed: keep the radio off */
+    if (timerCfg.sleepAt && new Date().getTime() >= timerCfg.sleepAt) { timerCfg.sleepAt = 0; saveTimer(); timerStopRadio(); }
+    timerTick();
+    setInterval(timerTick, 1000);
+}
+
+/* ===================== Init ===================== */
+function migrateOldKeys() {
+    var map = [[OLD_KEYS[0], STORAGE_KEYS.radioId], [OLD_KEYS[1], STORAGE_KEYS.customRadioUrl], [OLD_KEYS[2], STORAGE_KEYS.locationId],
+               [OLD_KEYS[3], STORAGE_KEYS.theme], [OLD_KEYS[4], STORAGE_KEYS.gpsCoords]], i, v;
+    for (i = 0; i < map.length; i++) {
+        v = loadPref(map[i][0], null);
+        if (v !== null && loadPref(map[i][1], null) === null) { savePref(map[i][1], v); }
+    }
+}
+
+var resizeTimer = null;
+function onResize() {
+    if (resizeTimer) { clearTimeout(resizeTimer); }
+    resizeTimer = setTimeout(function () { renderCalendar(); layoutPage(); }, 200);
+}
+
+function initDashboard() {
+    buildFullLocationsList();
+    initCalendarData();
+    migrateOldKeys();
+
+    appState.radioId = loadPref(STORAGE_KEYS.radioId, "coolfahrenheit");
+    appState.customRadioUrl = loadPref(STORAGE_KEYS.customRadioUrl, "");
+    appState.radioWanted = loadPref(STORAGE_KEYS.radioOn, "0") === "1";
+    appState.locationId = loadPref(STORAGE_KEYS.locationId, DEFAULT_LOCATION_ID);
+    appState.theme = loadPref(STORAGE_KEYS.theme, "light");
+    appState.dayColor = loadPref(STORAGE_KEYS.dayColor, "1") === "1";
+    appState.shift = loadPref(STORAGE_KEYS.shift, "0") === "1";
+    appState.fullClock = loadPref(STORAGE_KEYS.fullClock, "0") === "1";
+    appState.bgOpacity = parseInt(loadPref(STORAGE_KEYS.bgOpacity, "5"), 10);
+    if (isNaN(appState.bgOpacity)) { appState.bgOpacity = 5; }
+    appState.loadedAt = new Date().getTime();
+
+    var i, found = false;
+    for (i = 0; i < RADIO_STATIONS.length; i++) { if (RADIO_STATIONS[i].id === appState.radioId) { found = true; } }
+    if (!found) { appState.radioId = "coolfahrenheit"; }
+    var gps = loadPref(STORAGE_KEYS.gpsCoords, "");
+    if (gps && gps.indexOf(",") > 0) { var gp = gps.split(","); appState.gpsLocation = buildGpsLocation(parseFloat(gp[0]), parseFloat(gp[1])); }
+    found = (appState.locationId === "gps" && appState.gpsLocation) ? true : false;
+    for (i = 0; i < THAI_LOCATIONS.length && !found; i++) { if (THAI_LOCATIONS[i].id === appState.locationId) { found = true; } }
+    if (!found) { appState.locationId = DEFAULT_LOCATION_ID; }
+    if (appState.customRadioUrl) { $("custom-url").value = appState.customRadioUrl; }
+
+    var audio = getAudio();
+    if (audio) {
+        audio.addEventListener("playing", onAudioPlaying, false);
+        audio.addEventListener("error", onAudioError, false);
+        audio.addEventListener("ended", onAudioDropped, false);
+    }
+    watchSearchInput("radio-search", populateRadioSelect);
+    watchSearchInput("loc-search", populateLocationSelect);
+
+    applyTheme(appState.theme);
+    refreshSwitches();
+    document.body.className = bodyClass();
+    setBrightness(parseInt(loadPref(STORAGE_KEYS.brightness, "100"), 10) || 100);
+    $("bg-select").value = String(appState.bgOpacity);
+    var bi = $("bright-input");
+    if (bi) { bi.addEventListener("keyup", function (e) { if (e.keyCode === 13) { applyBrightnessInput(); } }, false); }
+    populateRadioSelect("");
+    populateLocationSelect("");
+    updateStationLabels();
+    updatePlayButtonLabel();
+    autoResumeRadio();
+    initTimer();
+    setText("location-label", "📍 " + getLocationById(appState.locationId).shortLabel);
+    initFootball();
+    initPager();
+    layoutPage();
+    updateClockAndDate();
+    loadCachedWeather();
+    fetchWeather();
+    fetchNews();
+
+    window.addEventListener("resize", onResize, false);
+    window.addEventListener("orientationchange", function () { setTimeout(onResize, 300); }, false);
+    setInterval(updateClockAndDate, 1000);
+    setInterval(cycleNews, 8000);
+    setInterval(fetchWeather, 20 * 60 * 1000);
+    setInterval(fetchNews, 15 * 60 * 1000);
+}
+window.onload = initDashboard;
