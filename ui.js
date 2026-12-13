@@ -115,6 +115,7 @@ function initCalendarData() {
         k = p[0].substr(0, 4) + "-" + p[0].substr(4, 2) + "-" + p[0].substr(6, 2);
         HOLIDAYS[k] = HOLIDAYS[k] ? HOLIDAYS[k] + " / " + p[1] : p[1];
     }
+    applyHolidayData(savedHolidays());   /* newer copy downloaded earlier */
 }
 
 /* Returns { text: "ขึ้น 8 ค่ำ เดือน 12", phra: true/false } or null */
@@ -153,6 +154,75 @@ function lunarInfo(y, m, d) {
     return res;
 }
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
+
+/* ===================== Holiday & web updates ===================== */
+var WEB_VERSION = 2;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
+var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
+
+/* replaces HOLIDAYS only when the data looks complete and safe */
+function applyHolidayData(data) {
+    var next = {}, k, n = 0;
+    if (!data || typeof data.days !== "object" || !data.version) { return false; }
+    for (k in data.days) {
+        if (!/^\d{8}$/.test(k) || typeof data.days[k] !== "string" || /[<>]/.test(data.days[k])) { return false; }
+        next[k.substr(0, 4) + "-" + k.substr(4, 2) + "-" + k.substr(6, 2)] = data.days[k];
+        n++;
+    }
+    if (n < 200) { return false; }
+    HOLIDAYS = next;
+    return true;
+}
+function savedHolidays() {
+    try { return JSON.parse(loadPref(HOL_KEY, "null")); } catch (e) { return null; }
+}
+function showHolidayStatus() {
+    var info = loadPref(HOL_INFO_KEY, "").split(",");
+    function th(s) { var p = String(s).split("-"); return p.length === 3 ? parseInt(p[2], 10) + " " + THAI_MONTHS[parseInt(p[1], 10) - 1] + " " + (parseInt(p[0], 10) + 543) : "-"; }
+    setText("hol-status", info.length === 2 ? "ปฏิทินวันหยุดอัปเดตล่าสุด: " + th(info[0]) + " • ระบบตรวจเมื่อ: " + th(info[1]) : "ปฏิทินวันหยุด: ใช้ชุดที่ติดมากับเว็บ");
+}
+function checkHolidays() {
+    var t = new Date().getTime();
+    upd.lastTry = t;
+    xhrGet(DATA_BASE + "version.json?t=" + t, 15000, function (v) {
+        function done() {
+            var now = new Date();
+            if (now.getHours() >= 1) { upd.okDay = dateKey(now); }
+            savePref(HOL_INFO_KEY, v.updated + "," + v.checked);
+            showHolidayStatus();
+        }
+        var have = savedHolidays();
+        if (have && have.version === v.holidays) { done(); return; }
+        xhrGet(DATA_BASE + "holidays.json?t=" + t, 20000, function (data, text) {
+            if (data.version !== v.holidays || !applyHolidayData(data)) { return; }   /* try again later */
+            savePref(HOL_KEY, text);
+            appState.lastDayKey = "";   /* redraws the date line, chips and calendar on the next tick */
+            done();
+        }, function () {});
+    }, function () {});
+}
+/* new web code: read from the site itself, so it only counts once the site has really been published */
+function checkWebVersion() {
+    xhrGet("version.json?t=" + new Date().getTime(), 15000, function (v) {
+        if (Number(v.web) > WEB_VERSION && loadPref(WEB_TRIED_KEY, "") !== String(v.web)) { upd.reloadTo = v.web; }
+    }, function () {});
+}
+function updateTick() {
+    var now = new Date();
+    if (upd.reloadTo && !appState.isPlaying && appState.radioMode === "idle") {   /* wait until the radio is off */
+        savePref(WEB_TRIED_KEY, upd.reloadTo);
+        window.location.reload();
+        return;
+    }
+    if (now.getHours() >= 1 && upd.okDay !== dateKey(now) && now.getTime() - upd.lastTry >= 30 * 60 * 1000) {
+        checkHolidays(); checkWebVersion();
+    }
+}
+function initUpdates() {
+    showHolidayStatus();
+    setTimeout(function () { checkHolidays(); checkWebVersion(); }, 3000);
+    setInterval(updateTick, 60 * 1000);
+}
 function dateAdd(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12, 0, 0); }
 
 /* ===================== Layout & scaling ===================== */
@@ -1748,5 +1818,6 @@ function initDashboard() {
     setInterval(cycleNews, 8000);
     setInterval(fetchWeather, 20 * 60 * 1000);
     setInterval(fetchNews, 15 * 60 * 1000);
+    initUpdates();
 }
 window.onload = initDashboard;

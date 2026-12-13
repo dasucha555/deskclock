@@ -13,7 +13,7 @@
   District data: OpenGISData-Thailand (CC BY 4.0). Weather: Open-Meteo. Photos: Picsum.
   Holidays (2025-2040) pre-computed from python-holidays (MIT); lunar dates computed in the browser.
 -->
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body class="theme-light">
 <div id="bgphoto"></div>
@@ -232,9 +232,10 @@
 <div class="panel card" style="margin:0 0.5rem 16px 0.5rem;">
   <div class="sw-row"><div class="sw-text">7. ผลบอล<small class="mu">เปิดแล้วจะมีแถบแจ้งเตือน และหน้าเพิ่ม 2 หน้าถัดจากหน้านี้</small></div><div id="sw-fb" class="sw" onclick="toggleFootball()"></div></div>
 </div>
+<div id="hol-status" class="credit mu"></div>
 <div class="credit mu">
     อากาศ/PM2.5: Open-Meteo • ข่าว: Google News (เฉพาะ 24 ชม.) • ภาพพื้นหลัง: Picsum (Unsplash) • อำเภอ: OpenGISData-Thailand (CC BY 4.0) •
-    วันหยุด: python-holidays (ถึงปี 2583) — วันหยุดพิเศษที่ ครม. ประกาศภายหลังอาจไม่มี
+    วันหยุด: python-holidays (ถึงปี 2583) — วันหยุดพิเศษที่ ครม. ประกาศภายหลังอาจต้องเพิ่มเอง
   </div>
 </div>
 </div>
@@ -261,8 +262,8 @@
 <audio id="radio-audio" preload="none"></audio>
 <div id="resume-tip">▶ แตะที่ใดก็ได้บนจอ เพื่อเปิดวิทยุต่อ<small id="resume-name"></small></div>
 <!-- ลำดับห้ามสลับ · แก้ไฟล์แล้วให้เพิ่มเลข ?v= กันเครื่องจำไฟล์เก่า -->
-<script src="data.js?v=1"></script>
-<script src="ui.js?v=1"></script>
-<script src="football.js?v=1"></script>
+<script src="data.js?v=2"></script>
+<script src="ui.js?v=2"></script>
+<script src="football.js?v=2"></script>
 </body>
 </html>
