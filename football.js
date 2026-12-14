@@ -32,17 +32,16 @@ function fbLogo(t) {
     var img = "";
     if (t.logo) {
         var small = t.logo.replace(/^https:\/\/a\.espncdn\.com(\/i\/.*)$/, "https://a.espncdn.com/combiner/i?img=$1&w=96&h=96");
-        var id = String(t.id).replace(/\D/g, "");   /* our own copy first (scripts/update_logos.py) */
-        img = '<img alt="" src="' + escHtml(id ? "logos/" + id + ".png" : small) + '" data-small="' + escHtml(id ? small : "") +
-              '" data-full="' + escHtml(t.logo) + '" onerror="fbImgError(this)">';
+        /* hidden until it has loaded, so the colour circle and short name stay readable */
+        img = '<img alt="" style="visibility:hidden" onload="this.style.visibility=\'visible\'" onerror="fbImgError(this)" src="' +
+              escHtml(small) + '" data-full="' + escHtml(t.logo) + '">';
     }
     return '<span class="fb-logo" style="background:' + t.color + ";color:" + fbInk(t.color) + ';"><i>' + escHtml(t.abbr) + "</i>" + img + "</span>";
 }
-/* our copy -> small ESPN copy -> full ESPN image -> club colour and short name */
+/* small ESPN copy -> full ESPN image -> club colour and short name */
 function fbImgError(img) {
-    var small = img.getAttribute("data-small"), full = img.getAttribute("data-full");
-    if (small) { img.removeAttribute("data-small"); img.src = small; }
-    else if (full && img.getAttribute("src") !== full) { img.removeAttribute("data-full"); img.src = full; }
+    var full = img.getAttribute("data-full");
+    if (full && img.getAttribute("src") !== full) { img.removeAttribute("data-full"); img.src = full; }
     else if (img.parentNode) { img.parentNode.removeChild(img); }
 }
 function fbEventFrom(d) {

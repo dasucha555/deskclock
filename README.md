@@ -20,8 +20,6 @@
 | `football.js` | ผลบอลและการแจ้งเตือน |
 | `custom.json` | เพิ่ม/ลบวันหยุดเอง (แก้ด้วยมือได้) |
 | `holidays.json`, `version.json` | ตัวอัปเดตสร้างให้ (แก้มือเฉพาะ `web` ใน `version.json`) |
-| `scripts/update_logos.py` | ดึงโลโก้ทีมจาก ESPN มาย่อเก็บใน `logos/` |
-| `.github/workflows/logos.yml` | รันตัวดึงโลโก้ทุกวันจันทร์ แล้วสั่ง Pages สร้างใหม่ |
 | `scripts/update_news.py` | ดึงหัวข้อข่าวจาก Google News เป็นไฟล์รายจังหวัด |
 | `scripts/update_holidays.py` | ตัวสร้างวันหยุดจาก python-holidays |
 | `.github/workflows/holidays.yml` | สั่งรันตัวอัปเดตทุกวัน 00:30 เวลาไทย |
