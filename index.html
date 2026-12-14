@@ -263,13 +263,22 @@
   </div>
 </div></div>
 <div class="panel card" style="margin:0 0.5rem 16px 0.5rem;">
-  <div class="sw-row"><div class="sw-text">7. ผลบอล<small class="mu">เปิดแล้วจะมีแถบแจ้งเตือน และหน้าเพิ่ม 2 หน้าถัดจากหน้านี้</small></div><div id="sw-fb" class="sw" onclick="toggleFootball()"></div></div>
+  <div class="sw-row"><div class="sw-text">7. ผลบอล<small class="mu">เปิดแล้วจะมีแถบแจ้งเตือน และหน้าผลบอลเพิ่ม 2 หน้าต่อท้าย</small></div><div id="sw-fb" class="sw" onclick="toggleFootball()"></div></div>
+  <div class="sw-row"><div class="sw-text">8. ข่าว<small class="mu">เปิดแล้วจะมีหน้า นสพ. ถัดจากหน้านี้ · ปิดแล้วไม่โหลด (แถบข่าวหน้าแรกยังแจ้งเหมือนเดิม)</small></div><div id="sw-news" class="sw" onclick="toggleNews()"></div></div>
 </div>
 <div id="hol-status" class="credit mu"></div>
 <div class="credit mu">
-    อากาศ/PM2.5: Open-Meteo • ข่าว: Google News (เฉพาะ 24 ชม.) • ภาพพื้นหลัง: Picsum (Unsplash) • อำเภอ: OpenGISData-Thailand (CC BY 4.0) •
+    อากาศ/PM2.5: Open-Meteo • ข่าว: Google News ผ่าน rss2json (ไม่เกิน 24 ชม.) • ภาพพื้นหลัง: Picsum (Unsplash) • อำเภอ: OpenGISData-Thailand (CC BY 4.0) •
     วันหยุด: python-holidays (ถึงปี 2583) — วันหยุดพิเศษที่ ครม. ประกาศภายหลังอาจต้องเพิ่มเอง
   </div>
+</div>
+</div>
+<div class="pg" id="pg8">
+<div class="fb-page">
+<div class="mh"><div class="mh-t"><h2>📰 ข่าว · <span id="np-place"></span></h2></div><div class="mh-b"><button type="button" class="btn" onclick="goPage(appState.page-1)">‹ ก่อนหน้า</button><button type="button" class="btn" onclick="showNewsPage(true)">↻ โหลดใหม่</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
+<div id="np-tabs" class="fb-tabs"></div>
+<div id="np-note" class="mu np-note"></div>
+<div id="np-list"></div>
 </div>
 </div>
 <div class="pg" id="pg6">
@@ -289,7 +298,7 @@
 </div>
 </div>
 </div></div>
-<div id="dots"><span class="pdot" onclick="goPage(0)"><i></i></span><span class="pdot" onclick="goPage(1)"><i></i></span><span class="pdot" onclick="goPage(2)"><i></i></span><span class="pdot" onclick="goPage(3)"><i></i></span><span class="pdot" onclick="goPage(4)"><i></i></span><span class="pdot" onclick="goPage(5)"><i></i></span><span class="pdot" onclick="goPage(6)"><i></i></span></div>
+<div id="dots"><span class="pdot" onclick="goPage(0)"><i></i></span><span class="pdot" onclick="goPage(1)"><i></i></span><span class="pdot" onclick="goPage(2)"><i></i></span><span class="pdot" onclick="goPage(3)"><i></i></span><span class="pdot" onclick="goPage(4)"><i></i></span><span class="pdot" onclick="goPage(5)"><i></i></span><span class="pdot" onclick="goPage(6)"><i></i></span><span class="pdot" onclick="goPage(7)"><i></i></span></div>
 
 <div id="dimmer"></div>
 <audio id="radio-audio" preload="none"></audio>
