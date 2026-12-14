@@ -497,8 +497,17 @@ body.theme-black #fb-detail { background: #000; }
 .fb-pl { padding: 0.2rem 0; border-bottom: 1px solid rgba(128,128,128,0.18); line-height: 1.5; }
 .fb-pl .num { display: inline-block; min-width: 1.6rem; }
 .fb-pl small { font-size: 0.75em; font-weight: 700; }
-body.narrow .fb-squads, body.narrow .fb-squad { display: block; }
+body.narrow .fb-squad .fb-face { width: 1.9rem; height: 1.9rem; }
 .fb-comm { padding: 0.3rem 0; border-bottom: 1px solid rgba(128,128,128,0.18); }
+.fb-comm.away { text-align: right; }
+.fb-face { display: inline-block; width: 2.4rem; height: 2.4rem; border-radius: 50%; overflow: hidden; vertical-align: middle; position: relative; background: rgba(128,128,128,0.18); }
+.fb-face img { position: absolute; top: 0; left: 50%; height: 100%; width: auto; -webkit-transform: translateX(-50%); transform: translateX(-50%); }
+.fb-face.none { display: none; }
+.fb-pl .fb-face.none { display: inline-block; visibility: hidden; }
+.fb-row td.fb-pic { width: 6rem; text-align: center; }
+.fb-row .fb-face { width: 5.5rem; height: 5.5rem; background: #fff; }
+body.narrow .fb-row td.fb-pic { width: 2.5rem; }
+body.narrow .fb-row .fb-face { width: 2.3rem; height: 2.3rem; }
 .fb-top td { padding: 0.25rem 0.3rem; }
 
 /* ---------- ทีมโปรด และตารางคะแนน ---------- */
