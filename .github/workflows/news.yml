@@ -1,0 +1,38 @@
+name: Update news
+on:
+  schedule:
+    - cron: "12,42 * * * *"   # ก่อนแถบข่าวหน้าแรกดึง (นาที 28 และ 58)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [scripts/update_news.py, .github/workflows/news.yml]
+permissions:
+  contents: write
+concurrency:
+  group: news
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Previous data
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: news-data
+          path: prev
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/update_news.py --prev prev --out "$RUNNER_TEMP/news-out"
+      # เก็บใน branch แยก มี commit เดียวเสมอ ประวัติ main จึงไม่บวม
+      - name: Publish to news-data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/news-out"
+          git init -q -b news-data
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "อัปเดตข่าว"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" news-data

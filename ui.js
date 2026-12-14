@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 5;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 6;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -1111,55 +1111,17 @@ function scheduleNewsRetry() {
     if (appState.newsRetryTimer) { return; }
     appState.newsRetryTimer = setTimeout(function () { appState.newsRetryTimer = null; fetchNews(); }, 3 * 60 * 1000);
 }
-/* rss2json pubDate is "YYYY-MM-DD HH:MM:SS" in UTC */
-function parseFeedDate(s) {
-    var m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
-    if (!m) { return null; }
-    return new Date(Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10), parseInt(m[4], 10), parseInt(m[5], 10), 0));
-}
-function topFeedUrl() {
-    var bust = Math.floor(new Date().getTime() / (15 * 60 * 1000));
-    return "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent("https://news.google.com/rss?hl=th&gl=TH&ceid=TH:th&x=" + bust);
-}
-function feedUrl(query) {
-    var bust = Math.floor(new Date().getTime() / (15 * 60 * 1000));   // new cache key every 15 min
-    var rss = "https://news.google.com/rss/search?q=" + encodeURIComponent(query) + "&hl=th&gl=TH&ceid=TH:th&x=" + bust;
-    return "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(rss);
-}
-function splitTitle(raw) {
-    var t = String(raw || ""), i = t.lastIndexOf(" - ");
-    return i > 10 ? { title: t.substring(0, i), src: t.substring(i + 3) } : { title: t, src: "" };
-}
-function freshItems(items, maxHours, mustMatch) {
-    var out = [], now = new Date().getTime(), i, d, age, st, j, ok, seen = {};
-    for (i = 0; i < items.length; i++) {
-        d = parseFeedDate(items[i].pubDate);
-        if (!d) { continue; }
-        age = (now - d.getTime()) / 3600000;
-        if (age > maxHours || age < -1) { continue; }
-        st = splitTitle(items[i].title);
-        if (!st.title || seen[st.title]) { continue; }
-        ok = !mustMatch;
-        for (j = 0; mustMatch && j < mustMatch.length; j++) { if (st.title.indexOf(mustMatch[j]) !== -1) { ok = true; break; } }
-        if (!ok) { continue; }
-        seen[st.title] = 1;
-        out.push({ title: st.title, src: st.src, time: d, link: /^https?:\/\//.test(items[i].link || "") ? items[i].link : "" });
-    }
-    out.sort(function (a, b) { return b.time.getTime() - a.time.getTime(); });
-    return out;
-}
 /* ---------- พื้นที่ข่าว: อ./จ. → จังหวัดใกล้เคียง → ภูมิภาค ---------- */
 /* ชื่อจังหวัดที่เป็นคำทั่วไป ต้องมี "จ." หรือ "จังหวัด" นำหน้าจึงนับ */
 var NEWS_PLAIN_WORDS = { "เลย": 1, "ตาก": 1, "แพร่": 1, "น่าน": 1 };
 var NEWS_TTL = 10 * 60 * 1000;
-var newsCache = {}, nearCache = {};
+var nearCache = {};
 function provinceWords(p) {
     if (NEWS_PLAIN_WORDS[p]) { return ["จ." + p, "จ. " + p, "จังหวัด" + p, "เมือง" + p]; }
     return p === "กรุงเทพมหานคร" ? [p, "กรุงเทพ", "กทม"] : [p];
 }
 function districtWords(d) { return d.length <= 3 ? ["อ." + d, "อำเภอ" + d] : [d]; }
 function locationNames(loc) { return districtWords(loc.district).concat(provinceWords(loc.province)); }
-function quoted(word) { return '"' + (NEWS_PLAIN_WORDS[word] ? "จังหวัด" + word : word) + '"'; }
 /* 4 จังหวัดที่ใกล้ที่สุด คิดจากพิกัดเฉลี่ยของอำเภอในแต่ละจังหวัด */
 function nearProvinces(prov) {
     if (nearCache[prov]) { return nearCache[prov]; }
@@ -1190,24 +1152,6 @@ function regionOf(prov) {
     }
     return NEWS_REGIONS[0];
 }
-/* คำค้น และคำที่หัวข้อข่าวต้องมี ของแต่ละกลุ่ม */
-function newsTier(tier) {
-    var loc = getLocationById(appState.locationId), words = [], q = [], i, list, reg;
-    if (tier === "local") { return { q: quoted(loc.district) + " OR " + quoted(loc.province), words: locationNames(loc), tag: loc.district }; }
-    if (tier === "near") {
-        list = nearProvinces(loc.province);
-        for (i = 0; i < list.length; i++) { q.push(quoted(list[i])); words = words.concat(provinceWords(list[i])); }
-        return { q: q.join(" OR "), words: words, tag: "จ.ใกล้เคียง" };
-    }
-    if (tier === "region") {
-        reg = regionOf(loc.province); list = reg.provinces.split("|"); words = reg.words.slice(0);
-        for (i = 0; i < list.length; i++) { words = words.concat(provinceWords(list[i])); }
-        for (i = 0; i < reg.words.length; i++) { q.push('"' + reg.words[i] + '"'); }
-        return { q: q.join(" OR "), words: words, tag: reg.name };
-    }
-    return { q: "", words: null, tag: "ทั่วไป" };
-}
-
 /* ---------- ตัดข่าวเรื่องเดียวกันจากคนละสำนัก ---------- */
 function titleGrams(title, skip) {
     var t = String(title).toLowerCase(), i, set = {}, n = 0, g;
@@ -1236,24 +1180,74 @@ function dedupeNews(list) {
     }
     return out;
 }
-/* done(list) หรือ done(null) เมื่อดึงไม่ได้ · จำผลไว้ 10 นาที */
-function loadNews(key, url, hours, words, force, done) {
-    var full = key + "|" + hours + "|" + appState.locationId, hit = newsCache[full], now = new Date().getTime();
-    if (!force && hit && now - hit.at < NEWS_TTL) { done(hit.list); return; }
-    xhrGet(url, 20000, function (r) {
-        var list = dedupeNews(freshItems(r.items || [], hours, words));
-        newsCache[full] = { at: new Date().getTime(), list: list };
-        done(list);
-    }, function () { done(null); });
+/* ---------- ไฟล์ข่าวที่ GitHub Actions ดึงเก็บไว้ (scripts/update_news.py) ---------- */
+var NEWS_BASE = "https://raw.githubusercontent.com/hbt199206/deskclock/news-data/news/";
+var newsFiles = {};
+/* done(data) · ดึงไม่ได้จะคืนไฟล์ที่เคยได้ หรือ null */
+function loadNewsFile(name, force, done) {
+    var hit = newsFiles[name], now = new Date().getTime();
+    if (!force && hit && now - hit.at < NEWS_TTL) { done(hit.data); return; }
+    xhrGet(NEWS_BASE + name + ".json?t=" + Math.floor(now / NEWS_TTL), 20000, function (data) {
+        if (!data || !data.items) { done(hit ? hit.data : null); return; }
+        newsFiles[name] = { at: new Date().getTime(), data: data };
+        done(data);
+    }, function () { done(hit ? hit.data : null); });
 }
-function loadTier(tier, hours, force, done) {
-    var t = newsTier(tier), when = hours >= 24 ? "1d" : hours + "h";
-    var url = tier === "all" ? topFeedUrl() : feedUrl(t.q + " when:" + when);
-    loadNews(tier, url, hours, t.words, force, function (list) {
-        var i;
-        for (i = 0; list && i < list.length; i++) { if (!list[i].tag) { list[i].tag = t.tag; } }
-        done(list);
-    });
+/* โหลดหลายไฟล์ แล้วกรองตามอายุและคำในหัวข้อ
+   parts = [{file, words, tag}] · done(list, updated) หรือ done(null) เมื่อดึงไม่ได้เลย */
+function loadNews(parts, hours, force, done) {
+    var results = [], left = parts.length;
+    function finish() {
+        var list = [], seen = {}, updated = 0, got = 0, i, j, p, data, it, d, age, k, ok;
+        var now = new Date().getTime();
+        for (i = 0; i < parts.length; i++) {
+            p = parts[i]; data = results[i];
+            if (!data) { continue; }
+            got++;
+            if (data.updated > updated) { updated = data.updated; }
+            for (j = 0; j < data.items.length; j++) {
+                it = data.items[j]; d = new Date(it[2] * 1000); age = (now - d.getTime()) / 3600000;
+                if (!it[0] || seen[it[0]] || age > hours || age < -1) { continue; }
+                ok = !p.words;
+                for (k = 0; p.words && !ok && k < p.words.length; k++) { ok = it[0].indexOf(p.words[k]) !== -1; }
+                if (!ok) { continue; }
+                seen[it[0]] = 1;
+                list.push({ title: it[0], src: it[1], time: d, link: /^https?:\/\//.test(it[3] || "") ? it[3] : "", tag: p.tag });
+            }
+        }
+        list.sort(function (a, b) { return b.time.getTime() - a.time.getTime(); });
+        done(got ? dedupeNews(list.slice(0, 150)) : null, updated);
+    }
+    function one(n) {
+        loadNewsFile(parts[n].file, force, function (data) { results[n] = data; left--; if (!left) { finish(); } });
+    }
+    var n;
+    for (n = 0; n < parts.length; n++) { one(n); }
+}
+function provinceIndex(name) {
+    var i;
+    for (i = 0; i < PROVINCES.length; i++) { if (PROVINCES[i][0] === name) { return i; } }
+    return -1;
+}
+/* ไฟล์ของแต่ละกลุ่ม และคำที่หัวข้อข่าวต้องมี */
+function newsParts(tier) {
+    var loc = getLocationById(appState.locationId), parts = [], list, i, k, reg;
+    function add(file, words, tag) { parts.push({ file: file, words: words, tag: tag }); }
+    if (tier === "local" && provinceIndex(loc.province) >= 0) {
+        add("p" + provinceIndex(loc.province), locationNames(loc), loc.province);
+    } else if (tier === "near") {
+        list = nearProvinces(loc.province);
+        for (i = 0; i < list.length; i++) { add("p" + provinceIndex(list[i]), provinceWords(list[i]), list[i]); }
+    } else if (tier === "region") {
+        reg = regionOf(loc.province); list = reg.provinces.split("|");
+        var words = reg.words.slice(0);
+        for (k = 0; k < list.length; k++) { words = words.concat(provinceWords(list[k])); }
+        for (i = 0; i < NEWS_REGIONS.length; i++) { if (NEWS_REGIONS[i] === reg) { add("r" + i, words, reg.name); } }
+    } else if (tier === "all") {
+        parts = newsParts("local").concat(newsParts("near"), newsParts("region"));
+        add("top", null, "ทั่วไป");
+    }
+    return parts;
 }
 
 /* ---------- แถบข่าวหน้าแรก: พื้นที่และทองไม่เกิน 4 ชม. สลากไม่เกิน 18 ชม. ---------- */
@@ -1270,15 +1264,21 @@ function fetchNews() {
         updateNewsVisibility(new Date());
     }
     function area(n) {   /* ไม่มีข่าวใกล้ตัว จึงค่อยขยายวง */
-        loadTier(tiers[n], NEWS_ALERT_HOURS, false, function (list) {
-            if (list && list.length) { res.local = list; done(); return; }
+        loadNews(newsParts(tiers[n]), NEWS_ALERT_HOURS, false, function (list) {
+            if (list && list.length) {
+                var i, d = getLocationById(appState.locationId).district;
+                for (i = 0; i < list.length; i++) {
+                    if (tiers[n] === "local" && list[i].title.indexOf(d) !== -1) { list[i].tag = d; }
+                }
+                res.local = list; done(); return;
+            }
             if (list) { res.local = []; }
-            if (list && n + 1 < tiers.length) { area(n + 1); } else { done(); }
+            if (n + 1 < tiers.length) { area(n + 1); } else { done(); }
         });
     }
     area(0);
-    loadNews("gold", feedUrl("ราคาทองวันนี้ when:4h"), NEWS_ALERT_HOURS, ["ทอง"], false, function (list) { res.gold = list; done(); });
-    loadNews("lotto", feedUrl("ผลสลากกินแบ่งรัฐบาล รางวัลที่ 1 when:1d"), 18, ["รางวัลที่ 1"], false, function (list) { res.lotto = list; done(); });
+    loadNews([{ file: "gold", words: ["ทอง"], tag: "" }], NEWS_ALERT_HOURS, false, function (list) { res.gold = list; done(); });
+    loadNews([{ file: "lotto", words: ["รางวัลที่ 1"], tag: "" }], 18, false, function (list) { res.lotto = list; done(); });
 }
 function newsTimeLabel(d) { return padZero(d.getHours()) + ":" + padZero(d.getMinutes()) + " น."; }
 /* newest nearby, gold, lottery (today only); a missing one is filled with the next nearby story */
@@ -1318,7 +1318,7 @@ function updateNewsVisibility(now) {
     if (wasShown !== !!html) { layoutPage(); layoutFullClock(); }
 }
 function resetNews() {
-    appState.newsPool = {}; newsCache = {};
+    appState.newsPool = {};
     if (onNewsPage()) { showNewsPage(false); }
 }
 
@@ -1360,18 +1360,15 @@ function showNewsPage(force) {
     var tier = newsView.tier, hours = newsView.hours, seq = ++newsView.seq;
     renderNewsHead();
     setHtml("np-list", '<div class="card np-item mu">กำลังโหลดข่าว...</div>');
-    loadTier(tier, hours, force, function (list) {
+    loadNews(newsParts(tier), hours, force, function (list, updated) {
         if (seq !== newsView.seq) { return; }
-        if (list === null) { setHtml("np-list", '<div class="card np-item mu">ดึงข่าวไม่ได้ กด ↻ เพื่อลองใหม่</div>'); return; }
-        if (tier === "all") {   /* รวมกลุ่มอื่นที่โหลดไว้แล้วด้วย */
-            var k, hit, tail = "|" + hours + "|" + appState.locationId;
-            list = list.slice(0);
-            for (k in { local: 1, near: 1, region: 1 }) { hit = newsCache[k + tail]; if (hit) { list = list.concat(hit.list); } }
-            list.sort(function (a, b) { return b.time.getTime() - a.time.getTime(); });
-            list = dedupeNews(list);
+        if (list === null) { setHtml("np-list", '<div class="card np-item mu">ดึงไฟล์ข่าวไม่ได้ กด ↻ เพื่อลองใหม่</div>'); return; }
+        if (updated) {
+            var at = new Date(updated * 1000), old = new Date().getTime() - at.getTime() > 3 * 3600000;
+            setText("np-note", $("np-note").textContent + " · ข้อมูลเมื่อ " + (dateKey(at) === dateKey(new Date()) ? "" : "เมื่อวาน ") + newsTimeLabel(at) + (old ? " (ตัวดึงข่าวล่าช้า)" : ""));
         }
         var i, html = "";
-        for (i = 0; i < list.length; i++) { html += newsItemHtml(list[i]); }
+        for (i = 0; i < list.length && i < 80; i++) { html += newsItemHtml(list[i]); }
         setHtml("np-list", html || '<div class="card np-item mu">ไม่มีข่าวในช่วง ' + hours + " ชม. ลองกด 24 ชม. หรือขยายพื้นที่</div>");
     });
 }
