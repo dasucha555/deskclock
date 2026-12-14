@@ -472,6 +472,35 @@ body.theme-dark .fb-more-btn, body.theme-black .fb-more-btn { color: #64b5f6; }
 .fb-f.l { background: #c62828; }
 .fb-h2h { padding: 0.15rem 0; }
 
+/* ---------- สถิติบนการ์ด ---------- */
+.fb-stats { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 0.85rem; margin: 0.2rem 0; }
+.fb-stats td { padding: 0.08rem 0.3rem; text-align: center; vertical-align: middle; }
+.fb-stats .v { width: 3.2rem; font-weight: 700; }
+.fb-stats .n { width: 6.5rem; white-space: nowrap; }
+.fb-stats .bar i { display: block; height: 0.5rem; border-radius: 0.25rem; }
+.fb-stats .bar.h i { margin-left: auto; }
+
+/* ---------- หน้ารายละเอียด ---------- */
+#fb-detail { display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 34; overflow-y: auto; -webkit-overflow-scrolling: touch;
+             padding: 0.7rem 1rem 3rem 1rem; background: #f4f5f7; }
+body.theme-cream #fb-detail { background: #f7f1e3; }
+body.theme-sky #fb-detail { background: #eaf3fa; }
+body.theme-dark #fb-detail { background: #0e1116; }
+body.theme-black #fb-detail { background: #000; }
+.fbd-bar { margin-bottom: 0.5rem; }
+.fbd-bar .btn { margin-left: 0; font-size: 1rem; padding: 0.5rem 0.9rem; }
+#fb-detail .fb-match { cursor: default; }
+#fb-detail .fb-more { border-top: 0; padding: 0; }
+#fbd-alert { margin-bottom: 0.5rem; }
+.fb-squads { display: table; width: 100%; table-layout: fixed; border-spacing: 0.4rem 0; }
+.fb-squad { display: table-cell; vertical-align: top; border-top: 0.3rem solid; padding: 0 0.2rem; }
+.fb-pl { padding: 0.2rem 0; border-bottom: 1px solid rgba(128,128,128,0.18); line-height: 1.5; }
+.fb-pl .num { display: inline-block; min-width: 1.6rem; }
+.fb-pl small { font-size: 0.75em; font-weight: 700; }
+body.narrow .fb-squads, body.narrow .fb-squad { display: block; }
+.fb-comm { padding: 0.3rem 0; border-bottom: 1px solid rgba(128,128,128,0.18); }
+.fb-top td { padding: 0.25rem 0.3rem; }
+
 /* ---------- ทีมโปรด และตารางคะแนน ---------- */
 .fb-favs { padding: 0.4rem 0; }
 .fb-chip { display: inline-block; padding: 0.35rem 0.6rem; margin: 0.15rem 0; border-radius: 1rem; background: rgba(25,118,210,0.16); cursor: pointer; }

@@ -13,7 +13,7 @@
   District data: OpenGISData-Thailand (CC BY 4.0). Weather: Open-Meteo. Photos: Picsum.
   Holidays (2025-2040) pre-computed from python-holidays (MIT); lunar dates computed in the browser.
 -->
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body class="theme-light">
 <div id="bgphoto"></div>
@@ -300,12 +300,21 @@
 </div></div>
 <div id="dots"><span class="pdot" onclick="goPage(0)"><i></i></span><span class="pdot" onclick="goPage(1)"><i></i></span><span class="pdot" onclick="goPage(2)"><i></i></span><span class="pdot" onclick="goPage(3)"><i></i></span><span class="pdot" onclick="goPage(4)"><i></i></span><span class="pdot" onclick="goPage(5)"><i></i></span><span class="pdot" onclick="goPage(6)"><i></i></span><span class="pdot" onclick="goPage(7)"><i></i></span></div>
 
+<div id="fb-detail">
+<div class="fbd-bar"><button type="button" class="btn btn-p" onclick="fbCloseDetail()">‹ กลับหน้าผลบอล</button></div>
+<div id="fbd-alert" style="display:none;"></div>
+<div id="fbd-head"></div>
+<div id="fbd-game"></div>
+<div id="fbd-more" class="fb-more"></div>
+<div id="fbd-extra"></div>
+<div id="fbd-top"></div>
+</div>
 <div id="dimmer"></div>
 <audio id="radio-audio" preload="none"></audio>
 <div id="resume-tip">▶ แตะที่ใดก็ได้บนจอ เพื่อเปิดวิทยุต่อ<small id="resume-name"></small></div>
 <!-- ลำดับห้ามสลับ · แก้ไฟล์แล้วให้เพิ่มเลข ?v= กันเครื่องจำไฟล์เก่า -->
-<script src="data.js?v=4"></script>
-<script src="ui.js?v=4"></script>
-<script src="football.js?v=4"></script>
+<script src="data.js?v=5"></script>
+<script src="ui.js?v=5"></script>
+<script src="football.js?v=5"></script>
 </body>
 </html>
