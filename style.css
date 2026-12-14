@@ -292,7 +292,8 @@ body.narrow .news-line { height: auto; white-space: normal; line-height: 1.9rem;
 .bright-row { overflow: hidden; }
 .bright-row .btn { min-width: 64px; }
 #bright-input { width: 90px; display: inline-block; text-align: center; vertical-align: middle; padding: 8px; }
-#bright-val { font-size: 28px; font-weight: 700; display: inline-block; min-width: 80px; vertical-align: middle; }
+#bright-val, #bg-val, #ch-vol { font-size: 28px; font-weight: 700; display: inline-block; min-width: 80px; vertical-align: middle; text-align: center; }
+#bg-input { width: 90px; display: inline-block; text-align: center; vertical-align: middle; padding: 8px; }
 
 /* ---------- Settings ---------- */
 .stg { width: 100%; padding: 0.9rem 1rem 2.4rem 1rem; font-size: 16px; }
@@ -430,8 +431,9 @@ body.narrow .fb-row.fb-split td.fb-half, body.narrow .fb-row td.fb-mid { padding
 .fb-rank small, #fb-table small { display: inline; font-size: 0.5em; font-weight: 700; }
 .up { color: #1b5e20; }
 .dn { color: #b71c1c; }
-.z1 { background: #cfe3fb; color: #1c1e21; }
-.z2 { background: #ffe2b8; color: #1c1e21; }
+.z0 { background: #ffe2b8; color: #1c1e21; }   /* ไม่มีผล: ส้ม */
+.z1 { background: #c4ebc4; color: #1c1e21; }   /* แชมเปียนส์: เขียว */
+.z2 { background: #cfe3fb; color: #1c1e21; }   /* ยูโรปา/คอนเฟอเรนซ์: ฟ้า */
 .z3 { background: #f9cccc; color: #1c1e21; }
 .fb-line .fb-rank { font-size: 1.05rem; }
 .fb-row .fb-rank { font-size: 3rem; }               /* โลโก้ ~96px */

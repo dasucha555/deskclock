@@ -160,6 +160,31 @@
     <div id="loc-result" class="mu" style="font-size:13px;"></div>
     <div id="loc-coord" class="mu" style="font-size:13px;"></div>
   </div>
+  <div class="panel card">
+    <div class="panel-title">🔔 เสียงแจ้งทุกชั่วโมง</div>
+    <div class="sw-row"><div class="sw-text">เปิดเสียงแจ้ง</div><div id="sw-chime" class="sw" onclick="toggleChime()"></div></div>
+    <div class="tm-row" style="margin-top:8px;"><b>เปิดเสียง</b> <input type="text" id="ch-from" inputmode="numeric" placeholder="06:00" autocomplete="off"></div>
+    <div class="tm-row"><b>ปิดเสียง</b> <input type="text" id="ch-to" inputmode="numeric" placeholder="22:00" autocomplete="off"></div>
+    <div class="field">
+      <label for="ch-tone">เสียง</label>
+      <select id="ch-tone" onchange="onChimeTone()">
+        <option value="ding">ติ๊ง</option>
+        <option value="dingdong">ติ๊งต่อง</option>
+        <option value="bell">ระฆัง</option>
+        <option value="beep">บี๊บคู่</option>
+      </select>
+    </div>
+    <label>ระดับเสียง (แยกจากเสียงบอล)</label>
+    <div class="bright-row">
+      <button type="button" class="btn" onclick="stepChimeVol(-10)">− 10</button>
+      <span id="ch-vol">60%</span>
+      <button type="button" class="btn" onclick="stepChimeVol(10)">+ 10</button>
+      <button type="button" class="btn" onclick="testChime()">▶ ลองฟัง</button>
+    </div>
+    <div class="sw-row"><div class="sw-text">ใช้ช่วงเวลานี้กับเสียงบอลด้วย<small class="mu">นอกช่วงเวลา เสียงนกหวีดและประตูจะเงียบ</small></div><div id="sw-chime-fb" class="sw" onclick="toggleChimeFb()"></div></div>
+    <div id="ch-status" class="status-box"></div>
+    <div class="mu" style="font-size:12px;margin-top:6px;">ต้องเปิดหน้านี้ค้างไว้และจอไม่ดับ · หลังหน้ารีโหลด (รวมรอบ 05:00) ให้แตะจอ 1 ครั้ง เสียงจึงจะดัง</div>
+  </div>
 </div></div>
 </div>
 </div>
@@ -181,13 +206,20 @@
       </select>
     </div>
     <div class="field">
-      <label for="bg-select">ภาพวิวพื้นหลัง (จางมาก เปลี่ยนทุกชั่วโมง)</label>
-      <select id="bg-select" onchange="onBgOpacityChange()">
-        <option value="0">ปิด</option>
-        <option value="5">จาง 5%</option>
-        <option value="10">จาง 10%</option>
-        <option value="15">จาง 15%</option>
-      </select>
+      <label>ภาพวิวพื้นหลัง (0 = ปิด · เปลี่ยนทุกชั่วโมง)</label>
+      <div class="bright-row">
+        <button type="button" class="btn" onclick="stepBg(-5)">− 5</button>
+        <span id="bg-val">5%</span>
+        <button type="button" class="btn" onclick="stepBg(5)">+ 5</button>
+      </div>
+      <div class="actions">
+        <input type="text" id="bg-input" inputmode="numeric" placeholder="0-100" autocomplete="off">
+        <button type="button" class="btn btn-p" onclick="applyBgInput()">ใช้ค่านี้</button>
+        <button type="button" class="btn" onclick="setBg(0)">ปิด</button>
+        <button type="button" class="btn" onclick="setBg(10)">10%</button>
+        <button type="button" class="btn" onclick="setBg(25)">25%</button>
+        <button type="button" class="btn" onclick="setBg(50)">50%</button>
+      </div>
     </div>
     <div class="sw-row"><div class="sw-text">นาฬิกาสีตามวัน<small class="mu">ธีมสว่างใช้โทนเข้มมาก ธีมมืดใช้โทนสว่างมาก</small></div><div id="sw-daycolor" class="sw" onclick="toggleSetting('dayColor')"></div></div>
     <div class="sw-row"><div class="sw-text">โหมด Full Clock<small class="mu">ปิด = หน้ารวม + เมนู · เปิด = Full Clock + ปฏิทินเต็ม + เมนู</small></div><div id="sw-full" class="sw" onclick="toggleFullClock()"></div></div>

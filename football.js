@@ -186,7 +186,7 @@ function fbAlertTick() {
     $("fb-page-alert").innerHTML = html; $("fb-page-alert").style.display = "block";
     bigRender();
     fbPaint(item, false);
-    fbSound(item.kind);
+    fbSound(item.kind, item.test);
 }
 
 /* ---------- loading ---------- */
@@ -371,7 +371,7 @@ function fbRender() {
         for (j = 0; j < rows.length; j++) { html += fbMatchHtml(rows[j]); }
     }
     if (!html) { html = '<div class="card fb-match mu" style="border-left-color:#9aa0a6 !important;border-right-color:#9aa0a6 !important;">ยังไม่มีข้อมูลในหมวดนี้</div>'; }
-    else { html += '<div class="fb-legend mu">เลขหลังโลโก้ = อันดับสด (กดดูตาราง) · <b class="z1">แชมเปียนส์ลีก</b> <b class="z2">ยูโรปา/คอนเฟอเรนซ์</b> <b class="z3">ตกชั้น</b> · \u25B2\u25BC เปลี่ยนจากผลที่กำลังแข่ง</div>'; }
+    else { html += '<div class="fb-legend mu">เลขหลังโลโก้ = อันดับสด (กดดูตาราง) · <b class="z1">แชมเปียนส์ลีก</b> <b class="z2">ยูโรปา/คอนเฟอเรนซ์</b> <b class="z0">ไม่มีผล</b> <b class="z3">ตกชั้น</b> · \u25B2\u25BC เปลี่ยนจากผลที่กำลังแข่ง</div>'; }
     if (fb.tabsHtml !== tabs) { fb.tabsHtml = tabs; setHtml("fb-tabs", tabs); }
     if (fb.listHtml !== html) { fb.listHtml = html; setHtml("fb-list", html); }   /* avoid reloading logos */
     fbRenderSettings();
@@ -456,7 +456,7 @@ function fbRankTag(m, team) {
     var r = fbRowOf(fbLiveTable(m.slug), team.id);
     if (team.testRank) { return '<b class="fb-rank">' + team.testRank + "</b>"; }
     if (!r) { return ""; }
-    return '<b class="fb-rank ' + r.zone + '" onclick="fbShowTable(\'' + escHtml(m.slug) + '\', event)">' + r.now + fbArrow(r.move) + "</b>";
+    return '<b class="fb-rank ' + (r.zone || "z0") + '" onclick="fbShowTable(\'' + escHtml(m.slug) + '\', event)">' + r.now + fbArrow(r.move) + "</b>";
 }
 /* เจ้าบ้าน: โลโก้แล้วเลข · ทีมเยือน: เลขแล้วโลโก้ */
 function fbLogoRank(m, team, away) { return away ? fbRankTag(m, team) + fbLogo(team) : fbLogo(team) + fbRankTag(m, team); }
@@ -477,7 +477,7 @@ function fbPaintTable() {
            "</b></div><table><tr><th>#</th><th class=\"l\">ทีม</th><th>แข่ง</th><th>ได้-เสีย</th><th>แต้ม</th></tr>";
     for (i = 0; i < rows.length; i++) {
         r = rows[i];
-        html += "<tr" + (fbCfg.fav[r.id] ? ' class="fav"' : "") + '><td class="' + r.zone + '">' + r.now + fbArrow(r.move) + '</td><td class="l">' + escHtml(r.name) +
+        html += "<tr" + (fbCfg.fav[r.id] ? ' class="fav"' : "") + '><td class="' + (r.zone || "z0") + '">' + r.now + fbArrow(r.move) + '</td><td class="l">' + escHtml(r.name) +
                 (r.live ? " ●" : "") + "</td><td>" + r.gp + "</td><td>" + (r.gf - r.ga > 0 ? "+" : "") + (r.gf - r.ga) + "</td><td><b>" + r.pts + "</b></td></tr>";
     }
     html += "</table>";
@@ -924,8 +924,8 @@ function fbRelayout() {
 
 /* ---------- sound effects (generated, no files) ---------- */
 var fbAudio = null;
-function fbUnlock() {
-    if (!fbCfg.sound) { return; }
+function fbUnlock(force) {
+    if (force !== true && !fbCfg.sound && !chimeCfg.on) { return; }
     var C = window.AudioContext || window.webkitAudioContext;
     if (!C) { return; }
     try {
@@ -937,8 +937,9 @@ function fbUnlock() {
         if (s.start) { s.start(0); } else { s.noteOn(0); }
     } catch (e) {}
 }
-function fbGain(at, dur, level) {
-    var g = fbAudio.createGain ? fbAudio.createGain() : fbAudio.createGainNode(), v = Math.max(0.0001, level * fbCfg.vol / 100);
+/* vol: 0-100, ถ้าไม่ส่งมาใช้ระดับเสียงบอล */
+function fbGain(at, dur, level, vol) {
+    var g = fbAudio.createGain ? fbAudio.createGain() : fbAudio.createGainNode(), v = Math.max(0.0001, level * (vol === undefined ? fbCfg.vol : vol) / 100);
     g.gain.setValueAtTime(0.0001, at);
     g.gain.linearRampToValueAtTime(v, at + Math.min(0.04, dur / 3));
     g.gain.setValueAtTime(v, at + dur * 0.7);
@@ -949,11 +950,11 @@ function fbGain(at, dur, level) {
 function fbPlay(node, at, dur) {
     if (node.start) { node.start(at); node.stop(at + dur); } else { node.noteOn(at); node.noteOff(at + dur); }
 }
-function fbTone(freq, at, dur, level, type) {
+function fbTone(freq, at, dur, level, type, vol) {
     var o = fbAudio.createOscillator();
     o.type = type || "sine";
     o.frequency.value = freq;
-    o.connect(fbGain(at, dur, level));
+    o.connect(fbGain(at, dur, level, vol));
     fbPlay(o, at, dur);
 }
 function fbWhistle(at, dur) { fbTone(2750, at, dur, 0.35); fbTone(2900, at, dur, 0.35); }
@@ -965,8 +966,9 @@ function fbCrowd(at, dur) {
     s.connect(fbGain(at, dur, 0.7));
     fbPlay(s, at, dur);
 }
-function fbSound(kind) {
+function fbSound(kind, test) {
     if (!fbCfg.sound || !fbAudio || !fbCfg.vol) { return; }
+    if (!test && chimeCfg.muteFb && !chimeInHours(new Date())) { return; }
     try {
         var t = fbAudio.currentTime + 0.05;
         if (kind === "kickoff") { fbWhistle(t, 0.7); }
@@ -983,11 +985,11 @@ function fbSetVolume(v) { fbCfg.vol = parseInt(v, 10) || 0; fbSave(); fbRender()
 function fbTest(kind) {
     if (!fbCfg.sound) { fbCfg.sound = true; fbSave(); fbRender(); }
     fbUnlock();
-    if (!fbCfg.on) { fbSound(kind); return; }   /* alerts are switched off: sound only */
+    if (!fbCfg.on) { fbSound(kind, true); return; }   /* alerts are switched off: sound only */
     var team = function (id, name, color) { return { id: id, name: name, full: name, abbr: name.substr(0, 3).toUpperCase(), color: color, alt: "#ffffff", logo: "", score: 0, stats: {} }; };
     var m = { id: "test", slug: "test", home: team("1", "Home", "#C62828"), away: team("2", "Away", "#1565C0"), events: [] };
     m.home.score = 1; m.home.testRank = 1; m.away.testRank = 5;
-    fb.queue.unshift({ kind: kind, m: m, ev: kind === "goal" ? { kind: kind, team: "1", min: "23'", who: "ทดสอบ ประตู", note: "" } : null });
+    fb.queue.unshift({ kind: kind, m: m, test: true, ev: kind === "goal" ? { kind: kind, team: "1", min: "23'", who: "ทดสอบ ประตู", note: "" } : null });
     if (fb.current) { fb.current.start = 0; fb.current.steady = true; }   /* show it now */
 }
 /* browsers only allow sound after a touch */

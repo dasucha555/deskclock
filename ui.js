@@ -404,10 +404,20 @@ function loadBackgroundPhoto() {
     img.onerror = function () {};   // keep the theme colour if the photo fails
     img.src = photoUrl();
 }
-function onBgOpacityChange() {
-    var v = parseInt($("bg-select").value, 10);
-    appState.bgOpacity = isNaN(v) ? 5 : v;
+function showBgValue() {
+    setText("bg-val", appState.bgOpacity + "%");
+}
+function stepBg(step) { setBg(Math.round((appState.bgOpacity + step) / 5) * 5); }   /* snap to 5% */
+function applyBgInput() {
+    var inp = $("bg-input"), v = parseInt(String(inp.value).replace(/[^\d]/g, ""), 10);
+    if (!isNaN(v)) { setBg(v); inp.value = ""; inp.blur(); }
+}
+function setBg(v) {
+    v = Math.round(Number(v));
+    if (isNaN(v)) { return; }
+    appState.bgOpacity = Math.max(0, Math.min(100, v));
     savePref(STORAGE_KEYS.bgOpacity, appState.bgOpacity);
+    showBgValue();
     var bg = $("bgphoto");
     if (appState.bgOpacity && bg.style.backgroundImage && bg.style.backgroundImage !== "none") {
         bg.style.display = "block"; bg.style.opacity = String(appState.bgOpacity / 100);
@@ -1743,6 +1753,65 @@ function initTimer() {
     setInterval(timerTick, 1000);
 }
 
+/* ===================== Added: hourly chime (generated sound, own volume and hours) ===================== */
+var CHIME_KEY = KEY_PREFIX + "chime";
+var chimeCfg = { on: false, from: "06:00", to: "22:00", vol: 60, tone: "ding", muteFb: false, last: "" };
+
+function saveChime() { savePref(CHIME_KEY, JSON.stringify(chimeCfg)); }
+/* true from "from" up to (not including) "to"; may cross midnight; same time = all day */
+function chimeInHours(now) {
+    var cur = now.getHours() * 60 + now.getMinutes(), a = toMinutes(chimeCfg.from), b = toMinutes(chimeCfg.to);
+    if (a === b) { return true; }
+    return a < b ? (cur >= a && cur < b) : (cur >= a || cur < b);
+}
+function playChime() {
+    if (!fbAudio || !chimeCfg.vol) { return; }
+    try {
+        if (fbAudio.state === "suspended" && fbAudio.resume) { fbAudio.resume(); }
+        var t = fbAudio.currentTime + 0.05, v = chimeCfg.vol;
+        if (chimeCfg.tone === "dingdong") { fbTone(784, t, 0.45, 0.6, "sine", v); fbTone(622, t + 0.5, 0.9, 0.6, "sine", v); }
+        else if (chimeCfg.tone === "bell") { fbTone(880, t, 1.6, 0.4, "sine", v); fbTone(1320, t, 1.1, 0.2, "sine", v); fbTone(2217, t, 0.6, 0.12, "sine", v); }
+        else if (chimeCfg.tone === "beep") { fbTone(1000, t, 0.15, 0.35, "square", v); fbTone(1000, t + 0.3, 0.15, 0.35, "square", v); }
+        else { fbTone(1047, t, 0.8, 0.6, "sine", v); }
+    } catch (e) {}
+}
+function renderChime() {
+    $("sw-chime").className = "sw" + (chimeCfg.on ? " on" : "");
+    $("sw-chime-fb").className = "sw" + (chimeCfg.muteFb ? " on" : "");
+    if (document.activeElement !== $("ch-from")) { $("ch-from").value = chimeCfg.from; }
+    if (document.activeElement !== $("ch-to")) { $("ch-to").value = chimeCfg.to; }
+    $("ch-tone").value = chimeCfg.tone;
+    setText("ch-vol", chimeCfg.vol + "%");
+    setText("ch-status", !chimeCfg.on ? "ปิดอยู่" : (chimeInHours(new Date()) ? "เปิดอยู่ · จะดังตอนต้นชั่วโมง" : "เปิดอยู่ · ตอนนี้นอกช่วงเวลา (เงียบ)"));
+}
+function toggleChime() { chimeCfg.on = !chimeCfg.on; saveChime(); fbUnlock(); renderChime(); }
+function toggleChimeFb() { chimeCfg.muteFb = !chimeCfg.muteFb; saveChime(); renderChime(); }
+function onChimeTone() { chimeCfg.tone = $("ch-tone").value; saveChime(); testChime(); }
+function stepChimeVol(step) { chimeCfg.vol = Math.max(0, Math.min(100, chimeCfg.vol + step)); saveChime(); testChime(); renderChime(); }
+function testChime() { fbUnlock(true); playChime(); }
+function onChimeTime(id, field) {
+    var v = parseTime($(id).value);
+    if (!v) { $(id).value = chimeCfg[field]; setText("ch-status", "เวลาไม่ถูกต้อง — พิมพ์เช่น 06:00"); return; }
+    chimeCfg[field] = v; saveChime(); $(id).value = v; renderChime();
+}
+function chimeTick() {
+    var now = new Date(), stamp = dateKey(now) + " " + now.getHours();
+    if (now.getMinutes() === 0 && chimeCfg.on && chimeCfg.last !== stamp && chimeInHours(now)) {
+        chimeCfg.last = stamp; saveChime(); playChime();
+    }
+    if (now.getSeconds() === 0) { renderChime(); }
+}
+function initChime() {
+    try {
+        var c = JSON.parse(loadPref(CHIME_KEY, "null")), k;
+        if (c) { for (k in chimeCfg) { if (c.hasOwnProperty(k)) { chimeCfg[k] = c[k]; } } }
+    } catch (e) {}
+    $("ch-from").addEventListener("change", function () { onChimeTime("ch-from", "from"); }, false);
+    $("ch-to").addEventListener("change", function () { onChimeTime("ch-to", "to"); }, false);
+    renderChime();
+    setInterval(chimeTick, 1000);
+}
+
 /* ===================== Init ===================== */
 function migrateOldKeys() {
     var map = [[OLD_KEYS[0], STORAGE_KEYS.radioId], [OLD_KEYS[1], STORAGE_KEYS.customRadioUrl], [OLD_KEYS[2], STORAGE_KEYS.locationId],
@@ -1799,7 +1868,9 @@ function initDashboard() {
     refreshSwitches();
     document.body.className = bodyClass();
     setBrightness(parseInt(loadPref(STORAGE_KEYS.brightness, "100"), 10) || 100);
-    $("bg-select").value = String(appState.bgOpacity);
+    showBgValue();
+    var bgi = $("bg-input");
+    if (bgi) { bgi.addEventListener("keyup", function (e) { if (e.keyCode === 13) { applyBgInput(); } }, false); }
     var bi = $("bright-input");
     if (bi) { bi.addEventListener("keyup", function (e) { if (e.keyCode === 13) { applyBrightnessInput(); } }, false); }
     populateRadioSelect("");
@@ -1808,6 +1879,7 @@ function initDashboard() {
     updatePlayButtonLabel();
     autoResumeRadio();
     initTimer();
+    initChime();
     setText("location-label", "📍 " + getLocationById(appState.locationId).shortLabel);
     initFootball();
     initPager();
