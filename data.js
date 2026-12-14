@@ -49,7 +49,9 @@ var FB_GROUPS = [
     { id: "eur", name: "ถ้วยยุโรป · กระชับมิตรสโมสร", clubs: true,
       slugs: ["uefa.champions", "uefa.europa", "uefa.europa.conf", "uefa.super_cup", "club.friendly"] },
     { id: "tha", name: "ทีมชาติไทย (เท่าที่แหล่งข้อมูลมี)", only: "Thailand",
-      slugs: ["fifa.friendly", "fifa.friendly.w", "fifa.worldq.afc", "afc.asian.cup", "aff.championship"] }
+      slugs: ["fifa.friendly", "fifa.friendly.w", "fifa.worldq.afc", "afc.cupq", "afc.asian.cup", "aff.championship",
+              "fifa.wwc", "fifa.world.u17", "fifa.world.u20", "fifa.wworld.u17", "fifa.w.olympics"] },
+    { id: "thc", name: "สโมสรไทย · ถ้วยเอเชีย", top: "tha.1", slugs: ["afc.champions", "afc.cup"] }
 ];
 /* ชื่อถ้วยที่แสดงบนการ์ด */
 var FB_CUP_NAMES = {
@@ -58,7 +60,8 @@ var FB_CUP_NAMES = {
     "ita.coppa_italia": "อิตาลี · Coppa Italia", "ita.super_cup": "อิตาลี · ซูเปอร์คัพ",
     "esp.copa_del_rey": "สเปน · Copa del Rey", "esp.super_cup": "สเปน · ซูเปอร์คัพ",
     "uefa.champions": "แชมเปียนส์ลีก", "uefa.europa": "ยูโรปาลีก", "uefa.europa.conf": "คอนเฟอเรนซ์ลีก",
-    "uefa.super_cup": "ยูฟ่า ซูเปอร์คัพ", "club.friendly": "กระชับมิตรสโมสร"
+    "uefa.super_cup": "ยูฟ่า ซูเปอร์คัพ", "club.friendly": "กระชับมิตรสโมสร",
+    "afc.champions": "ACL Elite", "afc.cup": "ACL Two"
 };
 
 /* ==================================================================

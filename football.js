@@ -3,7 +3,7 @@
 /* Strict ES5, same as the rest of the page */
 var FB_KEY = KEY_PREFIX + "fb", FB_CACHE_KEY = KEY_PREFIX + "fb_cache";
 var FB_API = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
-var fbCfg = { on: false, groups: { eng: true, ger: false, ita: false, esp: false, eur: true, tha: true }, yellow: true, subs: true, sound: false, vol: 60, fav: {} };
+var fbCfg = { on: false, groups: { eng: true, ger: false, ita: false, esp: false, eur: true, tha: true, thc: true, tennis: true }, yellow: true, subs: true, sound: false, vol: 60, fav: {} };
 var fb = { matches: {}, src: {}, seen: {}, sum: {}, queue: [], current: null, busy: false, timer: null, filter: "all", open: {}, gen: 0,
     table: {}, teams: {}, detail: {}, favNext: {}, pick: {}, shown: "", minute: -1, view: "", viewNext: 0, extra: {}, scorers: {} };
 var FB_SCORERS_KEY = KEY_PREFIX + "fb_scorers";
@@ -131,6 +131,7 @@ function fbSurname(n) { var i = n.indexOf(" "); return i < 0 ? n : n.substr(i + 
 function fbIsSplit(kind) { return kind === "kickoff" || kind === "half" || kind === "full"; }
 function fbBarHtml(item) {
     var m = item.m, e = item.ev;
+    if (item.kind === "set" || item.kind === "tfull") { return tnBarHtml(item); }
     if (fbIsSplit(item.kind)) {
         var mark = item.kind === "kickoff" ? "\u25B6" : (item.kind === "half" ? "\u23F8" : "\uD83C\uDFC1");
         return fbSplitHtml(m, '<span class="fb-ico">' + mark + '</span> <span class="fb-num">' + fbScore(m) + "</span>");
@@ -151,7 +152,7 @@ function fbBarHtml(item) {
     return fbRow(cells, away);
 }
 function fbPaint(item, flashOn) {
-    var m = item.m, side = item.ev ? fbSide(m, item.ev.team) : null, goal = item.kind === "goal";
+    var m = item.m, side = item.ev && m.home ? fbSide(m, item.ev.team) : null, goal = item.kind === "goal";
     var flash = fbColorGap(side ? side.color : "#000000", "#ffffff") < 100 ? "#111111" : "#ffffff";   /* white kits flash against black */
     var bg = goal ? (flashOn ? flash : side.color) : "";
     var els = [$("big-panel"), $("fc-big"), $("fb-page-alert"), $("fbd-alert")], i, s;
@@ -212,13 +213,13 @@ function fbClubTops() {
 }
 function fbTopReady(tops) {
     var i;
-    for (i = 0; i < tops.length; i++) { if (!fb.teams[tops[i]] || !fb.teams[tops[i]].list.length) { return false; } }
+    for (i = 0; i < tops.length; i++) { if (!fb.teams[tops[i]] || (!fb.teams[tops[i]].list.length && !fb.teams[tops[i]].tried)) { return false; } }
     return true;
 }
 function fbHasTopTeam(m, tops) {
     var i, list;
     for (i = 0; i < tops.length; i++) {
-        list = fb.teams[tops[i]].list;
+        list = fb.teams[tops[i]].list;   /* ลีกที่ดึงรายชื่อไม่ได้จะว่าง */
         if (fbRowOf(list, m.home.id) || fbRowOf(list, m.away.id)) { return true; }
     }
     return false;
@@ -307,12 +308,142 @@ function fbTick() {
         if (!s || now >= s.next) { fbLoadBoard(list[i]); return; }
     }
     if (fbExtraTick(list)) { return; }
+    if (tnTick()) { return; }
     for (id in fb.matches) {
         m = fb.matches[id];
         if (m.state !== "in") { continue; }
         s = fb.sum[id] || (fb.sum[id] = { next: 0, seen: null });
         if (now >= s.next) { s.next = now + 60000; fbLoadSummary(m); return; }
     }
+}
+
+/* ---------- เทนนิส: เฉพาะนักกีฬาไทย (ATP + WTA) ---------- */
+var TN_API = "https://site.api.espn.com/apis/site/v2/sports/tennis/", TN_TOURS = ["atp", "wta"];
+function tnReset() { fb.tn = { m: {}, seen: {}, next: {}, failed: {} }; }
+tnReset();
+function tnPlayers(c) { return c.roster ? (c.roster.athletes || []) : (c.athlete ? [c.athlete] : []); }
+function tnSide(c) {
+    var list = tnPlayers(c), i, f, thai = false, sets = c.linescores || [], out = [];
+    for (i = 0; i < list.length; i++) {
+        f = list[i].flag || {};
+        if (f.alt === "Thailand" || /\/tha\.png/i.test(f.href || "")) { thai = true; }
+    }
+    for (i = 0; i < sets.length; i++) { out.push({ games: Number(sets[i].value) || 0, won: sets[i].winner === true }); }
+    return { name: (c.roster ? c.roster.shortDisplayName : c.athlete && c.athlete.shortName) || "?", thai: thai, winner: c.winner === true, sets: out };
+}
+function tnParse(comp, ev, tour) {
+    var list = comp.competitors || [], type = (comp.status && comp.status.type) || {}, a, b;
+    if (list.length < 2) { return null; }
+    a = tnSide(list[0]); b = tnSide(list[1]);
+    if (!a.thai && !b.thai) { return null; }
+    if (b.thai && !a.thai) { var x = a; a = b; b = x; }   /* คนไทยอยู่บน */
+    return { id: String(comp.id), slug: tour, time: fbTime(comp.date), state: type.state || "pre", event: ev.shortName || ev.name || "",
+             round: (comp.round && comp.round.displayName) || "", type: (comp.type && comp.type.text) || "", sides: [a, b] };
+}
+/* สกอร์เซตที่ n โดยให้ฝั่ง s อยู่หน้า */
+function tnSet(m, s, n) {
+    var o = m.sides[1 - s].sets[n];
+    return m.sides[s].sets[n].games + "-" + (o ? o.games : 0);
+}
+function tnSetWinner(m, n) {
+    var s;
+    for (s = 0; s < 2; s++) { if (m.sides[s].sets[n] && m.sides[s].sets[n].won) { return s; } }
+    return -1;
+}
+/* พบครั้งแรกแค่จำไว้ หลังจากนั้นแจ้งเมื่อจบเซตและจบแมตช์ */
+function tnCompare(m, old) {
+    var seen = fb.tn.seen[m.id], fresh = !seen, n, s;
+    if (fresh) { seen = fb.tn.seen[m.id] = {}; }
+    var ended = old && old.state !== "post" && m.state === "post";
+    for (n = 0; n < m.sides[0].sets.length; n++) {
+        s = tnSetWinner(m, n);
+        if (s < 0 || seen[n]) { continue; }
+        seen[n] = 1;
+        if (!fresh && !ended) { fbPush("set", m, { set: n, side: s }); }
+    }
+    if (ended) { fbPush("tfull", m, { side: m.sides[1].winner ? 1 : 0 }); }
+}
+function tnRead(data, tour) {
+    var events = (data && data.events) || [], i, j, k, groups, comps, m, now = fbNow(), found = {}, id;
+    for (i = 0; i < events.length; i++) {
+        groups = events[i].groupings || [];
+        for (j = 0; j < groups.length; j++) {
+            comps = groups[j].competitions || [];
+            for (k = 0; k < comps.length; k++) {
+                m = tnParse(comps[k], events[i], tour);
+                if (!m) { continue; }
+                /* ข้อมูลมาทั้งสายการแข่ง: เก็บที่กำลังแข่ง, จะแข่งใน 7 วัน, จบไม่เกิน 2 วัน */
+                if (m.state !== "in" && (m.state === "pre" ? (m.time - now > 7 * 86400000 || now - m.time > 86400000) : now - m.time > 2 * 86400000)) { continue; }
+                tnCompare(m, fb.tn.m[m.id]);
+                fb.tn.m[m.id] = m; found[m.id] = 1;
+            }
+        }
+    }
+    for (id in fb.tn.m) { if (fb.tn.m[id].slug === tour && !found[id]) { delete fb.tn.m[id]; } }
+}
+/* กำลังแข่งหรือถึงเวลาแข่ง: ทุก 30 นาที · ไม่มี: ทุก 2 ชม. แต่ตื่นตามเวลาเริ่ม */
+function tnInterval(tour) {
+    var id, m, now = fbNow(), wait = 2 * 3600000;
+    for (id in fb.tn.m) {
+        m = fb.tn.m[id];
+        if (m.slug !== tour || m.state === "post") { continue; }
+        if (m.state === "in" || m.time <= now) { return 30 * 60000; }
+        wait = Math.min(wait, Math.max(60000, m.time - now));
+    }
+    return wait;
+}
+function tnTick() {
+    var i, tour;
+    if (!fbCfg.groups.tennis) { return false; }
+    for (i = 0; i < TN_TOURS.length; i++) {
+        tour = TN_TOURS[i];
+        if (fbNow() >= (fb.tn.next[tour] || 0)) { tnLoad(tour); return true; }
+    }
+    return false;
+}
+function tnLoad(tour) {
+    fb.tn.next[tour] = fbNow() + 5 * 60000;
+    fbGet(TN_API + tour + "/scoreboard", function (data) {
+        fb.tn.failed[tour] = false;
+        tnRead(data, tour);
+        fb.tn.next[tour] = fbNow() + tnInterval(tour);
+    }, function () { fb.tn.failed[tour] = true; fbRender(); });
+}
+function tnBarHtml(item) {
+    var m = item.m, e = item.ev, s = e.side, i, score = [], end = item.kind === "tfull";
+    if (end) { for (i = 0; i < m.sides[s].sets.length; i++) { score.push(tnSet(m, s, i)); } }
+    else { score.push(tnSet(m, s, e.set)); }
+    return fbRow([fbCell("fb-ico", end ? "\uD83C\uDFC1" : "\uD83C\uDFBE"),
+                  fbCell("fb-who", "<div>" + (m.sides[s].thai ? "\uD83C\uDDF9\uD83C\uDDED " : "") + escHtml(fbSurname(m.sides[s].name)) + " " + (end ? "ชนะ" : "ได้เซต " + (e.set + 1)) + "</div>"),
+                  fbCell("fb-num", score.join(" "))], false);
+}
+function tnCardHtml(m) {
+    var s, i, rows = "", side, status = m.state === "pre" ? fbWhen(m.time) + fbCountdown(m.time) : (m.state === "in" ? "● กำลังแข่ง" : "จบแล้ว");
+    for (s = 0; s < 2; s++) {
+        side = m.sides[s];
+        rows += '<tr><td class="l">' + (side.thai ? "\uD83C\uDDF9\uD83C\uDDED " : "") + (side.winner ? "<b>" + escHtml(side.name) + " \u2713</b>" : escHtml(side.name)) + '</td><td class="r">';
+        for (i = 0; i < side.sets.length; i++) { rows += " &nbsp;" + (side.sets[i].won ? "<b>" + side.sets[i].games + "</b>" : side.sets[i].games); }
+        rows += "</td></tr>";
+    }
+    return '<div class="card fb-match" style="border-left-color:#2D2A4A !important;border-right-color:#2D2A4A !important;"><table class="fb-pair">' + rows + "</table>" +
+           '<div class="fb-sub mu">' + escHtml([status, m.event, m.type, m.round].join(" · ")) + "</div></div>";
+}
+function tnListHtml() {
+    var id, list = [], i, html = "";
+    if (!fbCfg.groups.tennis) { return ""; }
+    for (id in fb.tn.m) { if (fb.filter === "all" || fb.filter === fb.tn.m[id].state) { list.push(fb.tn.m[id]); } }
+    if (!list.length) { return ""; }
+    var order = { "in": 0, pre: 1, post: 2 };
+    list.sort(function (a, b) { return (order[a.state] - order[b.state]) || (a.state === "post" ? b.time - a.time : a.time - b.time); });
+    for (i = 0; i < list.length; i++) { html += tnCardHtml(list[i]); }
+    return '<div class="fb-head">\uD83C\uDFBE เทนนิส · นักกีฬาไทย</div>' + html;
+}
+function fbToggleTennis() {
+    var q = [], i;
+    fbCfg.groups.tennis = !fbCfg.groups.tennis; fbSave();
+    for (i = 0; i < fb.queue.length; i++) { if (fb.queue[i].kind !== "set" && fb.queue[i].kind !== "tfull") { q.push(fb.queue[i]); } }
+    fb.queue = q;
+    tnReset(); fbRender();
 }
 
 /* ---------- cache: keeps results for 2 days ---------- */
@@ -390,8 +521,10 @@ function fbRender() {
         html += '<div class="fb-head">' + S[i][1] + "</div>";
         for (j = 0; j < rows.length; j++) { html += fbMatchHtml(rows[j]); }
     }
-    if (!html) { html = '<div class="card fb-match mu" style="border-left-color:#9aa0a6 !important;border-right-color:#9aa0a6 !important;">ยังไม่มีข้อมูลในหมวดนี้</div>'; }
-    else { html += '<div class="fb-legend mu">เลขหลังโลโก้ = อันดับสด (กดดูตาราง) · <b class="z1">แชมเปียนส์ลีก</b> <b class="z2">ยูโรปา/คอนเฟอเรนซ์</b> <b class="z0">ไม่มีผล</b> <b class="z3">ตกชั้น</b> · \u25B2\u25BC เปลี่ยนจากผลที่กำลังแข่ง</div>'; }
+    var tennis = tnListHtml();
+    if (!html && !tennis) { html = '<div class="card fb-match mu" style="border-left-color:#9aa0a6 !important;border-right-color:#9aa0a6 !important;">ยังไม่มีข้อมูลในหมวดนี้</div>'; }
+    else if (html) { html += '<div class="fb-legend mu">เลขหลังโลโก้ = อันดับสด (กดดูตาราง) · <b class="z1">แชมเปียนส์ลีก</b> <b class="z2">ยูโรปา/คอนเฟอเรนซ์</b> <b class="z0">ไม่มีผล</b> <b class="z3">ตกชั้น</b> · \u25B2\u25BC เปลี่ยนจากผลที่กำลังแข่ง</div>'; }
+    html = tennis + html;
     if (fb.tabsHtml !== tabs) { fb.tabsHtml = tabs; setHtml("fb-tabs", tabs); }
     if (fb.listHtml !== html) { fb.listHtml = html; setHtml("fb-list", html); }   /* avoid reloading logos */
     fbRenderSettings();
@@ -591,11 +724,16 @@ function fbLoadTeams(slug) {
     var t = fb.teams[slug] || (fb.teams[slug] = { list: [], next: 0 });
     t.next = fbNow() + 5 * 60000;
     fbGet(FB_API + slug + "/teams", function (data) {
-        var list = fbReadTeams(data);
+        var list = fbReadTeams(data), sources, i, first = !t.list.length;
+        t.tried = true;
         if (!list.length) { return; }
         t.list = list; t.next = fbNow() + 24 * 3600000;
+        sources = first ? fbActiveSources() : [];   /* เพิ่งได้รายชื่อ: กรองบอลถ้วยใหม่ */
+        for (i = 0; i < sources.length; i++) {
+            if (sources[i].tops.indexOf(slug) !== -1 && fb.src[sources[i].slug]) { fb.src[sources[i].slug].next = 0; }
+        }
         savePref(FB_TEAMS_KEY, JSON.stringify(fb.teams));
-    });
+    }, function () { t.tried = true; });
 }
 /* นัดถัดไปของทีมโปรดที่ยังไม่อยู่ในรายการของวันนี้ */
 function fbLoadNext(id, slug) {
@@ -614,6 +752,12 @@ function fbExtraTick(sources) {
         if (!FB_RANKED[slug]) { continue; }
         if (!fb.table[slug] || now >= fb.table[slug].next) { fbLoadTable(slug); return true; }
         if (!fb.teams[slug] || now >= fb.teams[slug].next) { fbLoadTeams(slug); return true; }
+    }
+    for (i = 0; i < sources.length; i++) {
+        for (mid = 0; mid < sources[i].tops.length; mid++) {
+            slug = sources[i].tops[mid];
+            if (!fb.teams[slug] || now >= fb.teams[slug].next) { fbLoadTeams(slug); return true; }
+        }
     }
     for (id in fbCfg.fav) {
         slug = fbCfg.fav[id].slug; g = slug && fbGroupOf(slug);
@@ -966,6 +1110,7 @@ function fbRenderSettings() {
         }
         html += fbOption(fbCfg.groups[g.id], "fbToggleGroup('" + g.id + "')", g.name, text) + fbPickHtml(g);
     }
+    html += fbOption(fbCfg.groups.tennis, "fbToggleTennis()", "\uD83C\uDFBE เทนนิส · นักกีฬาไทย", fbCfg.groups.tennis && (fb.tn.failed.atp && fb.tn.failed.wta) ? "ดึงข้อมูลไม่ได้" : "");
     html = fbFavSummary() + html;
     html += '<div class="fb-head">แจ้งเตือนเพิ่มเติม</div>' + fbOption(fbCfg.yellow, "fbToggleOpt('yellow')", "ใบเหลือง") + fbOption(fbCfg.subs, "fbToggleOpt('subs')", "เปลี่ยนตัว");
     html += '<div class="fb-head">เสียงเอฟเฟกต์ (เริ่มเกม · จบครึ่ง · หมดเวลา · ประตู)</div>' + fbOption(fbCfg.sound, "fbToggleSound()", "เปิดเสียง") +
@@ -994,6 +1139,7 @@ function fbToggleGroup(id) {
 function fbToggleOpt(name) { fbCfg[name] = !fbCfg[name]; fbSave(); fbRender(); }
 function fbStart() {
     fb.gen++; fb.src = {}; fb.seen = {}; fb.sum = {}; fb.queue = []; fb.busy = false; fb.detail = {}; fb.extra = {}; fb.favNext = {};
+    tnReset();
     var slug;
     for (slug in fb.table) { fb.table[slug].next = 0; }
     if (!fb.timer) { fb.timer = setInterval(fbTick, 500); }
