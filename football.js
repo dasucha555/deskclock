@@ -3,7 +3,7 @@
 /* Strict ES5, same as the rest of the page */
 var FB_KEY = KEY_PREFIX + "fb", FB_CACHE_KEY = KEY_PREFIX + "fb_cache";
 var FB_API = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
-var fbCfg = { on: false, groups: { eng: true, ger: false, ita: false, esp: false, tha: true }, yellow: true, subs: true, sound: false, vol: 60, fav: {} };
+var fbCfg = { on: false, groups: { eng: true, ger: false, ita: false, esp: false, eur: true, tha: true }, yellow: true, subs: true, sound: false, vol: 60, fav: {} };
 var fb = { matches: {}, src: {}, seen: {}, sum: {}, queue: [], current: null, busy: false, timer: null, filter: "all", open: {}, gen: 0,
     table: {}, teams: {}, detail: {}, favNext: {}, pick: {}, shown: "", minute: -1, view: "", viewNext: 0, extra: {}, scorers: {} };
 var FB_SCORERS_KEY = KEY_PREFIX + "fb_scorers";
@@ -25,7 +25,8 @@ function fbTeam(c) {
     var t = c.team || {}, col = fbHex(t.color, "#607D8B"), alt = fbHex(t.alternateColor, "#ffffff");
     if (col.toLowerCase() === "#ffffff" && alt.toLowerCase() !== "#ffffff") { var x = col; col = alt; alt = x; }
     return { id: String(t.id), name: t.shortDisplayName || t.displayName || "?", full: t.displayName || "", abbr: t.abbreviation || "?",
-             color: col, alt: alt, logo: t.logo || (t.logos && t.logos[0] && t.logos[0].href) || "", form: String(c.form || ""), score: parseInt(c.score, 10) || 0, stats: fbStats(c.statistics) };
+             color: col, alt: alt, logo: t.logo || (t.logos && t.logos[0] && t.logos[0].href) || "", form: String(c.form || ""), score: parseInt(c.score, 10) || 0,
+             pens: c.shootoutScore === undefined || c.shootoutScore === null ? null : parseInt(c.shootoutScore, 10) || 0, stats: fbStats(c.statistics) };
 }
 /* A logo is always shown: club colour + short name sits under the image in case it is missing */
 function fbLogo(t) {
@@ -197,9 +198,30 @@ function fbActiveSources() {
     for (i = 0; i < FB_GROUPS.length; i++) {
         g = FB_GROUPS[i];
         if (!fbCfg.groups[g.id]) { continue; }
-        for (j = 0; j < g.slugs.length; j++) { out.push({ slug: g.slugs[j], only: g.only || "" }); }
+        var tops = g.clubs ? fbClubTops() : (g.top ? [g.top] : []);
+        if (g.clubs && !tops.length) { continue; }   /* ไม่ได้เลือกประเทศไหนเลย */
+        for (j = 0; j < g.slugs.length; j++) { out.push({ slug: g.slugs[j], only: g.only || "", tops: g.slugs[j] === g.top ? [] : tops }); }
     }
     return out;
+}
+/* บอลถ้วย: เอาเฉพาะคู่ที่มีทีมจากลีกสูงสุดอย่างน้อยหนึ่งฝั่ง */
+function fbClubTops() {
+    var i, out = [];
+    for (i = 0; i < FB_GROUPS.length; i++) { if (FB_GROUPS[i].top && fbCfg.groups[FB_GROUPS[i].id]) { out.push(FB_GROUPS[i].top); } }
+    return out;
+}
+function fbTopReady(tops) {
+    var i;
+    for (i = 0; i < tops.length; i++) { if (!fb.teams[tops[i]] || !fb.teams[tops[i]].list.length) { return false; } }
+    return true;
+}
+function fbHasTopTeam(m, tops) {
+    var i, list;
+    for (i = 0; i < tops.length; i++) {
+        list = fb.teams[tops[i]].list;
+        if (fbRowOf(list, m.home.id) || fbRowOf(list, m.away.id)) { return true; }
+    }
+    return false;
 }
 /* every minute while a match is on or about to start, otherwise every 2 hours (waking just before kick-off) */
 function fbInterval(slug) {
@@ -224,6 +246,7 @@ function fbLoadBoard(source) {
                 if (!m) { continue; }
                 t = source.only;
                 if (t && m.home.full.indexOf(t) === -1 && m.away.full.indexOf(t) === -1) { continue; }
+                if (source.tops.length && !fbHasTopTeam(m, source.tops)) { continue; }
                 old = fb.matches[m.id];
                 fbMomentum(m, old);
                 fbCompare(m, old);
@@ -279,6 +302,7 @@ function fbTick() {
     var now = fbNow(), list = fbActiveSources(), i, id, m, s;
     if (fbViewTick()) { return; }
     for (i = 0; i < list.length; i++) {
+        if (!fbTopReady(list[i].tops)) { continue; }   /* รอรายชื่อทีมลีกสูงสุดก่อน */
         s = fb.src[list[i].slug];
         if (!s || now >= s.next) { fbLoadBoard(list[i]); return; }
     }
@@ -310,6 +334,12 @@ function fbGroupOf(slug) {
     }
     return null;
 }
+function fbCompName(slug) {
+    var g = fbGroupOf(slug);
+    return FB_CUP_NAMES[slug] || (g ? g.name.split(" (")[0] : "");
+}
+/* สกอร์ดวลจุดโทษ (บอลถ้วย) */
+function fbPens(m) { return m.home.pens === null || m.away.pens === null || m.home.pens === undefined || m.away.pens === undefined ? "" : " · จุดโทษ " + m.home.pens + "-" + m.away.pens; }
 function fbWhen(t) {
     var d = new Date(t), today = dateKey(new Date()), k = dateKey(d);
     var day = k === today ? "วันนี้" : (k === dateKey(dateAdd(new Date(), 1)) ? "พรุ่งนี้" : d.getDate() + " " + THAI_MONTHS_SHORT[d.getMonth()]);
@@ -324,7 +354,7 @@ function fbMatchHtml(m) {
     var status = pre ? fbWhen(m.time) + fbCountdown(m.time) : (live ? (m.status === "STATUS_HALFTIME" ? "พักครึ่ง" : "● " + m.clock) : (m.status === "STATUS_FULL_TIME" ? "จบแล้ว · ครึ่งแรก " + fbHalfScore(m) : m.note));
     if (!pre && (fb.open[m.id] === true || (live && fb.open[m.id] !== false))) { ev = fbEventsHtml(m); }
     if (live || (m.state === "post" && fb.open[m.id] === true)) { ev = fbMomentumHtml(m) + ev; }
-    var sub = escHtml(status) + " · " + escHtml(fbGroupOf(m.slug) ? fbGroupOf(m.slug).name.split(" (")[0] : "") +
+    var sub = escHtml(status + fbPens(m)) + " · " + escHtml(fbCompName(m.slug)) +
               (m.state !== "post" && m.venue ? " · \uD83C\uDFDF " + escHtml(m.venue) : "");
     var open = "fbOpenDetail('" + id + "', event)";
     return '<div class="card fb-match" style="border-left-color:' + m.home.color + " !important;border-right-color:" + m.away.color + ' !important;" onclick="' +
@@ -810,7 +840,7 @@ function fbPaintDetail() {
     var pre = m.state === "pre", live = m.state === "in", x = fb.extra[m.id], d = fb.detail[m.id];
     var status = pre ? fbWhen(m.time) + fbCountdown(m.time) : (live ? (m.status === "STATUS_HALFTIME" ? "พักครึ่ง" : "● " + m.clock) : (m.status === "STATUS_FULL_TIME" ? "จบแล้ว · ครึ่งแรก " + fbHalfScore(m) : m.note));
     setIfChanged("fbd-head", '<div class="card fb-match" style="border-left-color:' + m.home.color + " !important;border-right-color:" + m.away.color + ' !important;">' +
-        fbLineHtml(m) + '<div class="fb-sub mu">' + escHtml(status) + (m.venue ? " · \uD83C\uDFDF " + escHtml(m.venue) : "") + "</div></div>");
+        fbLineHtml(m) + '<div class="fb-sub mu">' + escHtml(status + fbPens(m)) + (m.venue ? " · \uD83C\uDFDF " + escHtml(m.venue) : "") + "</div></div>");
     setIfChanged("fbd-game", pre ? "" : fbStatsHtml(m) + (live || (m.mom && m.mom.length) ? fbMomentumHtml(m) : "") + fbEventsHtml(m));
     setIfChanged("fbd-more", m.state === "post" ? "" : fbMoreHtml(m));
     var extra = "";
@@ -951,11 +981,14 @@ function fbToggleGroup(id) {
     for (i = 0; i < fb.queue.length; i++) { if (fbGroupOf(fb.queue[i].m.slug) && fbCfg.groups[fbGroupOf(fb.queue[i].m.slug).id]) { q.push(fb.queue[i]); } }
     fb.queue = q;
     /* a re-selected league starts from a clean slate so old events are not replayed */
-    var g, j, mid;
+    var g, j, k, mid;
     for (j = 0; j < FB_GROUPS.length; j++) { if (FB_GROUPS[j].id === id) { g = FB_GROUPS[j]; } }
-    for (j = 0; j < g.slugs.length; j++) { delete fb.src[g.slugs[j]]; }
     fb.favNext = {};
-    for (mid in fb.matches) { if (fbGroupOf(fb.matches[mid].slug) === g) { delete fb.matches[mid]; delete fb.seen[mid]; delete fb.sum[mid]; } }
+    for (j = 0; j < FB_GROUPS.length; j++) {   /* เลือกประเทศใหม่ ถ้วยยุโรปต้องกรองใหม่ด้วย */
+        if (FB_GROUPS[j] !== g && !(g.top && FB_GROUPS[j].clubs)) { continue; }
+        for (k = 0; k < FB_GROUPS[j].slugs.length; k++) { delete fb.src[FB_GROUPS[j].slugs[k]]; }
+        for (mid in fb.matches) { if (fbGroupOf(fb.matches[mid].slug) === FB_GROUPS[j]) { delete fb.matches[mid]; delete fb.seen[mid]; delete fb.sum[mid]; } }
+    }
     fbRender();
 }
 function fbToggleOpt(name) { fbCfg[name] = !fbCfg[name]; fbSave(); fbRender(); }

@@ -37,16 +37,29 @@ var RADIO_STATIONS = [
 ];
 
 /* ==================================================================
-   2. ลีกฟุตบอล (slugs = รหัสลีกของ ESPN, only = เฉพาะทีมชื่อนี้)
+   2. ลีกฟุตบอล (slugs = รหัสรายการของ ESPN, only = เฉพาะทีมชื่อนี้,
+   top = ลีกสูงสุด: รายการอื่นในกลุ่มเอาเฉพาะคู่ที่มีทีมจากลีกนี้,
+   clubs = เอาเฉพาะคู่ที่มีทีมจากลีกสูงสุดของประเทศที่เปิดอยู่)
    ================================================================== */
 var FB_GROUPS = [
-    { id: "eng", name: "อังกฤษ · Premier League", slugs: ["eng.1"] },
-    { id: "ger", name: "เยอรมัน · Bundesliga", slugs: ["ger.1"] },
-    { id: "ita", name: "อิตาลี · Serie A", slugs: ["ita.1"] },
-    { id: "esp", name: "สเปน · LaLiga", slugs: ["esp.1"] },
+    { id: "eng", name: "อังกฤษ · Premier League", top: "eng.1", slugs: ["eng.1", "eng.fa", "eng.league_cup", "eng.charity"] },
+    { id: "ger", name: "เยอรมัน · Bundesliga", top: "ger.1", slugs: ["ger.1", "ger.dfb_pokal", "ger.super_cup"] },
+    { id: "ita", name: "อิตาลี · Serie A", top: "ita.1", slugs: ["ita.1", "ita.coppa_italia", "ita.super_cup"] },
+    { id: "esp", name: "สเปน · LaLiga", top: "esp.1", slugs: ["esp.1", "esp.copa_del_rey", "esp.super_cup"] },
+    { id: "eur", name: "ถ้วยยุโรป · กระชับมิตรสโมสร", clubs: true,
+      slugs: ["uefa.champions", "uefa.europa", "uefa.europa.conf", "uefa.super_cup", "club.friendly"] },
     { id: "tha", name: "ทีมชาติไทย (เท่าที่แหล่งข้อมูลมี)", only: "Thailand",
       slugs: ["fifa.friendly", "fifa.friendly.w", "fifa.worldq.afc", "afc.asian.cup", "aff.championship"] }
 ];
+/* ชื่อถ้วยที่แสดงบนการ์ด */
+var FB_CUP_NAMES = {
+    "eng.fa": "อังกฤษ · FA Cup", "eng.league_cup": "อังกฤษ · คาราบาวคัพ", "eng.charity": "อังกฤษ · คอมมูนิตี้ชิลด์",
+    "ger.dfb_pokal": "เยอรมัน · DFB-Pokal", "ger.super_cup": "เยอรมัน · ซูเปอร์คัพ",
+    "ita.coppa_italia": "อิตาลี · Coppa Italia", "ita.super_cup": "อิตาลี · ซูเปอร์คัพ",
+    "esp.copa_del_rey": "สเปน · Copa del Rey", "esp.super_cup": "สเปน · ซูเปอร์คัพ",
+    "uefa.champions": "แชมเปียนส์ลีก", "uefa.europa": "ยูโรปาลีก", "uefa.europa.conf": "คอนเฟอเรนซ์ลีก",
+    "uefa.super_cup": "ยูฟ่า ซูเปอร์คัพ", "club.friendly": "กระชับมิตรสโมสร"
+};
 
 /* ==================================================================
    3. ตำแหน่งเริ่มต้น และตำแหน่งที่เพิ่มเอง
