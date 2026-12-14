@@ -1,19 +1,23 @@
 name: Update news
+# GitHub ไม่รับประกันว่า schedule จะรันตรงเวลา จึงให้งานเดียววนดึงเองทุก 30 นาที
+# ครบราว 5 ชม.ครึ่ง แล้วสั่งเปิดรอบใหม่ต่อ (งานหนึ่งรันได้ไม่เกิน 6 ชม.)
 on:
   schedule:
-    - cron: "12,42 * * * *"   # ก่อนแถบข่าวหน้าแรกดึง (นาที 28 และ 58)
+    - cron: "12,42 * * * *"   # สำรองไว้เริ่มใหม่ ถ้าการวนขาดตอน
   workflow_dispatch:
   push:
     branches: [main]
     paths: [scripts/update_news.py, .github/workflows/news.yml]
 permissions:
   contents: write
+  actions: write   # ใช้สั่งเปิดรอบถัดไป
 concurrency:
   group: news
+  cancel-in-progress: ${{ github.event_name == 'push' }}   # แก้โค้ดแล้วเริ่มใหม่ทันที
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Previous data
@@ -25,14 +29,34 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python scripts/update_news.py --prev prev --out "$RUNNER_TEMP/news-out"
+      # ดึงทันที 1 รอบ แล้วดึงต่อทุกนาที 12 และ 42
       # เก็บใน branch แยก มี commit เดียวเสมอ ประวัติ main จึงไม่บวม
-      - name: Publish to news-data
+      - name: Fetch and publish in a loop
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd "$RUNNER_TEMP/news-out"
-          git init -q -b news-data
-          git add -A
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "อัปเดตข่าว"
-          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" news-data
+          prev="$PWD/prev"
+          out="$RUNNER_TEMP/news-out"
+          publish() (
+            cd "$out" &&
+            git init -q -b news-data &&
+            git add -A &&
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "อัปเดตข่าว" &&
+            git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" news-data
+          )
+          SECONDS=0
+          while true; do
+            rm -rf "$out"
+            if python scripts/update_news.py --prev "$prev" --out "$out" && publish; then
+              rm -rf "$prev" && mv "$out" "$prev"
+            else
+              echo "::warning::รอบนี้ดึงหรือเก็บข่าวไม่สำเร็จ จะลองใหม่รอบหน้า"
+            fi
+            wait=$(( 1800 - ($(date +%s) - 720) % 1800 ))
+            if (( SECONDS + wait > 19800 )); then break; fi
+            sleep "$wait"
+          done
+      - name: Start next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run news.yml --ref main
