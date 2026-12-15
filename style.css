@@ -256,7 +256,7 @@ body.narrow .chip { margin-bottom: 0.3rem; }
 #fc-lunar { font-size: 1rem; line-height: 1.4rem; padding-left: 2.1rem; white-space: nowrap; overflow: hidden; }
 #fc-lunar #sub-info, #fc-lunar .sub { margin-left: 0.9rem; }
 #fc-dot { display: inline-block; width: 1.4rem; height: 1.4rem; border-radius: 50%; vertical-align: -0.2rem; margin-right: 0.6rem; }
-#fc-btn, #fc-radio, #fc-music, #fc-nav { float: right; margin-top: 0.4rem; margin-left: 0.4rem; }
+#fc-btn, #fc-radio { float: right; margin-top: 0.4rem; margin-left: 0.4rem; }
 .btn.on { background: #039BE5; color: #fff; border-color: #039BE5; }
 #resume-tip { display: none; position: fixed; left: 50%; bottom: 1.2rem; width: 22rem; margin-left: -11rem; z-index: 45;
   background: #039BE5; color: #fff; border-radius: 1rem; padding: 0.7rem 1rem; text-align: center; font-size: 1.05rem; line-height: 1.4;
