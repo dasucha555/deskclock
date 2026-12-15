@@ -13,7 +13,7 @@
   District data: OpenGISData-Thailand (CC BY 4.0). Weather: Open-Meteo. Photos: Picsum.
   Holidays (2025-2040) pre-computed from python-holidays (MIT); lunar dates computed in the browser.
 -->
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body class="theme-light">
 <div id="bgphoto"></div>
@@ -23,7 +23,7 @@
 <div id="fullclock">
   <div id="fc-top">
     <button type="button" id="fc-btn" class="btn" onclick="toggleFullClock()">▦ หน้ารวม</button>
-    <button type="button" id="fc-radio" class="btn" onclick="toggleRadioPlay()">♪ วิทยุ: ปิด</button>
+    <button type="button" id="fc-radio" class="btn" onclick="toggleRadioPlay()">♪ วิทยุ: ปิด</button><button type="button" id="fc-music" class="btn" onclick="musicToggle()">🎵 เพลง: ปิด</button><span id="fc-nav" style="display:none;"><button type="button" class="btn" onclick="stepStation(0)" aria-label="เริ่มใหม่">⏮</button><button type="button" class="btn" onclick="stepStation(-1)" aria-label="ก่อนหน้า">‹</button><button type="button" class="btn" onclick="stepStation(1)" aria-label="ถัดไป">›</button></span>
     <div id="fc-date"><div id="fc-dl"><span><span id="fc-dot"></span><span id="fc-date-text"></span></span><span id="fc-sunwrap"><table id="fc-suntab"><tr><td id="fc-sun-left" class="mu"></td><td id="fc-sun-mid"><div id="fc-sunbar"><div id="fc-sunfill"></div></div></td><td id="fc-sun-right" class="mu"></td></tr></table></span></div></div>
     <div id="fc-lunar" class="mu"></div>
   </div>
@@ -45,7 +45,7 @@
       <div id="lunar-line" class="mu"><span id="lunar-text"></span><span id="lunar-tags"></span><span id="sub-info"><span id="station-label">♪ COOLfahrenheit</span> &nbsp;|&nbsp; <span id="location-label">📍 --</span><span id="sched-badge"></span></span></div>
     </div>
     <div id="corner">
-      <button type="button" id="btn-play" class="btn btn-p" onclick="toggleRadioPlay()">เล่นวิทยุ</button><span id="radio-nav" style="display:none;"><button type="button" class="btn" onclick="stepStation(0)" aria-label="คลื่นแรกสุด">⏮</button><button type="button" class="btn" onclick="stepStation(-1)" aria-label="คลื่นก่อนหน้า">‹</button><button type="button" class="btn" onclick="stepStation(1)" aria-label="คลื่นถัดไป">›</button></span><button
+      <button type="button" id="btn-play" class="btn btn-p" onclick="toggleRadioPlay()">เล่นวิทยุ</button><button type="button" id="btn-music" class="btn" onclick="musicToggle()">🎵 เล่นเพลง</button><span id="radio-nav" style="display:none;"><button type="button" class="btn" onclick="stepStation(0)" aria-label="คลื่นแรกสุด">⏮</button><button type="button" class="btn" onclick="stepStation(-1)" aria-label="คลื่นก่อนหน้า">‹</button><button type="button" class="btn" onclick="stepStation(1)" aria-label="คลื่นถัดไป">›</button></span><button
         type="button" id="btn-check" class="btn" onclick="checkCurrentStream()">เช็กคลื่น</button><button
         type="button" id="btn-full-top" class="btn" onclick="toggleFullClock()">⛶ Full</button><button
         type="button" class="btn" onclick="goMenu()">☰ เมนู</button>
@@ -168,6 +168,28 @@
     </div>
     <div id="tm-status" class="status-box"></div>
     <div class="mu" style="font-size:12px;margin-top:6px;">ต้องเปิดหน้านี้ค้างไว้และจอไม่ดับ · iPad/มือถือ: หลังเปิดหน้าใหม่ ให้กดเล่นวิทยุ 1 ครั้งก่อน ไม่อย่างนั้นอาจต้องแตะจอตอนถึงเวลาเปิด</div>
+  </div>
+  <div class="panel card">
+    <div class="panel-title">🎵 ตั้งเวลาเพลงในเครื่อง</div>
+    <div class="tm-row"><b>เปิดเวลา</b> <input type="text" id="mu-on" inputmode="numeric" placeholder="22:00" autocomplete="off"><div id="sw-mu-on" class="sw" onclick="musicToggleEn('onEn')"></div></div>
+    <div class="tm-row"><b>ปิดเวลา</b> <input type="text" id="mu-off" inputmode="numeric" placeholder="06:00" autocomplete="off"><div id="sw-mu-off" class="sw" onclick="musicToggleEn('offEn')"></div></div>
+    <div class="mu" style="font-size:12px;margin-bottom:8px;">ข้ามเที่ยงคืนได้ (22:00 ถึง 06:00) · วันที่เลือกใช้กับเวลาเปิด</div>
+    <label>วันที่ให้เปิดเพลง</label>
+    <div class="tm-days">
+      <button type="button" class="btn" onclick="musicSetDays('1111111')">ทุกวัน</button>
+      <button type="button" class="btn" onclick="musicSetDays('0111110')">จ–ศ</button>
+      <button type="button" class="btn" onclick="musicSetDays('1000001')">ส–อา</button>
+    </div>
+    <div class="tm-days" id="mu-days"></div>
+    <div class="actions" style="margin-top:0;">
+      <button type="button" id="mu-pick" class="btn btn-p" onclick="musicPick()">📁 เลือกโฟลเดอร์เพลง</button>
+      <button type="button" id="mu-perm" class="btn" style="display:none;" onclick="musicAskPerm()">อนุญาตอ่านโฟลเดอร์</button>
+      <button type="button" id="mu-clear" class="btn" style="display:none;" onclick="musicClear()">ล้างรายการ</button>
+    </div>
+    <input type="file" id="mu-file" multiple accept="audio/*,video/mp4,.mp3,.m4a,.aac,.wav" style="display:none;">
+    <div id="mu-lib" class="mu" style="font-size:13px;margin:6px 0;"></div>
+    <div id="mu-status" class="status-box"></div>
+    <div class="mu" style="font-size:12px;margin-top:6px;">สุ่มเล่นไม่ซ้ำจนครบทุกเพลงแล้วเริ่มรอบใหม่ · เล่นพร้อมวิทยุไม่ได้ (ตัวที่เริ่มทีหลังจะแทนที่) · ต้องเปิดหน้านี้ค้างไว้ และแตะจอ 1 ครั้งหลังเปิดหน้า</div>
   </div>
 </div><div class="colx">
   <div class="panel card">
@@ -313,10 +335,12 @@
 </div>
 <div id="dimmer"></div>
 <audio id="radio-audio" preload="none"></audio>
+<audio id="music-audio" preload="none"></audio>
 <div id="resume-tip">▶ แตะที่ใดก็ได้บนจอ เพื่อเปิดวิทยุต่อ<small id="resume-name"></small></div>
 <!-- ลำดับห้ามสลับ · แก้ไฟล์แล้วให้เพิ่มเลข ?v= กันเครื่องจำไฟล์เก่า -->
-<script src="data.js?v=15"></script>
-<script src="ui.js?v=15"></script>
-<script src="football.js?v=15"></script>
+<script src="data.js?v=16"></script>
+<script src="ui.js?v=16"></script>
+<script src="football.js?v=16"></script>
+<script src="music.js?v=16"></script>
 </body>
 </html>

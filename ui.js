@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 15;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 16;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -1415,13 +1415,15 @@ function setRadioStatusUI(dotColor, shortText, detailText) {
 function stationNo() { var i; for (i = 0; i < RADIO_STATIONS.length; i++) { if (RADIO_STATIONS[i].id === appState.radioId) { return i; } } return 0; }
 function updateStationLabels() {
     var n = appState.radioWanted ? " " + (stationNo() + 1) + "/" + RADIO_STATIONS.length : "";
+    if (musicActive() || (typeof music !== "undefined" && music.blocked)) { setText("station-label", musicLabel()); updateOfficialLinks(); return; }
     setText("station-label", "♪ " + getStationById(appState.radioId).short + n); updateOfficialLinks();
 }
 function updatePlayButtonLabel() {
     var b = $("btn-play"), f = $("fc-radio"), on = appState.isPlaying;
     if (b) { b.innerHTML = on ? "หยุดวิทยุ" : "เล่นวิทยุ"; }
-    var nav = $("radio-nav"), chk = $("btn-check"), wanted = !!appState.radioWanted;
+    var nav = $("radio-nav"), chk = $("btn-check"), wanted = !!appState.radioWanted || musicActive(), fnav = $("fc-nav");
     if (nav) { nav.style.display = wanted ? "inline" : "none"; }
+    if (fnav) { fnav.style.display = wanted ? "inline" : "none"; }
     if (chk) { chk.style.display = wanted ? "none" : ""; }
     updateStationLabels();
     if (f) { f.innerHTML = on ? "♪ วิทยุ: เปิด" : "♪ วิทยุ: ปิด"; f.className = on ? "btn on" : "btn"; }
@@ -1572,7 +1574,7 @@ function toggleRadioPlay() {
         stopAudioElement(); updatePlayButtonLabel();
         setRadioIntent(false);
         setRadioStatusUI("#9aa0a6", "หยุดแล้ว", "สถานะคลื่น: หยุดเล่น");
-    } else { setRadioIntent(true); startStation(false); }
+    } else { if (musicActive()) { musicStop(); } setRadioIntent(true); startStation(false); }
 }
 function checkCurrentStream() {
     if (appState.isPlaying) { setRadioStatusUI("#039BE5", "กำลังฟัง", "สถานะคลื่น: กำลังเล่นอยู่ ใช้งานได้ ✓"); return; }
@@ -1609,6 +1611,7 @@ function populateRadioSelect(query) {
 }
 /* ปุ่มบนหน้าแรก: dir 0 = คลื่นแรกสุด, -1 = ก่อนหน้า, 1 = ถัดไป (วนรอบ ข้ามช่อง "ลิงก์ของฉัน" ถ้ายังไม่ตั้ง) */
 function stepStation(dir) {
+    if (musicActive()) { musicStep(dir); return; }
     var n = RADIO_STATIONS.length, i = dir === 0 ? 0 : stationNo(), tries = 0;
     do {
         if (dir !== 0) { i = (i + dir + n) % n; }
@@ -1879,7 +1882,7 @@ function rainNotice(now) {
 /* ===================== Added: radio timer (saved on this device) ===================== */
 var TIMER_KEY = KEY_PREFIX + "timer";
 var TIMER_DAY_NAMES = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
-var timerCfg = { on: "06:30", off: "22:00", onEn: false, offEn: false, days: "1111111", sleepAt: 0, lastOn: "", lastOff: "" };
+var timerCfg = { on: "20:10", off: "21:55", onEn: false, offEn: false, days: "1111111", sleepAt: 0, lastOn: "", lastOff: "" };
 
 function saveTimer() { savePref(TIMER_KEY, JSON.stringify(timerCfg)); }
 /* "6:30", "6.30", "630", "0630" -> "06:30"; anything else -> "" */
@@ -1950,8 +1953,18 @@ function timerStopRadio() {
     stopAudioElement(); updatePlayButtonLabel(); setRadioIntent(false);
     setRadioStatusUI("#9aa0a6", "หยุดแล้ว", "สถานะคลื่น: ปิดตามเวลาที่ตั้งไว้");
 }
+/* เพลงในเครื่องเริ่มเล่น: วิทยุหยุดและไม่เล่นต่อเอง */
+function radioPauseForMusic() {
+    if (!appState.isPlaying && appState.radioMode === "idle" && !appState.radioWanted) { return; }
+    endAutoResume(); clearRadioTimers();
+    appState.radioMode = "idle"; appState.isPlaying = false;
+    stopAudioElement(); setRadioIntent(false);
+    setRadioStatusUI("#9aa0a6", "หยุดแล้ว", "สถานะคลื่น: หยุดเพราะเล่นเพลงในเครื่อง");
+}
+function musicActive() { return typeof music !== "undefined" && music.wanted; }
 function timerStartRadio() {
     if (appState.isPlaying || appState.radioMode === "connecting" || appState.radioMode === "playing") { return; }
+    if (musicActive()) { musicStop(); }
     setRadioIntent(true);
     autoResumeRadio();   /* if the browser blocks sound, it asks for one tap */
 }
@@ -2107,6 +2120,7 @@ function initDashboard() {
     updatePlayButtonLabel();
     autoResumeRadio();
     initTimer();
+    if (typeof musicInit === "function") { musicInit(); }
     initChime();
     setText("location-label", "📍 " + getLocationById(appState.locationId).shortLabel);
     appState.newsOn = loadPref(NEWS_ON_KEY, "0") === "1";
