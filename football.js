@@ -3,14 +3,14 @@
 /* Strict ES5, same as the rest of the page */
 var FB_KEY = KEY_PREFIX + "fb", FB_CACHE_KEY = KEY_PREFIX + "fb_cache";
 var FB_API = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
-var fbCfg = { on: false, groups: { eng: true, ger: false, ita: false, esp: false, eur: true, tha: true, thc: true, tennis: true }, yellow: true, subs: true, sound: false, vol: 60, fav: {} };
+var fbCfg = { on: false, groups: { eng: true, ger: false, ita: false, esp: false, fra: false, eur: true, tha: true, thc: true, tennis: true }, yellow: true, subs: true, sound: false, vol: 60, fav: {} };
 var fb = { matches: {}, src: {}, seen: {}, sum: {}, queue: [], current: null, busy: false, timer: null, filter: "all", open: {}, gen: 0,
     table: {}, teams: {}, detail: {}, favNext: {}, pick: {}, shown: "", minute: -1, view: "", viewNext: 0, extra: {}, scorers: {} };
 var FB_SCORERS_KEY = KEY_PREFIX + "fb_scorers";
 var FB_TABLE_KEY = KEY_PREFIX + "fb_table", FB_TEAMS_KEY = KEY_PREFIX + "fb_teams";
 var FB_TABLE_API = "https://site.api.espn.com/apis/v2/sports/soccer/";
 /* ลีกที่มีตารางคะแนน (ทีมชาติไม่มีอันดับ) */
-var FB_RANKED = { "eng.1": 1, "ger.1": 1, "ita.1": 1, "esp.1": 1 };
+var FB_RANKED = { "eng.1": 1, "ger.1": 1, "ita.1": 1, "esp.1": 1, "fra.1": 1 };
 
 function fbNow() { return new Date().getTime(); }
 /* old iOS cannot parse "2026-12-12T15:00Z" with new Date() */
@@ -746,8 +746,51 @@ function fbLoadTable(slug) {
         savePref(FB_TABLE_KEY, JSON.stringify(fb.table));
     });
 }
+/* รายชื่อทีม: อ่านจาก teams.json ใน GitHub ก่อน (เร็ว, อัปเดตโดย Actions) ถ้าไม่ได้ค่อยถอยไปดึงจาก ESPN */
+function fbApplyTeamsFile(data) {
+    var slug, lg, list, t, n = 0, i, sources, first;
+    for (slug in (data && data.leagues) || {}) {
+        lg = data.leagues[slug];
+        list = fbReadTeams({ sports: [{ leagues: [{ teams: (lg && lg.teams || []).map(function (x) { return { team: x }; }) }] }] });
+        if (!list.length) { continue; }
+        t = fb.teams[slug] || (fb.teams[slug] = { list: [], next: 0 });
+        first = !t.list.length;
+        t.list = list; t.tried = true; t.next = fbNow() + 24 * 3600000; t.file = data.updated || ""; n++;
+        sources = first ? fbActiveSources() : [];
+        for (i = 0; i < sources.length; i++) {
+            if (sources[i].tops.indexOf(slug) !== -1 && fb.src[sources[i].slug]) { fb.src[sources[i].slug].next = 0; }
+        }
+    }
+    if (n) { savePref(FB_TEAMS_KEY, JSON.stringify(fb.teams)); }
+    return n;
+}
+function fbLoadTeamsFile(done) {
+    fb.fileBusy = true;
+    xhrGet(DATA_BASE + "teams.json?t=" + fbNow(), 20000, function (data) {
+        fb.fileBusy = false; fb.fileAt = fbNow();
+        var n = 0;
+        try { n = fbApplyTeamsFile(data); } catch (e) { n = 0; }
+        fbRender();
+        if (done) { done(n); }
+    }, function () { fb.fileBusy = false; fb.fileAt = fbNow(); if (done) { done(0); } });
+}
+function fbUpdateTeams() {
+    var slug;
+    if (fb.fileBusy) { return; }
+    setText("fb-teams-status", "กำลังอัปเดต...");
+    fbLoadTeamsFile(function (n) {
+        var latest = "", s;
+        for (s in fb.teams) { if (fb.teams[s].file > latest) { latest = fb.teams[s].file; } }
+        setText("fb-teams-status", n ? "อัปเดตแล้ว (ข้อมูลวันที่ " + latest + ")" : "ดึงไม่ได้ ลองใหม่ภายหลัง");
+    });
+}
 function fbLoadTeams(slug) {
     var t = fb.teams[slug] || (fb.teams[slug] = { list: [], next: 0 });
+    if (fb.fileBusy) { return; }
+    if (!fb.fileAt || fbNow() - fb.fileAt > 24 * 3600000) {
+        fbLoadTeamsFile(function () { if (!t.list.length) { t.next = 0; } });   /* ลีกที่ไม่อยู่ในไฟล์ จะดึงจาก ESPN ในรอบถัดไป */
+        return;
+    }
     t.next = fbNow() + 5 * 60000;
     fbGet(FB_API + slug + "/teams", function (data) {
         var list = fbReadTeams(data), sources, i, first = !t.list.length;

@@ -46,6 +46,7 @@ var FB_GROUPS = [
     { id: "ger", name: "เยอรมัน · Bundesliga", top: "ger.1", slugs: ["ger.1", "ger.dfb_pokal", "ger.super_cup"] },
     { id: "ita", name: "อิตาลี · Serie A", top: "ita.1", slugs: ["ita.1", "ita.coppa_italia", "ita.super_cup"] },
     { id: "esp", name: "สเปน · LaLiga", top: "esp.1", slugs: ["esp.1", "esp.copa_del_rey", "esp.super_cup"] },
+    { id: "fra", name: "ฝรั่งเศส · Ligue 1", top: "fra.1", slugs: ["fra.1", "fra.coupe_de_france", "fra.super_cup"] },
     { id: "eur", name: "ถ้วยยุโรป · กระชับมิตรสโมสร", clubs: true,
       slugs: ["uefa.champions", "uefa.europa", "uefa.europa.conf", "uefa.super_cup", "club.friendly"] },
     { id: "tha", name: "ทีมชาติไทย (เท่าที่แหล่งข้อมูลมี)", only: "Thailand",
@@ -59,6 +60,7 @@ var FB_CUP_NAMES = {
     "ger.dfb_pokal": "เยอรมัน · DFB-Pokal", "ger.super_cup": "เยอรมัน · ซูเปอร์คัพ",
     "ita.coppa_italia": "อิตาลี · Coppa Italia", "ita.super_cup": "อิตาลี · ซูเปอร์คัพ",
     "esp.copa_del_rey": "สเปน · Copa del Rey", "esp.super_cup": "สเปน · ซูเปอร์คัพ",
+    "fra.coupe_de_france": "ฝรั่งเศส · Coupe de France", "fra.super_cup": "ฝรั่งเศส · ซูเปอร์คัพ",
     "uefa.champions": "แชมเปียนส์ลีก", "uefa.europa": "ยูโรปาลีก", "uefa.europa.conf": "คอนเฟอเรนซ์ลีก",
     "uefa.super_cup": "ยูฟ่า ซูเปอร์คัพ", "club.friendly": "กระชับมิตรสโมสร",
     "afc.champions": "ACL Elite", "afc.cup": "ACL Two"

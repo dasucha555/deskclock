@@ -13,7 +13,7 @@
   District data: OpenGISData-Thailand (CC BY 4.0). Weather: Open-Meteo. Photos: Picsum.
   Holidays (2025-2040) pre-computed from python-holidays (MIT); lunar dates computed in the browser.
 -->
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body class="theme-light">
 <div id="bgphoto"></div>
@@ -272,6 +272,7 @@
   <div class="sw-row"><div class="sw-text">5. ข่าว<small class="mu">เปิดแล้วจะมีหน้า นสพ. ก่อนหน้าเมนู · ปิดแล้วไม่โหลด (แถบข่าวหน้าแรกยังแจ้งเหมือนเดิม)</small></div><div id="sw-news" class="sw" onclick="toggleNews()"></div></div>
   <div class="sw-row"><div class="sw-text">6. ผลบอล<small class="mu">เปิดแล้วจะมีแถบแจ้งเตือน และหน้าผลบอลเพิ่ม 2 หน้า ก่อนหน้าเมนู</small></div><div id="sw-fb" class="sw" onclick="toggleFootball()"></div>  </div>
 </div></div>
+  <div class="sw-row"><div class="sw-text"><button type="button" class="btn" onclick="fbUpdateTeams()">อัปเดตรายชื่อทีม</button> <span id="fb-teams-status" class="mu"></span><small class="mu">รายชื่อทีมสำหรับเลือกทีมโปรด (ปกติอัปเดตเองทุกสัปดาห์)</small></div></div>
 </div>
 </div>
 </div>
@@ -314,8 +315,8 @@
 <audio id="radio-audio" preload="none"></audio>
 <div id="resume-tip">▶ แตะที่ใดก็ได้บนจอ เพื่อเปิดวิทยุต่อ<small id="resume-name"></small></div>
 <!-- ลำดับห้ามสลับ · แก้ไฟล์แล้วให้เพิ่มเลข ?v= กันเครื่องจำไฟล์เก่า -->
-<script src="data.js?v=14"></script>
-<script src="ui.js?v=14"></script>
-<script src="football.js?v=14"></script>
+<script src="data.js?v=15"></script>
+<script src="ui.js?v=15"></script>
+<script src="football.js?v=15"></script>
 </body>
 </html>
