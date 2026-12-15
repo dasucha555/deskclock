@@ -1420,8 +1420,9 @@ function updateStationLabels() {
 function updatePlayButtonLabel() {
     var b = $("btn-play"), f = $("fc-radio"), on = appState.isPlaying;
     if (b) { b.innerHTML = on ? "หยุดวิทยุ" : "เล่นวิทยุ"; }
-    var nav = $("radio-nav"), chk = $("btn-check"), wanted = !!appState.radioWanted;
+    var nav = $("radio-nav"), chk = $("btn-check"), wanted = !!appState.radioWanted, fnav = $("fc-nav");
     if (nav) { nav.style.display = wanted ? "inline" : "none"; }
+    if (fnav) { fnav.style.display = wanted ? "inline" : "none"; }
     if (chk) { chk.style.display = wanted ? "none" : ""; }
     updateStationLabels();
     if (f) { f.innerHTML = on ? "♪ วิทยุ: เปิด" : "♪ วิทยุ: ปิด"; f.className = on ? "btn on" : "btn"; }
@@ -1879,7 +1880,7 @@ function rainNotice(now) {
 /* ===================== Added: radio timer (saved on this device) ===================== */
 var TIMER_KEY = KEY_PREFIX + "timer";
 var TIMER_DAY_NAMES = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
-var timerCfg = { on: "06:30", off: "22:00", onEn: false, offEn: false, days: "1111111", sleepAt: 0, lastOn: "", lastOff: "" };
+var timerCfg = { on: "20:10", off: "21:55", onEn: false, offEn: false, days: "1111111", sleepAt: 0, lastOn: "", lastOff: "" };
 
 function saveTimer() { savePref(TIMER_KEY, JSON.stringify(timerCfg)); }
 /* "6:30", "6.30", "630", "0630" -> "06:30"; anything else -> "" */
