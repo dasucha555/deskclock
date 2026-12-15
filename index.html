@@ -13,7 +13,7 @@
   District data: OpenGISData-Thailand (CC BY 4.0). Weather: Open-Meteo. Photos: Picsum.
   Holidays (2025-2040) pre-computed from python-holidays (MIT); lunar dates computed in the browser.
 -->
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body class="theme-light">
 <div id="bgphoto"></div>
@@ -100,6 +100,30 @@
 </div>
 </div>
 
+<div class="pg" id="pg8">
+<div class="fb-page">
+<div class="mh"><div class="mh-t"><h2>📰 ข่าว · <span id="np-place"></span></h2></div><div class="mh-b"><button type="button" class="btn" onclick="goPage(appState.page-1)">‹ ก่อนหน้า</button><button type="button" class="btn" onclick="showNewsPage(true)">↻ โหลดใหม่</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
+<div id="np-tabs" class="fb-tabs"></div>
+<div id="np-note" class="mu np-note"></div>
+<div id="np-list"></div>
+</div>
+</div>
+<div class="pg" id="pg6">
+<div class="fb-page">
+<div class="mh"><div class="mh-t"><h2>⚽ ผลบอล</h2></div><div class="mh-b"><button type="button" class="btn" onclick="goPage(appState.page-1)">‹ ก่อนหน้า</button><button type="button" class="btn" onclick="goPage(appState.page+1)">⚙ เลือกลีก</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
+<div id="fb-page-alert" style="display:none;"></div>
+<div id="fb-tabs" class="fb-tabs"></div>
+<div id="fb-list"></div>
+</div>
+</div>
+
+<div class="pg" id="pg7">
+<div class="fb-page">
+<div class="mh"><div class="mh-t"><h2>⚽ เลือกลีกที่ติดตาม</h2></div><div class="mh-b"><button type="button" class="btn" onclick="goPage(appState.page-1)">‹ ก่อนหน้า</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
+<div class="panel card"><div id="fb-leagues"></div>
+<div class="mu" style="font-size:12px;margin-top:8px;">ข้อมูลจาก ESPN (ช่องทางไม่เป็นทางการ อาจเปลี่ยนหรือหยุดได้) · ผลอาจช้ากว่าสนามจริง · แจ้งเตือนเฉพาะตอนเปิดหน้านี้ค้างไว้</div></div>
+</div>
+</div>
 <div class="pg" id="pg3">
 <div class="stg">
 <div class="mh"><div class="mh-t"><h2>เมนู 1/3 · วิทยุและตำแหน่ง</h2></div><div class="mh-b"><button type="button" class="btn" onclick="goPage(appState.page-1)">‹ ก่อนหน้า</button><button type="button" class="btn" onclick="goPage(appState.page+1)">ถัดไป ›</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
@@ -274,30 +298,6 @@
   </div>
 </div>
 </div>
-<div class="pg" id="pg8">
-<div class="fb-page">
-<div class="mh"><div class="mh-t"><h2>📰 ข่าว · <span id="np-place"></span></h2></div><div class="mh-b"><button type="button" class="btn" onclick="goPage(appState.page-1)">‹ ก่อนหน้า</button><button type="button" class="btn" onclick="showNewsPage(true)">↻ โหลดใหม่</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
-<div id="np-tabs" class="fb-tabs"></div>
-<div id="np-note" class="mu np-note"></div>
-<div id="np-list"></div>
-</div>
-</div>
-<div class="pg" id="pg6">
-<div class="fb-page">
-<div class="mh"><div class="mh-t"><h2>⚽ ผลบอล</h2></div><div class="mh-b"><button type="button" class="btn" onclick="goPage(appState.page-1)">‹ ก่อนหน้า</button><button type="button" class="btn" onclick="goPage(appState.page+1)">⚙ เลือกลีก</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
-<div id="fb-page-alert" style="display:none;"></div>
-<div id="fb-tabs" class="fb-tabs"></div>
-<div id="fb-list"></div>
-</div>
-</div>
-
-<div class="pg" id="pg7">
-<div class="fb-page">
-<div class="mh"><div class="mh-t"><h2>⚽ เลือกลีกที่ติดตาม</h2></div><div class="mh-b"><button type="button" class="btn" onclick="goPage(appState.page-1)">‹ ก่อนหน้า</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
-<div class="panel card"><div id="fb-leagues"></div>
-<div class="mu" style="font-size:12px;margin-top:8px;">ข้อมูลจาก ESPN (ช่องทางไม่เป็นทางการ อาจเปลี่ยนหรือหยุดได้) · ผลอาจช้ากว่าสนามจริง · แจ้งเตือนเฉพาะตอนเปิดหน้านี้ค้างไว้</div></div>
-</div>
-</div>
 </div></div>
 <div id="dots"><span class="pdot" onclick="goPage(0)"><i></i></span><span class="pdot" onclick="goPage(1)"><i></i></span><span class="pdot" onclick="goPage(2)"><i></i></span><span class="pdot" onclick="goPage(3)"><i></i></span><span class="pdot" onclick="goPage(4)"><i></i></span><span class="pdot" onclick="goPage(5)"><i></i></span><span class="pdot" onclick="goPage(6)"><i></i></span><span class="pdot" onclick="goPage(7)"><i></i></span></div>
 
@@ -314,8 +314,8 @@
 <audio id="radio-audio" preload="none"></audio>
 <div id="resume-tip">▶ แตะที่ใดก็ได้บนจอ เพื่อเปิดวิทยุต่อ<small id="resume-name"></small></div>
 <!-- ลำดับห้ามสลับ · แก้ไฟล์แล้วให้เพิ่มเลข ?v= กันเครื่องจำไฟล์เก่า -->
-<script src="data.js?v=13"></script>
-<script src="ui.js?v=13"></script>
-<script src="football.js?v=13"></script>
+<script src="data.js?v=14"></script>
+<script src="ui.js?v=14"></script>
+<script src="football.js?v=14"></script>
 </body>
 </html>
