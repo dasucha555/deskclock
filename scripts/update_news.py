@@ -1,10 +1,10 @@
-"""ดึงหัวข้อข่าวจาก Google News เก็บเป็นไฟล์ให้หน้าเว็บอ่าน (รันโดย .github/workflows/news.yml)
+"""ดึงหัวข้อข่าวจาก Google News และ Bing News รวมกัน ตัดข่าวซ้ำ (เก็บตัวใหม่สุด) แล้วเก็บเป็นไฟล์ให้หน้าเว็บอ่าน (รันโดย .github/workflows/news.yml)
 
 python scripts/update_news.py --prev <โฟลเดอร์ข้อมูลเดิม> --out <โฟลเดอร์ผลลัพธ์>
 ผลลัพธ์: news/p0..p76.json (จังหวัดตามลำดับ PROVINCES), r0..r5.json (ภาค), top/gold/lotto.json
 และ README.md (ตารางจำนวนข่าวรายจังหวัด) · คำค้นที่ดึงไม่ได้จะใช้ไฟล์เดิม
 """
-import argparse, json, os, re, shutil, sys, time
+import argparse, difflib, json, os, re, shutil, sys, time, unicodedata
 import urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -40,15 +40,25 @@ def feed_url(query):
     return "https://news.google.com/rss/search?q=" + urllib.parse.quote(query) + "&" + tail
 
 
-def fetch(query, limit):
-    req = urllib.request.Request(feed_url(query), headers={"User-Agent": "Mozilla/5.0 (deskclock news)"})
+def bing_url(query):
+    return "https://www.bing.com/news/search?format=rss&mkt=th-TH&q=" + urllib.parse.quote(query)
+
+
+def real_link(link):
+    """ลิงก์ของ Bing ชี้ผ่านตัวกลาง ดึงปลายทางจริงจาก url="""
+    return urllib.parse.parse_qs(urllib.parse.urlparse(link).query).get("url", [link])[0]
+
+
+def fetch(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (deskclock news)"})
     with urllib.request.urlopen(req, timeout=20) as res:
         root = ET.fromstring(res.read())
     now = time.time()
     items = []
     for node in root.iter("item"):
         title = (node.findtext("title") or "").strip()
-        source = (node.findtext("source") or "").strip()
+        # Bing ใช้แท็ก News:Source (มี namespace) · Google ใช้ source
+        source = next((c.text or "" for c in node if c.tag.split("}")[-1].lower() == "source"), "").strip()
         if source and title.endswith(" - " + source):
             title = title[: -len(source) - 3].strip()
         try:
@@ -56,17 +66,42 @@ def fetch(query, limit):
         except (TypeError, ValueError):
             continue
         if title and now - stamp <= KEEP_HOURS * 3600:
-            items.append([title, source, stamp, (node.findtext("link") or "").strip()])
-    items.sort(key=lambda i: -i[2])
-    return items[:limit], items
+            items.append([title, source, stamp, real_link((node.findtext("link") or "").strip())])
+    return items
 
 
-def stats_table(provinces, counts):
+def norm(title):
+    """เหลือแต่ตัวอักษร สระ วรรณยุกต์ และตัวเลข"""
+    return "".join(c for c in title.lower() if unicodedata.category(c)[0] in "LMN")
+
+
+def same_story(a, b):
+    if a == b or (len(a) >= 40 and a[:40] == b[:40]):
+        return True
+    m = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    return m.real_quick_ratio() >= 0.75 and m.quick_ratio() >= 0.75 and m.ratio() >= 0.75
+
+
+def merge(google, bing):
+    """รวมสองแหล่ง เรียงใหม่สุดก่อน ข่าวซ้ำเหลือตัวใหม่สุด คืน (ข่าว, จำนวนที่ซ้ำ)"""
+    kept, keys = [], []
+    for item in sorted(google + bing, key=lambda i: -i[2]):
+        key = norm(item[0])
+        if any(same_story(key, k) for k in keys):
+            continue
+        kept.append(item)
+        keys.append(key)
+    return kept, len(google) + len(bing) - len(kept)
+
+
+def stats_table(provinces, counts, totals):
     lines = [
         "# จำนวนข่าวรายจังหวัด (24 ชม. ล่าสุด)",
         "",
-        "อัปเดต %s น. · นับหัวข้อจาก Google News ที่มีชื่อจังหวัด ตัดหัวข้อที่ซ้ำกันทุกตัวอักษร (สูงสุดราว 100 ต่อจังหวัด)"
+        "อัปเดต %s น. · นับหัวข้อจาก Google News และ Bing News ที่มีชื่อจังหวัด หลังตัดข่าวซ้ำ"
         % datetime.now(TH).strftime("%Y-%m-%d %H:%M"),
+        "",
+        "รอบนี้ (ทุกคำค้นรวมกัน): Google %(google)d ข่าว · Bing %(bing)d ข่าว · ตัดซ้ำ %(dup)d · Bing ดึงไม่ได้ %(bing_failed)d คำค้น" % totals,
         "",
         "| จังหวัด | ข่าว | ชั่วโมงที่เยอะสุด | ข่าวในชั่วโมงนั้น |",
         "|---|---|---|---|",
@@ -88,32 +123,55 @@ def main():
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     provinces, regions = read_places()
-    jobs = [("p%d" % i, province_query(p), 60) for i, p in enumerate(provinces)]
-    jobs += [("r%d" % i, " OR ".join('"%s"' % w for w in words) + " when:1d", 80) for i, words in enumerate(regions)]
-    jobs += [("top", None, 40),
-             ("gold", "ราคาทองวันนี้ when:1d", 20),
-             ("lotto", "ผลสลากกินแบ่งรัฐบาล รางวัลที่ 1 when:1d", 20)]
+    jobs = []
+    for i, p in enumerate(provinces):
+        if p == "กรุงเทพมหานคร":
+            bq, must = "กรุงเทพ", ["กรุงเทพ", "กทม"]
+        else:
+            bq = "จังหวัด" + p if p in PLAIN_WORDS else p
+            must = [bq]
+        jobs.append(("p%d" % i, province_query(p), bq, must, 60))
+    jobs += [("r%d" % i, " OR ".join('"%s"' % w for w in words) + " when:1d", " OR ".join(words), words, 80)
+             for i, words in enumerate(regions)]
+    jobs += [("top", None, "ข่าวประเทศไทย", [], 40),
+             ("gold", "ราคาทองวันนี้ when:1d", "ราคาทองวันนี้", ["ทอง"], 20),
+             ("lotto", "ผลสลากกินแบ่งรัฐบาล รางวัลที่ 1 when:1d", "ผลสลากกินแบ่งรัฐบาล", ["สลาก", "หวย", "ลอตเตอรี่"], 20)]
 
     out = os.path.join(args.out, "news")
     os.makedirs(out, exist_ok=True)
     if args.prev and os.path.isdir(os.path.join(args.prev, "news")):
         shutil.copytree(os.path.join(args.prev, "news"), out, dirs_exist_ok=True)
-    counts, ok, failed, streak = {}, 0, [], 0
-    for name, query, limit in jobs:
-        if streak >= 10:            # ถูกจำกัดแล้ว หยุดยิงต่อ
+    counts, ok, failed, streak, bing_streak = {}, 0, [], 0, 0
+    totals = {"google": 0, "bing": 0, "dup": 0, "bing_failed": 0}
+    for name, query, bq, must, limit in jobs:
+        google, bing = None, None
+        if streak < 10:             # ถูกจำกัดแล้ว หยุดยิงต่อ
+            try:
+                google, streak = fetch(feed_url(query)), 0
+            except Exception as e:  # noqa: BLE001
+                print("fail google", name, e)
+                streak += 1
+        if bing_streak < 10:
+            try:
+                bing, bing_streak = fetch(bing_url(bq)), 0
+                bing = [i for i in bing if not must or any(w in i[0] for w in must)]
+            except Exception as e:  # noqa: BLE001
+                print("fail bing", name, e)
+                bing_streak += 1
+        if bing is None:
+            totals["bing_failed"] += 1
+        time.sleep(1.5)
+        # Google ดึงไม่ได้และ Bing ไม่มีข่าว: ใช้ไฟล์เดิม
+        if google is None and not bing:
             failed.append(name)
             continue
-        try:
-            items, every = fetch(query, limit)
-        except Exception as e:      # noqa: BLE001
-            print("fail", name, e)
-            failed.append(name)
-            streak += 1
-            time.sleep(5)
-            continue
-        ok, streak = ok + 1, 0
+        every, dup = merge(google or [], bing or [])
+        totals["google"] += len(google or [])
+        totals["bing"] += len(bing or [])
+        totals["dup"] += dup
+        ok += 1
         with open(os.path.join(out, name + ".json"), "w", encoding="utf-8") as f:
-            json.dump({"updated": int(time.time()), "items": items}, f, ensure_ascii=False, separators=(",", ":"))
+            json.dump({"updated": int(time.time()), "items": every[:limit]}, f, ensure_ascii=False, separators=(",", ":"))
         if name.startswith("p"):
             prov = provinces[int(name[1:])]
             day, seen = time.time() - 86400, {}
@@ -121,13 +179,12 @@ def main():
                 if stamp >= day and (prov in title or (prov == "กรุงเทพมหานคร" and ("กรุงเทพ" in title or "กทม" in title))):
                     seen[title] = stamp
             counts[int(name[1:])] = list(seen.values())
-        time.sleep(1.5)
 
     print("ok %d, failed %d %s" % (ok, len(failed), failed[:20]))
     if not ok:
         sys.exit(1)
     with open(os.path.join(args.out, "README.md"), "w", encoding="utf-8") as f:
-        f.write(stats_table(provinces, counts))
+        f.write(stats_table(provinces, counts, totals))
 
 
 if __name__ == "__main__":

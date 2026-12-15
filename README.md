@@ -20,7 +20,7 @@
 | `football.js` | ผลบอลและการแจ้งเตือน |
 | `custom.json` | เพิ่ม/ลบวันหยุดเอง (แก้ด้วยมือได้) |
 | `holidays.json`, `version.json` | ตัวอัปเดตสร้างให้ (แก้มือเฉพาะ `web` ใน `version.json`) |
-| `scripts/update_news.py` | ดึงหัวข้อข่าวจาก Google News เป็นไฟล์รายจังหวัด |
+| `scripts/update_news.py` | ดึงหัวข้อข่าวจาก Google News + Bing News ตัดข่าวซ้ำ เป็นไฟล์รายจังหวัด |
 | `scripts/update_holidays.py` | ตัวสร้างวันหยุดจาก python-holidays |
 | `.github/workflows/holidays.yml` | สั่งรันตัวอัปเดตทุกวัน 00:30 เวลาไทย |
 | `index9.html` | หน้าเดิมแบบไฟล์เดียว เก็บไว้สำรอง |
@@ -75,5 +75,5 @@
 
 ## แหล่งข้อมูล
 
-Open-Meteo (อากาศ, PM2.5) · Google News (ข่าว ทอง สลาก) · ESPN (ผลบอล) ·
+Open-Meteo (อากาศ, PM2.5) · Google News + Bing News (ข่าว ทอง สลาก) · ESPN (ผลบอล) ·
 Picsum (ภาพพื้นหลัง) · python-holidays (วันหยุด) · OpenGISData-Thailand (อำเภอ)
