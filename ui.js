@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 10;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 11;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -588,8 +588,16 @@ function layoutBigCal() {
 }
 
 /* ===================== Pages: Full Clock · Home · Calendar · Menu ===================== */
-/* Normal mode: Home + 3 menu pages. Full Clock mode: Full Clock + Full calendar + 3 menu pages. */
-function activePages() { return (appState.fullClock ? [0, 2, 3, 4, 5] : [1, 3, 4, 5]).concat(appState.newsOn ? [8] : [], appState.fbOn ? [6, 7] : []); }
+/* Normal mode: Home + (news) + (football) + 3 menu pages (last). Full Clock mode: Full Clock + Full calendar first. */
+function activePages() { return (appState.fullClock ? [0, 2] : [1]).concat(appState.newsOn ? [8] : [], appState.fbOn ? [6, 7] : [], [3, 4, 5]); }
+/* ตอนเปิด/ปิดข่าวหรือบอล ลำดับหน้าเลื่อน: ให้อยู่หน้าเดิมต่อ */
+function stayOnPage(change) {
+    var cur = activePages()[appState.page], n;
+    change();
+    n = activePages().indexOf(cur);
+    appState.page = n < 0 ? 0 : n;
+    savePref(STORAGE_KEYS.page, appState.page);
+}
 function pageCount() { return activePages().length; }
 function setTrack(px, animate) {
     var tr = $("track");
@@ -1328,7 +1336,7 @@ var NEWS_TABS = [["local", "อ./จ. ที่ตั้ง"], ["near", "จั�
 var newsView = { tier: "local", hours: 8, seq: 0 };
 function onNewsPage() { return !!appState.newsOn && activePages()[appState.page] === 8; }
 function toggleNews() {
-    appState.newsOn = !appState.newsOn;
+    stayOnPage(function () { appState.newsOn = !appState.newsOn; });
     savePref(NEWS_ON_KEY, appState.newsOn ? "1" : "0");
     $("sw-news").className = "sw" + (appState.newsOn ? " on" : "");
     if (!appState.newsOn) { newsView.seq++; setHtml("np-list", ""); }
@@ -1404,16 +1412,24 @@ function setRadioStatusUI(dotColor, shortText, detailText) {
     setText("mini-status", shortText);
     if (detailText) { setText("radio-detail", detailText); }
 }
-function updateStationLabels() { setText("station-label", "♪ " + getStationById(appState.radioId).short); updateOfficialLinks(); }
+function stationNo() { var i; for (i = 0; i < RADIO_STATIONS.length; i++) { if (RADIO_STATIONS[i].id === appState.radioId) { return i; } } return 0; }
+function updateStationLabels() {
+    var n = appState.radioWanted ? " " + (stationNo() + 1) + "/" + RADIO_STATIONS.length : "";
+    setText("station-label", "♪ " + getStationById(appState.radioId).short + n); updateOfficialLinks();
+}
 function updatePlayButtonLabel() {
     var b = $("btn-play"), f = $("fc-radio"), on = appState.isPlaying;
     if (b) { b.innerHTML = on ? "หยุดวิทยุ" : "เล่นวิทยุ"; }
+    var nav = $("radio-nav"), chk = $("btn-check"), wanted = !!appState.radioWanted;
+    if (nav) { nav.style.display = wanted ? "inline" : "none"; }
+    if (chk) { chk.style.display = wanted ? "none" : ""; }
+    updateStationLabels();
     if (f) { f.innerHTML = on ? "♪ วิทยุ: เปิด" : "♪ วิทยุ: ปิด"; f.className = on ? "btn on" : "btn"; }
 }
 /* Remember whether the radio is on, and turn it back on when the page opens again.
    Browsers (iOS always) block sound until the first touch, so if the automatic start is blocked
    a tip asks for one tap anywhere and the radio starts on that tap. */
-function setRadioIntent(on) { appState.radioWanted = on; savePref(STORAGE_KEYS.radioOn, on ? "1" : "0"); }
+function setRadioIntent(on) { appState.radioWanted = on; savePref(STORAGE_KEYS.radioOn, on ? "1" : "0"); updatePlayButtonLabel(); }
 function showResumeTip(show) {
     var t = $("resume-tip");
     if (show) { setText("resume-name", "♪ " + getStationById(appState.radioId).name); }
@@ -1591,11 +1607,24 @@ function populateRadioSelect(query) {
     if (!any) { html = '<option value="">-- ไม่พบสถานี --</option>'; }
     sel.innerHTML = html;
 }
+/* ปุ่มบนหน้าแรก: dir 0 = คลื่นแรกสุด, -1 = ก่อนหน้า, 1 = ถัดไป (วนรอบ ข้ามช่อง "ลิงก์ของฉัน" ถ้ายังไม่ตั้ง) */
+function stepStation(dir) {
+    var n = RADIO_STATIONS.length, i = dir === 0 ? 0 : stationNo(), tries = 0;
+    do {
+        if (dir !== 0) { i = (i + dir + n) % n; }
+        tries++;
+    } while (tries <= n && RADIO_STATIONS[i].id === "custom_stream" && !appState.customRadioUrl);
+    selectStation(RADIO_STATIONS[i].id, !!appState.radioWanted);
+    $("radio-search").value = "";
+    populateRadioSelect("");
+}
 function onRadioDropdownChange() {
     var sel = $("radio-select");
     if (!sel || !sel.value) { return; }
-    var wasPlaying = appState.isPlaying;
-    appState.radioId = sel.value; savePref(STORAGE_KEYS.radioId, appState.radioId);
+    selectStation(sel.value, appState.isPlaying);
+}
+function selectStation(id, wasPlaying) {
+    appState.radioId = id; savePref(STORAGE_KEYS.radioId, appState.radioId);
     updateStationLabels();
     if (wasPlaying) { startStation(false); }
     else { setRadioStatusUI("#9aa0a6", "พร้อม", "สถานะคลื่น: เลือก " + getStationById(appState.radioId).name + " แล้ว — กดเล่น หรือ ทดสอบ"); }

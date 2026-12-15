@@ -1217,8 +1217,8 @@ function fbStop() {
     fbHideAlert();
 }
 function toggleFootball() {
-    fbCfg.on = !fbCfg.on; fbSave();
-    appState.fbOn = fbCfg.on;
+    stayOnPage(function () { fbCfg.on = !fbCfg.on; appState.fbOn = fbCfg.on; });
+    fbSave();
     $("sw-fb").className = "sw" + (fbCfg.on ? " on" : "");
     if (fbCfg.on) { fbStart(); fbRender(); } else { fbStop(); }
     layoutPager(window.innerWidth, window.innerHeight);
