@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 11;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 12;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -1750,6 +1750,36 @@ function findNearestDistrict(lat, lon) {
     }
     return best;
 }
+function nearestDistricts(lat, lon, n) {
+    var cosLat = Math.cos(lat * Math.PI / 180), list = [], i, loc, dx, dy;
+    for (i = 0; i < THAI_LOCATIONS.length; i++) {
+        loc = THAI_LOCATIONS[i];
+        if (loc.id.indexOf("amp_") !== 0) { continue; }
+        dx = (loc.lon - lon) * cosLat; dy = loc.lat - lat;
+        list.push({ loc: loc, d: dx * dx + dy * dy });
+    }
+    list.sort(function (a, b) { return a.d - b.d; });
+    return list.slice(0, n);
+}
+function showNearDistricts(lat, lon) {
+    var box = $("gps-near"), near = nearestDistricts(lat, lon, 5), html = "", i, km;
+    if (!box) { return; }
+    html = '<div class="mu" style="font-size:13px;margin:8px 0 4px;">อำเภอใกล้ตำแหน่งนี้ 5 แห่ง แตะเพื่อเลือก (ระยะถึงจุดกลางอำเภอ)</div><div class="actions" style="margin-top:0;">';
+    for (i = 0; i < near.length; i++) {
+        km = Math.round(Math.sqrt(near[i].d) * 111);
+        html += '<button type="button" class="btn" onclick="pickDistrict(\'' + near[i].loc.id + '\')">' + escHtml(near[i].loc.shortLabel) + ' · ' + km + ' กม.</button>';
+    }
+    box.innerHTML = html + "</div>";
+    box.style.display = "block";
+}
+function pickDistrict(id) {
+    appState.locationId = id; savePref(STORAGE_KEYS.locationId, id);
+    setText("gps-status", "เลือกแล้ว: " + getLocationById(id).label);
+    $("loc-search").value = "";
+    populateLocationSelect("");
+    resetNews();
+    fetchWeather(); fetchNews();
+}
 function buildGpsLocation(lat, lon) {
     var near = findNearestDistrict(lat, lon) || THAI_LOCATIONS[0];
     return { id: "gps", district: near.district, districtEn: near.districtEn, province: near.province, provinceEn: near.provinceEn,
@@ -1768,6 +1798,7 @@ function useCurrentPosition() {
         setText("gps-status", "ได้ตำแหน่งแล้ว: " + appState.gpsLocation.label + acc);
         $("loc-search").value = "";
         populateLocationSelect("");
+        showNearDistricts(appState.gpsLocation.lat, appState.gpsLocation.lon);
         resetNews();
         fetchWeather(); fetchNews();
     }, function (err) {

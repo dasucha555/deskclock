@@ -13,7 +13,7 @@
   District data: OpenGISData-Thailand (CC BY 4.0). Weather: Open-Meteo. Photos: Picsum.
   Holidays (2025-2040) pre-computed from python-holidays (MIT); lunar dates computed in the browser.
 -->
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body class="theme-light">
 <div id="bgphoto"></div>
@@ -152,6 +152,7 @@
       <button type="button" class="btn btn-p" onclick="useCurrentPosition()">📍 ใช้ตำแหน่งปัจจุบัน</button>
       <span id="gps-status" class="mu" style="font-size:13px;"></span>
     </div>
+    <div id="gps-near" style="display:none;"></div>
     <div class="field">
       <label for="loc-search">หรือพิมพ์ชื่ออำเภอ เขต จังหวัด ไทยหรืออังกฤษ (เช่น สตึก, สีคิ้ว, hat yai)</label>
       <input type="text" id="loc-search" placeholder="พิมพ์เพื่อค้นหา..." autocomplete="off" autocorrect="off" autocapitalize="off">
@@ -313,8 +314,8 @@
 <audio id="radio-audio" preload="none"></audio>
 <div id="resume-tip">▶ แตะที่ใดก็ได้บนจอ เพื่อเปิดวิทยุต่อ<small id="resume-name"></small></div>
 <!-- ลำดับห้ามสลับ · แก้ไฟล์แล้วให้เพิ่มเลข ?v= กันเครื่องจำไฟล์เก่า -->
-<script src="data.js?v=11"></script>
-<script src="ui.js?v=11"></script>
-<script src="football.js?v=11"></script>
+<script src="data.js?v=12"></script>
+<script src="ui.js?v=12"></script>
+<script src="football.js?v=12"></script>
 </body>
 </html>
