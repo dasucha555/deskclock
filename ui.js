@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 15;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 16;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -1191,7 +1191,7 @@ function dedupeNews(list) {
     return out;
 }
 /* ---------- ไฟล์ข่าวที่ GitHub Actions ดึงเก็บไว้ (scripts/update_news.py) ---------- */
-var NEWS_BASE = "https://raw.githubusercontent.com/hbt199206/deskclock/news-data/news/";
+var NEWS_BASE = ghRaw("news-data") + "news/";
 var newsFiles = {};
 /* done(data) · ดึงไม่ได้จะคืนไฟล์ที่เคยได้ หรือ null */
 function loadNewsFile(name, force, done) {
