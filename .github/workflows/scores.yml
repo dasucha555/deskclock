@@ -1,0 +1,62 @@
+name: Update scores
+# ดึงผลกีฬาจาก ESPN เก็บไว้ใน branch scores-data ให้หน้าเว็บใช้ตอนไม่มีนัดสด (ประหยัดข้อมูล) ข้อมูลเก่ากว่า 24 ชม. ถูกทิ้งเอง
+# ใช้งานเดียววนดึงเองราว 5.5 ชม. แล้วสั่งเปิดรอบใหม่ต่อ (เหมือน news.yml)
+on:
+  schedule:
+    - cron: "7,37 * * * *"   # สำรองไว้เริ่มใหม่ ถ้าการวนขาดตอน
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [scripts/update_scores.py, .github/workflows/scores.yml]
+permissions:
+  contents: write
+  actions: write   # ใช้สั่งเปิดรอบถัดไป
+concurrency:
+  group: scores
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Previous data
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: scores-data
+          path: prev
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # มีนัดแข่ง/ใกล้เตะ: ดึงทุก 3 นาที · ไม่มี: ทุก 15 นาที
+      - name: Fetch and publish in a loop
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prev="$PWD/prev"
+          out="$RUNNER_TEMP/scores-out"
+          publish() (
+            cd "$out" &&
+            git init -q -b scores-data &&
+            git add -A &&
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "อัปเดตผลกีฬา" &&
+            git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" scores-data
+          )
+          SECONDS=0
+          wait=900
+          while true; do
+            rm -rf "$out"; mkdir -p "$out"
+            if python scripts/update_scores.py --prev "$prev" --out "$out" | tee "$RUNNER_TEMP/log" && publish; then
+              rm -rf "$prev" && mv "$out" "$prev"
+              if grep -q '^live=1' "$RUNNER_TEMP/log"; then wait=180; else wait=900; fi
+            else
+              echo "::warning::รอบนี้ดึงหรือเก็บผลกีฬาไม่สำเร็จ จะลองใหม่รอบหน้า"; wait=300
+            fi
+            if (( SECONDS + wait > 19800 )); then break; fi
+            sleep "$wait"
+          done
+      - name: Start next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run scores.yml --ref main

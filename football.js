@@ -263,7 +263,7 @@ function fbInterval(slug) {
 function fbLoadBoard(source) {
     var gen = fb.gen, s = fb.src[source.slug] || (fb.src[source.slug] = { next: 0, text: "" });
     fb.busy = true;
-    xhrGet(FB_API + source.slug + "/scoreboard", 20000, function (data) {
+    fbMirrorGet("sb/" + source.slug + ".json", FB_API + source.slug + "/scoreboard", fbInterval(source.slug) <= 60000, function (data) {
         fb.busy = false;
         if (gen !== fb.gen) { return; }
         var list = (data && data.events) || [], i, m, t, n = 0, old;
@@ -433,7 +433,7 @@ function tnLoad(tour) {
         fb.tn.failed[tour] = false;
         tnRead(data, tour);
         fb.tn.next[tour] = fbNow() + tnInterval(tour);
-    }, function () { fb.tn.failed[tour] = true; fbRender(); });
+    }, function () { fb.tn.failed[tour] = true; fbRender(); }, "tn/" + tour + ".json", tnInterval(tour) <= 30 * 60000);
 }
 function tnBarHtml(item) {
     var m = item.m, e = item.ev, s = e.side, i, score = [], end = item.kind === "tfull";
@@ -720,10 +720,19 @@ function fbReadTeams(data) {
 }
 
 /* ---------- โหลดข้อมูลเสริม (ครั้งละหนึ่งคำขอ) ---------- */
-function fbGet(url, ok, fail) {
+/* ข้อมูลกีฬา: ตอนไม่มีนัดสดหรือใกล้เตะ อ่านไฟล์ที่ GitHub เตรียมไว้ก่อน (ไม่ยิง ESPN) ถ้าไฟล์เก่ากว่า 45 นาทีหรืออ่านไม่ได้ ค่อยถอยไป ESPN ตรง
+   path เช่น "sb/eng.1.json" · live = true ใช้ ESPN ตรงทันที (ต้องการข้อมูลสดทุกนาที) */
+function fbMirrorGet(path, url, live, ok, fail) {
+    function direct() { xhrGet(url, 20000, ok, fail); }
+    if (live || !path) { direct(); return; }
+    xhrGet(SCORES_BASE + path + "?t=" + Math.floor(fbNow() / 300000), 15000, function (data) {
+        if (data && data.mirroredAt && fbNow() - data.mirroredAt * 1000 < 45 * 60000) { ok(data); } else { direct(); }
+    }, direct);
+}
+function fbGet(url, ok, fail, mirrorPath, live) {
     var gen = fb.gen;
     fb.busy = true;
-    xhrGet(url, 20000, function (data) {
+    fbMirrorGet(mirrorPath, url, live, function (data) {
         fb.busy = false;
         if (gen !== fb.gen) { return; }
         try { ok(data); } catch (e) { if (fail) { fail(); } }
@@ -744,7 +753,7 @@ function fbLoadTable(slug) {
         t.rows = rows; t.next = fbNow() + (fbHasLive(slug) ? 5 : 30) * 60000;
         for (id in fb.matches) { if (fb.matches[id].slug === slug) { fbBase(fb.matches[id]); } }
         savePref(FB_TABLE_KEY, JSON.stringify(fb.table));
-    });
+    }, null, "st/" + slug + ".json", fbHasLive(slug));
 }
 /* รายชื่อทีม: อ่านจาก teams.json ใน GitHub ก่อน (เร็ว, อัปเดตโดย Actions) ถ้าไม่ได้ค่อยถอยไปดึงจาก ESPN */
 function fbApplyTeamsFile(data) {
