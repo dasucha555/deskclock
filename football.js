@@ -1023,14 +1023,128 @@ function fbReadTalk(data) {
         c = list[i] || {}; p = c.play || {};
         text = c.text || p.text;
         if (!text) { continue; }
-        out.push({ n: Number(c.sequence) || 0, i: i, min: (c.time && c.time.displayValue) || (p.clock && p.clock.displayValue) || "", text: String(text) });
+        out.push({ n: Number(c.sequence) || 0, i: i, min: (c.time && c.time.displayValue) || (p.clock && p.clock.displayValue) || "", text: String(text),
+                   team: (p.team && p.team.displayName) || "" });
     }
     out.sort(function (a, b) { return (b.n - a.n) || (b.i - a.i); });
     return out.slice(0, 10);
 }
-function fbTalkHtml(x) {
-    var i, list = x.talk || [], html = "";
-    for (i = 0; i < list.length; i++) { html += '<div class="fb-comm"><b>' + escHtml(list[i].min) + "</b> " + escHtml(list[i].text) + "</div>"; }
+/* ---------- ไอคอนของคำบรรยาย: จับคำจากประโยคภาษาอังกฤษ (วาดเอง ใช้ได้กับเครื่องเก่า) ---------- */
+function fbPath(d, color) { return '<path d="' + d + '" fill="' + color + '"/>'; }
+function fbLine(d, color, width) { return '<path d="' + d + '" fill="none" stroke="' + (color || "#222") + '" stroke-width="' + (width || 2.2) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
+function fbDot(x, y, r, fill, stroke) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + fill + '"' + (stroke ? ' stroke="' + stroke + '" stroke-width="2"' : "") + "/>"; }
+function fbCardSvg(x, color, turn) { return '<rect x="' + x + '" y="4" width="11" height="16" rx="2" fill="' + color + '" transform="rotate(' + (turn || 0) + ' 12 12)"/>'; }
+function fbBallSvg(c) {
+    return fbDot(12, 12, 9.5, "#fff", c) + fbPath("M12 8l3.8 2.8-1.45 4.5h-4.7L8.2 10.8z", c) +
+           fbLine("M12 8V3M15.8 10.8l4.8-1.5M14.3 15.3l3 4M9.7 15.3l-3 4M8.2 10.8L3.4 9.3", c, 1.4);
+}
+function fbWhistleSvg(c) { return fbPath("M2 9h13a6 6 0 1 1-6 6v-2H2z", c) + fbDot(15, 15, 2, "#fff"); }
+function fbFoulSvg(c) { return fbPath("M2 10h11a6 6 0 1 1-6 6v-2H2z", c) + fbDot(13, 16, 2, "#fff") + fbLine("M13 6V2M18 7l3-3", c); }
+var FB_HAND = "M6 21l-2-7a1.5 1.5 0 0 1 3-.8l1 2V6a1.5 1.5 0 0 1 3 0v5-6.5a1.5 1.5 0 0 1 3 0V11 6a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v6c0 4-2 6-5 6z";
+var FB_GOALMOUTH = "M3 20V4h18v16";
+/* ชนิด: [คำไทย, สี, รูป] */
+var FB_ACTS = {
+    goal: ["ประตู", "#2e9e4f", fbBallSvg("#222")],
+    own: ["เข้าตัวเอง", "#d32f2f", fbBallSvg("#d32f2f")],
+    pengoal: ["จุดโทษเข้า", "#2e9e4f", fbBallSvg("#222")],
+    assist: ["แอสซิสต์", "#1565c0", fbPath("M3 8l6-1 3 4 7 2c2 .6 2.5 2 2.5 4H4c-1 0-1.5-.5-1.5-1.5z", "#1565c0") + fbLine("M5 20h1M10 20h1M15 20h1M19 20h1", "#1565c0")],
+    keypass: ["สร้างโอกาส", "#1565c0", fbLine("M3 18L18 6M10 5h9v9", "#1565c0", 2.8)],
+    yellow: ["ใบเหลือง", "#b58900", fbCardSvg(6.5, "#FDD835")],
+    second: ["เหลืองที่ 2", "#d32f2f", fbCardSvg(4, "#FDD835", -12) + fbCardSvg(10, "#d32f2f", 10)],
+    red: ["ใบแดง", "#d32f2f", fbCardSvg(6.5, "#d32f2f")],
+    penalty: ["ได้จุดโทษ", "#6a1b9a", fbLine(FB_GOALMOUTH, "#222", 2) + fbDot(12, 16, 3, "#6a1b9a")],
+    pengiven: ["เสียจุดโทษ", "#d32f2f", fbLine(FB_GOALMOUTH, "#222", 2) + fbDot(12, 16, 3, "#d32f2f")],
+    miss: ["พลาดจุดโทษ", "#d32f2f", fbLine(FB_GOALMOUTH, "#222", 2) + fbLine("M8 10l8 8M16 10l-8 8", "#d32f2f", 2.8)],
+    pensaved: ["เซฟจุดโทษ", "#00838f", fbLine(FB_GOALMOUTH, "#222", 2) + fbPath("M8 19v-7a1.2 1.2 0 0 1 2.4 0V9a1.2 1.2 0 0 1 2.4 0v1a1.2 1.2 0 0 1 2.4 0v2a1.2 1.2 0 0 1 2.4 0v4l-2 3z", "#00838f")],
+    foul: ["ฟาวล์", "#e65100", fbFoulSvg("#e65100")],
+    fouled: ["ถูกฟาวล์", "#1565c0", fbFoulSvg("#1565c0")],
+    handball: ["แฮนด์บอล", "#e65100", fbPath(FB_HAND, "#e65100")],
+    freekick: ["ฟรีคิก", "#1565c0", fbDot(6, 17, 4, "#1565c0") + fbLine("M10 13c3-8 8-9 11-6M17 5l4 2-2 4", "#1565c0")],
+    offside: ["ล้ำหน้า", "#5d4037", fbLine("M5 22V3") + fbPath("M6 3h14v11H6z", "#FDD835") + fbPath("M6 3h7v5.5H6zM13 8.5h7V14h-7z", "#e65100")],
+    corner: ["เตะมุม", "#00695c", fbLine("M5 21V3M5 21h16M13 21a8 8 0 0 0-8-8", "#222", 1.8) + fbPath("M6 3l11 4-11 4z", "#00695c")],
+    saved: ["ถูกเซฟ", "#00838f", fbPath(FB_HAND, "#00838f")],
+    off: ["ยิงพลาด", "#757575", fbLine("M3 20V8h13v12", "#757575") + fbDot(19, 6, 3.5, "#757575") + fbLine("M11 14l4-4", "#757575")],
+    block: ["ถูกบล็อก", "#455a64", fbPath("M12 2l8 3v7c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V5z", "#455a64")],
+    post: ["ชนเสา/คาน", "#8d6e63", fbLine("M4 22V4h17", "#8d6e63", 3.5) + fbDot(12, 11, 4, "#222") + fbLine("M16 7h3M14 16l2 3")],
+    injury: ["บาดเจ็บ", "#d32f2f", '<rect x="3" y="3" width="18" height="18" rx="4" fill="#fff" stroke="#d32f2f" stroke-width="2"/>' + fbPath("M10 6.5h4V10h3.5v4H14v3.5h-4V14H6.5v-4H10z", "#d32f2f")],
+    sub: ["เปลี่ยนตัว", "#222", fbPath("M8 3l5 6h-3v9H6V9H3z", "#2e9e4f") + fbPath("M16 21l-5-6h3V6h4v9h3z", "#d32f2f")],
+    "var": ["VAR", "#283593", '<rect x="1" y="5" width="22" height="14" rx="3" fill="#283593"/><text x="12" y="15.5" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">VAR</text>'],
+    nogoal: ["ไม่ได้ประตู", "#d32f2f", fbBallSvg("#222") + fbLine("M4 4l16 16", "#d32f2f", 3.5)],
+    kick: ["เริ่มเกม", "#2e9e4f", fbWhistleSvg("#2e9e4f")],
+    half: ["จบครึ่ง", "#455a64", fbWhistleSvg("#455a64")],
+    full: ["หมดเวลา", "#455a64", fbWhistleSvg("#455a64")],
+    time: ["ทดเวลา", "#e65100", fbDot(12, 13, 8.5, "none", "#e65100") + fbLine("M12 8v5l4 2M9 2h6", "#e65100")],
+    pause: ["หยุดเกม", "#757575", fbPath("M6 4h4v16H6zM14 4h4v16h-4z", "#757575")],
+    play: ["เล่นต่อ", "#2e9e4f", fbPath("M7 4l13 8-13 8z", "#2e9e4f")]
+};
+/* ประโยคเดียวมีได้หลายอย่าง ไม่รู้จักคืนรายการว่าง */
+function fbActs(text) {
+    var t = String(text).toLowerCase(), a = [];
+    function has(re) { return re.test(t); }
+    function add(k) { a.push(k); }
+    if (has(/^var\b|var decision|video review/)) { add("var"); if (has(/no goal|goal (disallowed|cancelled|ruled out)/)) { add("nogoal"); } return a; }
+    if (has(/^own goal/)) { add("own"); }
+    else if (has(/^goal\b/)) { add(has(/converts the penalty/) ? "pengoal" : "goal"); if (has(/assisted by/)) { add("assist"); } }
+    else if (has(/^penalty saved/)) { add("pensaved"); }
+    else if (has(/^penalty missed/)) { add("miss"); }
+    else if (has(/^penalty conceded/)) { add("pengiven"); add("foul"); }
+    else if (has(/^penalty\b/)) { add("penalty"); if (has(/draws a foul/)) { add("fouled"); } }
+    else if (has(/^attempt (saved|missed|blocked)/)) {
+        add(has(/^attempt saved/) ? "saved" : (has(/^attempt blocked/) ? "block" : "off"));
+        if (has(/assisted by/)) { add("keypass"); }
+    }
+    else if (has(/hits the .*(post|bar|crossbar)/)) { add("post"); if (has(/assisted by/)) { add("keypass"); } }
+    else if (has(/^substitution/)) { add("sub"); if (has(/injury/)) { add("injury"); } }
+    else if (has(/^delay over|^delay .*over\b/)) { add("play"); }
+    else if (has(/delay in match|^delay\b/)) { if (has(/injury/)) { add("injury"); } add("pause"); }
+    else if (has(/^match ends/)) { add("full"); }
+    else if (has(/half ends/)) { add("half"); }
+    else if (has(/half begins/)) { add("kick"); }
+    else if (has(/added time/)) { add("time"); }
+    else {
+        if (has(/second yellow/)) { add("second"); } else if (has(/yellow card/)) { add("yellow"); } else if (has(/red card/)) { add("red"); }
+        if (has(/^foul by|bad foul|for a foul/)) { add("foul"); }
+        if (has(/wins a free kick/)) { add("freekick"); }
+        if (has(/hand ?ball/)) { add("handball"); }
+        if (has(/^offside|caught offside/)) { add("offside"); }
+        if (has(/^corner/)) { add("corner"); }
+    }
+    return a;
+}
+function fbPlain(s) { return String(s || "").toLowerCase().replace(/&/g, "and").replace(/[\s\.\-']/g, ""); }
+function fbTeamNamed(m, name) {
+    var n = fbPlain(name), list = [m.home, m.away], i, full, short_;
+    if (!n) { return null; }
+    for (i = 0; i < 2; i++) { if (n === fbPlain(list[i].full) || n === fbPlain(list[i].name)) { return list[i]; } }
+    for (i = 0; i < 2; i++) {
+        full = fbPlain(list[i].full); short_ = fbPlain(list[i].name);
+        if ((full && (full.indexOf(n) !== -1 || n.indexOf(full) !== -1)) || (short_ && n.indexOf(short_) !== -1)) { return list[i]; }
+    }
+    return null;
+}
+/* ทีมของคนที่ทำ: ชื่อในวงเล็บ หรือ "Corner, ทีม." · เหตุการณ์กลางคืน null */
+function fbTalkTeam(m, c, acts) {
+    var re = /\(([^)]+)\)/g, hit, team = null, text = c.text;
+    if (/^(match ends|lineups)|half (ends|begins)|^delay over|^var\b|var decision/i.test(text)) { return null; }
+    while (!team && (hit = re.exec(text))) { team = fbTeamNamed(m, hit[1]); }
+    if (!team) { hit = text.match(/^(?:corner|offside|substitution|own goal by [^,]+),\s*([^.]+)\./i) || text.match(/^penalty ([^.!]+)\./i); team = hit && fbTeamNamed(m, hit[1]); }
+    if (!team) { team = fbTeamNamed(m, c.team); }
+    /* "Penalty saved! คนยิง (ทีม)" : คนเซฟคืออีกทีม */
+    if (team && acts[0] === "pensaved") { team = team === m.home ? m.away : m.home; }
+    return team;
+}
+function fbActHtml(k) {
+    var a = FB_ACTS[k];
+    return '<span class="fb-act" style="color:' + a[1] + ";border-color:" + a[1] + ';"><svg viewBox="0 0 24 24">' + a[2] + "</svg>" + a[0] + "</span> ";
+}
+function fbTalkHtml(m, x) {
+    var i, j, c, acts, team, chips, goal, list = x.talk || [], html = "";
+    for (i = 0; i < list.length; i++) {
+        c = list[i]; acts = fbActs(c.text); team = fbTalkTeam(m, c, acts); chips = ""; goal = false;
+        for (j = 0; j < acts.length; j++) { chips += fbActHtml(acts[j]); if (acts[j] === "goal" || acts[j] === "own" || acts[j] === "pengoal") { goal = true; } }
+        html += '<table class="fb-talk' + (goal ? " goal" : "") + '"><tr><td class="tm">' + escHtml(c.min) + '</td><td class="lg">' + (team ? fbLogo(team) : "") +
+                "</td><td>" + chips + escHtml(c.text) + "</td></tr></table>";
+    }
     return html ? '<div class="fb-t">บรรยายเกม <span class="mu">(10 รายการล่าสุด · ใหม่อยู่บน)</span></div>' + html : "";
 }
 /* icon หลังชื่อ: ประตู ใบเหลือง ใบแดง เปลี่ยนตัว */
@@ -1133,7 +1247,7 @@ function fbPaintDetail() {
     setIfChanged("fbd-more", m.state === "post" ? "" : fbMoreHtml(m));
     var extra = "";
     if (!pre) {
-        if (x) { extra = (fbTalkHtml(x) || fbKeysHtml(m, x)) + fbLineupHtml(m, x); if (!extra) { extra = '<div class="mu fb-t">ไม่มีรายชื่อและเหตุการณ์ของคู่นี้</div>'; } }
+        if (x) { extra = (fbTalkHtml(m, x) || fbKeysHtml(m, x)) + fbLineupHtml(m, x); if (!extra) { extra = '<div class="mu fb-t">ไม่มีรายชื่อและเหตุการณ์ของคู่นี้</div>'; } }
         else { extra = '<div class="mu fb-t">' + (d && d.failed ? "ดึงรายละเอียดไม่ได้ จะลองใหม่" : "กำลังโหลดรายชื่อ...") + "</div>"; }
     }
     setIfChanged("fbd-extra", extra);

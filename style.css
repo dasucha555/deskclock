@@ -541,3 +541,14 @@ body.narrow .fb-goal .fb-row .fb-num { font-size: 1.7rem; }
 /* ---------- Net On / Net Off ---------- */
 body .btn.net-on { background: #2e9e4f; border-color: #2e9e4f; color: #fff; }
 body .btn.net-off { background: #d32f2f; border-color: #d32f2f; color: #fff; }
+
+/* คำบรรยายเกม: เวลา · โลโก้ทีม · ไอคอน+คำ · ประโยค */
+.fb-talk { width: 100%; border-collapse: collapse; border-bottom: 1px solid rgba(128,128,128,0.18); }
+.fb-talk td { padding: 0.3rem 0; vertical-align: middle; text-align: left; line-height: 1.7; }
+.fb-talk td.tm { width: 3.8rem; font-weight: 700; white-space: nowrap; }
+.fb-talk td.lg { width: 2.6rem; }
+.fb-talk .fb-logo { font-size: 0.95rem; }
+.fb-talk.goal { background: rgba(46,158,79,0.18); font-weight: 700; }
+.fb-act { display: inline-block; background: #fff; border: 1px solid; border-radius: 1rem; padding: 0 0.5rem 0 0.25rem; margin-right: 0.15rem;
+    font-size: 0.82em; font-weight: 700; line-height: 1.65rem; white-space: nowrap; }
+.fb-act svg { width: 1.35rem; height: 1.35rem; margin-right: 0.2rem; vertical-align: middle; }
