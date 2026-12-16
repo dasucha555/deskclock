@@ -1013,7 +1013,25 @@ function fbReadExtra(m, data) {
         if (fbName(who[0])) { x.subIn[fbName(who[0])] = p; }
         if (fbName(who[1])) { x.subOut[fbName(who[1])] = p; }
     }
+    x.talk = fbReadTalk(data);
     return x;
+}
+/* คำบรรยายเกมจาก ESPN (ภาษาอังกฤษตามต้นฉบับ) เก็บ 10 รายการล่าสุด ใหม่อยู่บน */
+function fbReadTalk(data) {
+    var list = (data && data.commentary) || [], out = [], i, c, p, text;
+    for (i = 0; i < list.length; i++) {
+        c = list[i] || {}; p = c.play || {};
+        text = c.text || p.text;
+        if (!text) { continue; }
+        out.push({ n: Number(c.sequence) || 0, i: i, min: (c.time && c.time.displayValue) || (p.clock && p.clock.displayValue) || "", text: String(text) });
+    }
+    out.sort(function (a, b) { return (b.n - a.n) || (b.i - a.i); });
+    return out.slice(0, 10);
+}
+function fbTalkHtml(x) {
+    var i, list = x.talk || [], html = "";
+    for (i = 0; i < list.length; i++) { html += '<div class="fb-comm"><b>' + escHtml(list[i].min) + "</b> " + escHtml(list[i].text) + "</div>"; }
+    return html ? '<div class="fb-t">บรรยายเกม <span class="mu">(10 รายการล่าสุด · ใหม่อยู่บน)</span></div>' + html : "";
 }
 /* icon หลังชื่อ: ประตู ใบเหลือง ใบแดง เปลี่ยนตัว */
 function fbIcons(m, x, p) {
@@ -1111,11 +1129,11 @@ function fbPaintDetail() {
     var status = pre ? fbWhen(m.time) + fbCountdown(m.time) : (live ? (m.status === "STATUS_HALFTIME" ? "พักครึ่ง" : "● " + m.clock) : (m.status === "STATUS_FULL_TIME" ? "จบแล้ว · ครึ่งแรก " + fbHalfScore(m) : m.note));
     setIfChanged("fbd-head", '<div class="card fb-match" style="border-left-color:' + m.home.color + " !important;border-right-color:" + m.away.color + ' !important;">' +
         fbLineHtml(m) + '<div class="fb-sub mu">' + escHtml(status + fbPens(m)) + (m.venue ? " · \uD83C\uDFDF " + escHtml(m.venue) : "") + "</div></div>");
-    setIfChanged("fbd-game", pre ? "" : fbStatsHtml(m) + (live || (m.mom && m.mom.length) ? fbMomentumHtml(m) : "") + (x && x.keys.length ? "" : fbEventsHtml(m)));
+    setIfChanged("fbd-game", pre ? "" : fbStatsHtml(m) + (live || (m.mom && m.mom.length) ? fbMomentumHtml(m) : "") + (x && (x.keys.length || (x.talk && x.talk.length)) ? "" : fbEventsHtml(m)));
     setIfChanged("fbd-more", m.state === "post" ? "" : fbMoreHtml(m));
     var extra = "";
     if (!pre) {
-        if (x) { extra = fbKeysHtml(m, x) + fbLineupHtml(m, x); if (!extra) { extra = '<div class="mu fb-t">ไม่มีรายชื่อและเหตุการณ์ของคู่นี้</div>'; } }
+        if (x) { extra = (fbTalkHtml(x) || fbKeysHtml(m, x)) + fbLineupHtml(m, x); if (!extra) { extra = '<div class="mu fb-t">ไม่มีรายชื่อและเหตุการณ์ของคู่นี้</div>'; } }
         else { extra = '<div class="mu fb-t">' + (d && d.failed ? "ดึงรายละเอียดไม่ได้ จะลองใหม่" : "กำลังโหลดรายชื่อ...") + "</div>"; }
     }
     setIfChanged("fbd-extra", extra);
@@ -1123,9 +1141,16 @@ function fbPaintDetail() {
 }
 /* คำขอของหน้ารายละเอียด: true = เพิ่งส่งคำขอไป */
 function fbViewTick() {
-    var m = fb.view && fb.matches[fb.view], now = fbNow(), x, d, t, need;
+    var m = fb.view && fb.matches[fb.view], now = fbNow(), x, d, t, need, s;
     if (!m) { return false; }
     x = fb.extra[m.id]; d = fb.detail[m.id];
+    if (m.state === "in" && x && now >= fb.viewNext) {   /* คู่ที่เปิดดูอยู่: อัปเดตทุก 1 นาที ไม่ต้องรอคิวคู่อื่น */
+        fb.viewNext = now + 60000;
+        s = fb.sum[m.id] || (fb.sum[m.id] = { next: 0, seen: null });
+        s.next = now + 60000;
+        fbLoadSummary(m);
+        return true;
+    }
     need = m.state === "pre" ? (!d || !d.done || now >= d.next) : (!x || (m.state === "post" && x.state !== "post"));
     if (need && now >= fb.viewNext) { fb.viewNext = now + 60000; fbLoadDetail(m); return true; }
     t = fb.scorers[m.slug];

@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 18;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 19;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -1116,7 +1116,7 @@ function updateSunBar(now) {
     fill.style.width = Math.round(pct * 1000) / 10 + "%";
 }
 
-/* ===================== News: :00-:02 and :30-:32, shown in place of the current weather ===================== */
+/* ===================== News: :00-:04 and :30-:34, shown in place of the current weather ===================== */
 function scheduleNewsRetry() {
     if (appState.newsRetryTimer) { return; }
     appState.newsRetryTimer = setTimeout(function () { appState.newsRetryTimer = null; fetchNews(); }, 3 * 60 * 1000);
@@ -1256,12 +1256,14 @@ function newsParts(tier) {
     } else if (tier === "all") {
         parts = newsParts("local").concat(newsParts("near"), newsParts("region"));
         add("top", null, "ทั่วไป");
+    } else if (tier === "sport") {
+        add("sport", null, "กีฬา");
     }
     return parts;
 }
 
 /* ---------- แถบข่าวหน้าแรก: พื้นที่และทองไม่เกิน 4 ชม. สลากไม่เกิน 18 ชม. ---------- */
-var NEWS_ALERT_HOURS = 4;
+var NEWS_ALERT_HOURS = 4, NEWS_ALERT_MINUTES = 5;
 function fetchNews() {
     var asked = appState.locationId, res = { local: null, gold: null, lotto: null }, pending = 3, tiers = ["local", "near", "region"];
     function done() {
@@ -1273,17 +1275,21 @@ function fetchNews() {
         appState.newsPool = res;
         updateNewsVisibility(new Date());
     }
-    function area(n) {   /* ไม่มีข่าวใกล้ตัว จึงค่อยขยายวง */
+    var found = [], loaded = false;
+    function area(n) {   /* ข่าว อ./จ. ก่อน ไม่พอเต็ม 5 นาทีจึงต่อด้วยจังหวัดใกล้เคียง (ไม่มีเลยค่อยไปภูมิภาค) */
         loadNews(newsParts(tiers[n]), NEWS_ALERT_HOURS, false, function (list) {
-            if (list && list.length) {
-                var i, d = getLocationById(appState.locationId).district;
+            var i, d = getLocationById(appState.locationId).district;
+            if (list) {
+                loaded = true;
                 for (i = 0; i < list.length; i++) {
                     if (tiers[n] === "local" && list[i].title.indexOf(d) !== -1) { list[i].tag = d; }
+                    list[i].far = found.length > 0;
                 }
-                res.local = list; done(); return;
+                found = dedupeNews(found.concat(list));
             }
-            if (list) { res.local = []; }
-            if (n + 1 < tiers.length) { area(n + 1); } else { done(); }
+            if (n + 1 < tiers.length && (n === 0 ? found.length < NEWS_ALERT_MINUTES : !found.length)) { area(n + 1); return; }
+            if (loaded) { res.local = found; }
+            done();
         });
     }
     area(0);
@@ -1291,7 +1297,7 @@ function fetchNews() {
     loadNews([{ file: "lotto", words: ["รางวัลที่ 1"], tag: "" }], 18, false, function (list) { res.lotto = list; done(); });
 }
 function newsTimeLabel(d) { return padZero(d.getHours()) + ":" + padZero(d.getMinutes()) + " น."; }
-/* newest nearby, gold, lottery (today only); a missing one is filled with the next nearby story */
+/* ข่าว อ./จ. ก่อน ตามด้วยทองและสลาก (เฉพาะวันนี้) แล้วต่อด้วยจังหวัดใกล้เคียง */
 function newsPick(now) {
     var today = dateKey(now), pool = appState.newsPool;
     function recent(list, hours) {
@@ -1301,9 +1307,9 @@ function newsPick(now) {
     }
     var local = recent(pool.local, NEWS_ALERT_HOURS), gold = recent(pool.gold, NEWS_ALERT_HOURS), lotto = recent(pool.lotto, 18);
     if (lotto.length && dateKey(lotto[0].time) !== today) { lotto = []; }
-    var picks = local.slice(0, 1).concat(gold.slice(0, 1), lotto.slice(0, 1)), i;
-    for (i = 1; picks.length < 3 && i < local.length; i++) { picks.push(local[i]); }
-    return picks;
+    var extra = gold.slice(0, 1).concat(lotto.slice(0, 1)), own = [], far = [], i;
+    for (i = 0; i < local.length; i++) { (local[i].far ? far : own).push(local[i]); }
+    return own.slice(0, NEWS_ALERT_MINUTES - extra.length).concat(extra, far).slice(0, NEWS_ALERT_MINUTES);
 }
 function setNewsLine(el, base, html, link) {
     el.style.display = html ? "block" : "none";
@@ -1313,7 +1319,7 @@ function setNewsLine(el, base, html, link) {
 }
 /* one story per minute, newest nearby story first */
 function updateNewsVisibility(now) {
-    var minute = now.getMinutes() % 30, html = "", link = "", picks = minute < 3 ? newsPick(now) : [];
+    var minute = now.getMinutes() % 30, html = "", link = "", picks = minute < NEWS_ALERT_MINUTES ? newsPick(now) : [];
     if (picks.length) {
         var i = minute % picks.length, it = picks[i];
         var tag = it.kind === "gold" ? "ราคาทอง" : (it.kind === "lotto" ? "ผลสลากฯ" : "ข่าว • " + it.tag);
@@ -1334,7 +1340,7 @@ function resetNews() {
 
 /* ===================== หน้า นสพ. (เมนูข้อ 8) โหลดเฉพาะตอนเปิดหน้านี้ ===================== */
 var NEWS_ON_KEY = KEY_PREFIX + "news_on";
-var NEWS_TABS = [["local", "อ./จ. ที่ตั้ง"], ["near", "จังหวัดใกล้เคียง"], ["region", "ภูมิภาค"], ["all", "ทั้งหมด"]];
+var NEWS_TABS = [["local", "อ./จ. ที่ตั้ง"], ["near", "จังหวัดใกล้เคียง"], ["region", "ภูมิภาค"], ["all", "ทั้งหมด"], ["sport", "กีฬา"]];
 var newsView = { tier: "local", hours: 8, seq: 0 };
 function onNewsPage() { return !!appState.newsOn && activePages()[appState.page] === 8; }
 function toggleNews() {
