@@ -520,6 +520,10 @@ function fbMatchHtml(m) {
 }
 /* ลำดับ: กำลังแข่ง (ทีมโปรดก่อน) > นัดถัดไปของทีมโปรด > โปรแกรมถัดไป > ผลการแข่งขัน */
 function fbRender() {
+    fb.liveCache = {};
+    try { fbRenderAll(); } finally { fb.liveCache = null; }
+}
+function fbRenderAll() {
     var all = [], id, m, g, i, j, html = "", tabs = "";
     for (id in fb.matches) { m = fb.matches[id]; g = fbGroupOf(m.slug); if (g && fbCfg.groups[g.id]) { all.push(m); } }
     var T = [["all", "ทั้งหมด"], ["in", "สด"], ["pre", "โปรแกรม"], ["post", "ผล"]];
@@ -632,8 +636,13 @@ function fbLiveTable(slug) {
     return rows;
 }
 function fbArrow(move) { return move > 0 ? '<small class="up">▲</small>' : (move < 0 ? '<small class="dn">▼</small>' : ""); }
+/* ระหว่างวาดหน้า fbRender คิดตารางสดครั้งเดียวต่อลีก (นอกช่วงนั้นคิดใหม่ทุกครั้งเหมือนเดิม) */
+function fbRankRows(slug) {
+    if (!fb.liveCache) { return fbLiveTable(slug); }
+    return fb.liveCache[slug] || (fb.liveCache[slug] = fbLiveTable(slug));
+}
 function fbRankTag(m, team) {
-    var r = fbRowOf(fbLiveTable(m.slug), team.id);
+    var r = fbRowOf(fbRankRows(m.slug), team.id);
     if (team.testRank) { return '<b class="fb-rank">' + team.testRank + "</b>"; }
     if (!r) { return ""; }
     return '<b class="fb-rank ' + (r.zone || "z0") + '" onclick="fbShowTable(\'' + escHtml(m.slug) + '\', event)">' + r.now + fbArrow(r.move) + "</b>";
@@ -674,7 +683,7 @@ function fbFavSummary() {
     var id, names = [], g, html;
     for (id in fbCfg.fav) {
         g = fbCfg.fav[id];
-        var list = fb.teams[g.slug], gone = list && !fbRowOf(list.list, id);
+        var list = fb.teams[g.slug], gone = list && list.list.length && !fbRowOf(list.list, id);
         names.push('<span class="fb-chip" onclick="fbToggleFav(\'' + id.replace(/\W/g, "") + '\')">' + (id === "tha" ? "" : fbLogoBy(g.slug, id, g.name) + " ") + escHtml(g.name) + (gone ? " (ไม่อยู่ในลีกนี้แล้ว)" : "") + " ✕</span>");
     }
     html = names.length ? names.join(" ") : "ยังไม่ได้เลือก";
