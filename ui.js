@@ -209,7 +209,7 @@ function checkWebVersion() {
 }
 function updateTick() {
     var now = new Date();
-    if (upd.reloadTo && !appState.isPlaying && appState.radioMode === "idle") {   /* wait until the radio is off */
+    if (upd.reloadTo && !appState.netOff && !appState.isPlaying && appState.radioMode === "idle") {   /* wait until the radio is off */
         savePref(WEB_TRIED_KEY, upd.reloadTo);
         window.location.reload();
         return;
@@ -380,6 +380,7 @@ function applyClockColor() {
 
 /* Reload once a day at 05:00 (fresh photo, memory, newest version) — skipped while the radio is on */
 function checkDailyReload(now) {
+    if (appState.netOff) { return; }
     if (now.getHours() !== 5 || now.getMinutes() !== 0) { return; }
     if (new Date().getTime() - appState.loadedAt < 5 * 60 * 1000) { return; }
     if (appState.isPlaying || appState.radioMode !== "idle") { return; }
@@ -393,7 +394,7 @@ function checkDailyReload(now) {
 /* Faint full-screen photo, new one every hour */
 function loadBackgroundPhoto() {
     var bg = $("bgphoto");
-    if (!bg) { return; }
+    if (!bg || appState.netOff) { return; }
     if (!appState.bgOpacity) { bg.style.display = "none"; bg.style.backgroundImage = "none"; return; }
     var img = new Image();
     img.onload = function () {
@@ -878,6 +879,7 @@ function scheduleWeatherRetry() {
     appState.weatherRetryTimer = setTimeout(function () { appState.weatherRetryTimer = null; fetchWeather(); }, 90 * 1000);
 }
 function xhrGet(url, timeout, ok, fail) {
+    if (appState.netOff) { setTimeout(function () { fail("offline"); }, 0); return; }   /* Net Off: ไม่เรียกเครือข่ายเลย */
     try {
         var xhr = new XMLHttpRequest();
         var done = false;
@@ -1430,7 +1432,7 @@ function updatePlayButtonLabel() {
 /* Remember whether the radio is on, and turn it back on when the page opens again.
    Browsers (iOS always) block sound until the first touch, so if the automatic start is blocked
    a tip asks for one tap anywhere and the radio starts on that tap. */
-function setRadioIntent(on) { appState.radioWanted = on; savePref(STORAGE_KEYS.radioOn, on ? "1" : "0"); updatePlayButtonLabel(); }
+function setRadioIntent(on) { if (!on) { radioRetryReset(); } appState.radioWanted = on; savePref(STORAGE_KEYS.radioOn, on ? "1" : "0"); updatePlayButtonLabel(); }
 function showResumeTip(show) {
     var t = $("resume-tip");
     if (show) { setText("resume-name", "♪ " + getStationById(appState.radioId).name); }
@@ -1508,6 +1510,7 @@ function stopAudioElement() {
 function startStation(isCheckOnly) {
     var st = getStationById(appState.radioId), url = getActiveStreamUrl(), audio = getAudio();
     if (!audio) { return; }
+    if (appState.netOff) { setRadioStatusUI("#E53935", "ปิดเน็ตอยู่", "สถานะคลื่น: โหมด Net Off — กดปุ่ม Net เพื่อเปิดเน็ตก่อน"); return; }
     clearRadioTimers();
     if (!url) {
         appState.radioMode = "idle"; appState.isPlaying = false; updatePlayButtonLabel();
@@ -1520,7 +1523,56 @@ function startStation(isCheckOnly) {
     setRadioStatusUI("#FB8C00", isCheckOnly ? "กำลังเช็ก..." : "กำลังเชื่อมต่อ...", "สถานะคลื่น: กำลังเชื่อมต่อ " + st.name + " ...");
     loadAndPlay(url);
 }
+/* คลื่นหลุดเพราะเน็ตหรือเซิร์ฟเวอร์: ถ้ายังอยากฟังอยู่ ลองใหม่เองห่างขึ้นเรื่อย ๆ (30 วิ ถึง 10 นาที) จนกว่าจะติด */
+function radioRetryReset() {
+    if (appState.retryTimer) { clearTimeout(appState.retryTimer); appState.retryTimer = null; }
+    appState.retryCount = 0;
+}
+function radioRetrySchedule() {
+    var waits = [30, 60, 120, 300, 600], n = appState.retryCount || 0;
+    if (appState.retryTimer || !appState.radioWanted || appState.netOff) { return; }
+    appState.retryTimer = setTimeout(function () {
+        appState.retryTimer = null;
+        if (!appState.radioWanted || appState.netOff || appState.isPlaying || appState.radioMode !== "idle") { return; }
+        appState.retryCount = n + 1;
+        autoResumeRadio();
+    }, waits[Math.min(n, waits.length - 1)] * 1000);
+}
+function onNetOnline() {
+    if (appState.netOff || !appState.radioWanted || appState.isPlaying || appState.radioMode !== "idle") { return; }
+    radioRetryReset();
+    autoResumeRadio();
+}
+/* ปุ่ม Net: On (เขียว) = ปกติ · Off (แดง) = ไม่เรียกข้อมูลเลย แสดงข้อมูลที่จำไว้ · เปิดหน้าใหม่เริ่มที่ On เสมอ */
+function updateNetButtons() {
+    var ids = ["btn-net", "fc-net"], i, b, off = !!appState.netOff;
+    for (i = 0; i < ids.length; i++) {
+        b = $(ids[i]);
+        if (b) { b.innerHTML = off ? "Net Off" : "Net On"; b.className = "btn " + (off ? "net-off" : "net-on"); }
+    }
+}
+function toggleNet() {
+    var audio;
+    if (!appState.netOff) {
+        appState.netOff = true;
+        radioRetryReset(); endAutoResume(); clearRadioTimers();
+        appState.radioMode = "idle"; appState.isPlaying = false;
+        stopAudioElement(); updatePlayButtonLabel();   /* ความตั้งใจฟังวิทยุยังจำไว้ ไว้เล่นต่อเมื่อเปิดเน็ต */
+        setRadioStatusUI("#E53935", "ปิดเน็ตอยู่", "สถานะคลื่น: โหมด Net Off — ไม่เรียกข้อมูลใด ๆ");
+        updateNetButtons();
+        return;
+    }
+    appState.netOff = false;
+    updateNetButtons();
+    setRadioStatusUI("#9aa0a6", "พร้อม", "สถานะคลื่น: เปิดเน็ตแล้ว");
+    fetchWeather(); fetchNews(); loadBackgroundPhoto();
+    if (typeof fbRefreshNow === "function") { fbRefreshNow(); }
+    checkHolidays(); checkWebVersion();
+    if (appState.radioWanted && !appState.isPlaying) { autoResumeRadio(); }
+   
+}
 function onAudioPlaying() {
+    appState.retryCount = 0;
     var st = getStationById(appState.radioId), audio = getAudio();
     if (appState.checkTimer) { clearTimeout(appState.checkTimer); appState.checkTimer = null; }
     var via = appState.usingBackup ? " (ลิงก์สำรอง)" : "";
@@ -1560,11 +1612,13 @@ function onStreamFailed(reason) {
     endAutoResume();
     appState.radioMode = "idle"; appState.isPlaying = false;
     stopAudioElement(); updatePlayButtonLabel();
-    setRadioStatusUI("#E53935", "คลื่นไม่พร้อม", "สถานะคลื่น: เล่นไม่ได้ (" + reason + ") — " + st.name + " ลองเปิดเว็บสถานี หรือเลือกคลื่นอื่น");
+    radioRetrySchedule();
+    setRadioStatusUI("#E53935", "คลื่นไม่พร้อม", "สถานะคลื่น: เล่นไม่ได้ (" + reason + ")" + (appState.radioWanted && !appState.netOff ? " จะลองใหม่เอง" : "") + " — " + st.name + " ลองเปิดเว็บสถานี หรือเลือกคลื่นอื่น");
 }
 function onAudioError() { onStreamFailed("โหลดสตรีมไม่ได้"); }
 function onAudioDropped() { if (appState.radioMode === "playing") { onStreamFailed("สัญญาณหลุด"); } }
 function toggleRadioPlay() {
+    if (appState.netOff) { setRadioStatusUI("#E53935", "ปิดเน็ตอยู่", "สถานะคลื่น: โหมด Net Off — กดปุ่ม Net เพื่อเปิดเน็ตก่อน"); return; }
     /* the tap that resumed the radio also lands on this button: don't let it switch the radio straight off */
     if (appState.resumeAt && new Date().getTime() - appState.resumeAt < 1500) { appState.resumeAt = 0; return; }
     endAutoResume();
@@ -2084,6 +2138,8 @@ function initDashboard() {
     if (!found) { appState.locationId = DEFAULT_LOCATION_ID; }
     if (appState.customRadioUrl) { $("custom-url").value = appState.customRadioUrl; }
 
+    updateNetButtons();
+    if (window.addEventListener) { window.addEventListener("online", onNetOnline, false); }
     var audio = getAudio();
     if (audio) {
         audio.addEventListener("playing", onAudioPlaying, false);

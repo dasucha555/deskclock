@@ -23,7 +23,7 @@
 <div id="fullclock">
   <div id="fc-top">
     <button type="button" id="fc-btn" class="btn" onclick="toggleFullClock()">▦ หน้ารวม</button>
-    <button type="button" id="fc-radio" class="btn" onclick="toggleRadioPlay()">♪ วิทยุ: ปิด</button><span id="fc-nav" style="display:none;"><button type="button" class="btn" onclick="stepStation(0)" aria-label="คลื่นแรกสุด">⏮</button><button type="button" class="btn" onclick="stepStation(-1)" aria-label="คลื่นก่อนหน้า">‹</button><button type="button" class="btn" onclick="stepStation(1)" aria-label="คลื่นถัดไป">›</button></span>
+    <button type="button" id="fc-radio" class="btn" onclick="toggleRadioPlay()">♪ วิทยุ: ปิด</button><button type="button" id="fc-net" class="btn net-on" onclick="toggleNet()">Net On</button><span id="fc-nav" style="display:none;"><button type="button" class="btn" onclick="stepStation(0)" aria-label="คลื่นแรกสุด">⏮</button><button type="button" class="btn" onclick="stepStation(-1)" aria-label="คลื่นก่อนหน้า">‹</button><button type="button" class="btn" onclick="stepStation(1)" aria-label="คลื่นถัดไป">›</button></span>
     <div id="fc-date"><div id="fc-dl"><span><span id="fc-dot"></span><span id="fc-date-text"></span></span><span id="fc-sunwrap"><table id="fc-suntab"><tr><td id="fc-sun-left" class="mu"></td><td id="fc-sun-mid"><div id="fc-sunbar"><div id="fc-sunfill"></div></div></td><td id="fc-sun-right" class="mu"></td></tr></table></span></div></div>
     <div id="fc-lunar" class="mu"></div>
   </div>
@@ -45,7 +45,7 @@
       <div id="lunar-line" class="mu"><span id="lunar-text"></span><span id="lunar-tags"></span><span id="sub-info"><span id="station-label">♪ COOLfahrenheit</span> &nbsp;|&nbsp; <span id="location-label">📍 --</span><span id="sched-badge"></span></span></div>
     </div>
     <div id="corner">
-      <button type="button" id="btn-play" class="btn btn-p" onclick="toggleRadioPlay()">เล่นวิทยุ</button><span id="radio-nav" style="display:none;"><button type="button" class="btn" onclick="stepStation(0)" aria-label="คลื่นแรกสุด">⏮</button><button type="button" class="btn" onclick="stepStation(-1)" aria-label="คลื่นก่อนหน้า">‹</button><button type="button" class="btn" onclick="stepStation(1)" aria-label="คลื่นถัดไป">›</button></span><button
+      <button type="button" id="btn-play" class="btn btn-p" onclick="toggleRadioPlay()">เล่นวิทยุ</button><button type="button" id="btn-net" class="btn net-on" onclick="toggleNet()">Net On</button><span id="radio-nav" style="display:none;"><button type="button" class="btn" onclick="stepStation(0)" aria-label="คลื่นแรกสุด">⏮</button><button type="button" class="btn" onclick="stepStation(-1)" aria-label="คลื่นก่อนหน้า">‹</button><button type="button" class="btn" onclick="stepStation(1)" aria-label="คลื่นถัดไป">›</button></span><button
         type="button" id="btn-check" class="btn" onclick="checkCurrentStream()">เช็กคลื่น</button><button
         type="button" id="btn-full-top" class="btn" onclick="toggleFullClock()">⛶ Full</button><button
         type="button" class="btn" onclick="goMenu()">☰ เมนู</button>

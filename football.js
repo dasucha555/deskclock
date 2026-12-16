@@ -31,7 +31,7 @@ function fbTeam(c) {
 /* A logo is always shown: club colour + short name sits under the image in case it is missing */
 function fbLogo(t) {
     var img = "";
-    if (t.logo) {
+    if (t.logo && !appState.netOff) {
         var small = t.logo.replace(/^https:\/\/a\.espncdn\.com(\/i\/.*)$/, "https://a.espncdn.com/combiner/i?img=$1&w=96&h=96");
         /* hidden until it has loaded, so the colour circle and short name stay readable */
         img = '<img alt="" style="visibility:hidden" onload="this.style.visibility=\'visible\'" onerror="fbImgError(this)" src="' +
@@ -320,7 +320,7 @@ function fbReadSummary(m, data, s) {
 }
 function fbName(p) { if (!p) { return ""; } var a = p.athlete || p; return a.displayName || ""; }
 function fbTick() {
-    if (!fbCfg.on) { return; }
+    if (!fbCfg.on || appState.netOff) { return; }
     fbAlertTick();
     bigRender();
     var minute = Math.floor(fbNow() / 60000);
@@ -1246,6 +1246,15 @@ function fbToggleGroup(id) {
     fbRender();
 }
 function fbToggleOpt(name) { fbCfg[name] = !fbCfg[name]; fbSave(); fbRender(); }
+/* เปิดเน็ตกลับมา: ให้ดึงทุกอย่างใหม่ทันทีรอบเดียว (ข้อมูลเก่าที่จำไว้ยังแสดงอยู่) */
+function fbRefreshNow() {
+    var k;
+    if (!fbCfg.on) { return; }
+    for (k in fb.src) { fb.src[k].next = 0; }
+    for (k in fb.table) { fb.table[k].next = 0; }
+    for (k in fb.tn.next) { fb.tn.next[k] = 0; }
+    fb.fileAt = 0; fb.favNext = {}; fb.busy = false;
+}
 function fbStart() {
     fb.gen++; fb.src = {}; fb.seen = {}; fb.sum = {}; fb.queue = []; fb.busy = false; fb.detail = {}; fb.extra = {}; fb.favNext = {};
     tnReset();
