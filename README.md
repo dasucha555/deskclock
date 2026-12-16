@@ -1,7 +1,7 @@
 # Desk Clock
 
 นาฬิกาตั้งโต๊ะบนหน้าเว็บ: เวลา ปฏิทินไทย อากาศ ข่าว วิทยุ และผลบอล
-เว็บจริง: https://hbt199206.github.io/deskclock/ (GitHub Pages จาก branch `main`)
+เว็บจริง: https://dasucha555.github.io/deskclock/ (GitHub Pages จาก branch `main`)
 
 ## วิธีทำงานกับเจ้าของโครงงาน
 
