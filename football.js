@@ -933,12 +933,25 @@ function fbStatsHtml(m) {
     }
     return html ? '<table class="fb-stats">' + html + "</table>" : "";
 }
+/* ผู้จ่ายอยู่ในหน้าสรุปของ ESPN (fb.extra) ไม่ได้อยู่ใน scoreboard · จับคู่ด้วยชื่อคนยิง หรือนาทีเดียวกัน */
+function fbAssistOf(m, e) {
+    var keys = (fb.extra[m.id] && fb.extra[m.id].keys) || [], i, k;
+    for (i = 0; i < keys.length; i++) {
+        k = keys[i];
+        if (k.kind === "goal" && k.team === e.team && k.min === e.min && (!k.who || !e.who || k.who === e.who)) { return k.other || ""; }
+    }
+    return "";
+}
 function fbEventsHtml(m) {
     var i, e, side, ev = "";
     for (i = 0; i < m.events.length; i++) {
         e = m.events[i]; side = fbSide(m, e.team);
         var parts = [escHtml(e.min), fbLogo(side), e.kind === "goal" ? "\u26BD" : '<span class="fb-card ' + (e.kind === "red" ? "r" : "y") + '"></span>',
                      escHtml(e.who + (e.note ? " (" + e.note + ")" : ""))];
+        var assist = e.kind === "goal" ? fbAssistOf(m, e) : "";
+        if (assist) {   /* บรรทัดที่สองใต้ชื่อคนทำประตู */
+            parts[3] = '<span class="ev-who">' + parts[3] + '<br><span class="ev-assist"><svg viewBox="0 0 24 24">' + FB_ACTS.assist[2] + "</svg> " + escHtml(assist) + "</span></span>";
+        }
         if (side === m.away) { parts.reverse(); }
         ev += '<div class="' + (side === m.away ? "ev-away" : "ev-home") + '" style="border-color:' + side.color + ';">' + parts.join(" ") + "</div>";
     }

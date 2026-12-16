@@ -552,3 +552,8 @@ body .btn.net-off { background: #d32f2f; border-color: #d32f2f; color: #fff; }
 .fb-act { display: inline-block; background: #fff; border: 1px solid; border-radius: 1rem; padding: 0 0.5rem 0 0.25rem; margin-right: 0.15rem;
     font-size: 0.82em; font-weight: 700; line-height: 1.65rem; white-space: nowrap; }
 .fb-act svg { width: 1.35rem; height: 1.35rem; margin-right: 0.2rem; vertical-align: middle; }
+
+/* ผู้จ่าย: บรรทัดใต้ชื่อคนทำประตู */
+.fb-ev .ev-who { display: inline-block; vertical-align: middle; line-height: 1.4; }
+.fb-ev .ev-assist { font-size: 0.85em; color: #1976d2; }
+.fb-ev .ev-assist svg { width: 1.2em; height: 1.2em; vertical-align: middle; }
