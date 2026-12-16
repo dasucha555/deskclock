@@ -1350,10 +1350,14 @@ function bigLive() {
     return fbRow([fbCell("fb-lg", fbLogoRank(m, m.home, false)), fbCell("fb-mid", '<span class="fb-num">' + fbScore(m) + '</span> <span class="fb-clk">' +
            escHtml(m.status === "STATUS_HALFTIME" ? "พักครึ่ง" : m.clock) + "</span>"), fbCell("fb-lg", fbLogoRank(m, m.away, true))], false) + fbMomentumHtml(m);
 }
+function bigLiveDue() {
+    var d = new Date();
+    return appState.fbOn && d.getMinutes() % 5 === 3 && d.getSeconds() < 10;
+}
 function bigRender() {
     var html = "", kind = "", live;
     if (appState.fbOn && fb.current) { kind = "alert"; html = fbBarHtml(fb.current.item); }
-    else if ($("slots").innerHTML.indexOf("rainslot") === -1) {
+    else if (bigLiveDue() && $("slots").innerHTML.indexOf("rainslot") === -1) {   /* เช็กเวลาก่อน ไม่อ่าน DOM ทุก 0.5 วิ */
         live = bigLive(); if (live) { kind = "live"; html = live; }
     }
     if (html === (appState.bigHtml || "")) { return; }

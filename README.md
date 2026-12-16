@@ -22,9 +22,10 @@
 | `holidays.json`, `version.json` | ตัวอัปเดตสร้างให้ (แก้มือเฉพาะ `web` ใน `version.json`) |
 | `scripts/update_news.py` | ดึงหัวข้อข่าวจาก Google News + Bing News ตัดข่าวซ้ำ เป็นไฟล์รายจังหวัด |
 | `scripts/update_holidays.py` | ตัวสร้างวันหยุดจาก python-holidays |
+| `scripts/update_scores.py` | ดึงผลบอล/เทนนิสจาก ESPN เป็นไฟล์สำรอง (workflow `scores.yml`) |
+| `scripts/update_teams.py` | ดึงรายชื่อทีมของลีกเป็น `teams.json` (workflow `teams.yml`) |
+| `teams.json` | ตัวอัปเดตสร้างให้ ไม่ต้องแก้มือ |
 | `.github/workflows/holidays.yml` | สั่งรันตัวอัปเดตทุกวัน 00:30 เวลาไทย |
-| `index9.html` | หน้าเดิมแบบไฟล์เดียว เก็บไว้สำรอง |
-| `index1.html` – `index8.html`, `indexv5.html` | เวอร์ชันเก่า ไม่ต้องแก้ |
 
 ## กติกาการแก้โค้ด
 

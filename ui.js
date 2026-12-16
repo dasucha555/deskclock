@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 16;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 17;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -381,7 +381,7 @@ function applyClockColor() {
 /* Reload once a day at 05:00 (fresh photo, memory, newest version) — skipped while the radio is on */
 function checkDailyReload(now) {
     if (appState.netOff) { return; }
-    if (now.getHours() !== 5 || now.getMinutes() !== 0) { return; }
+    if (now.getHours() !== 5 || now.getMinutes() > 10) { return; }   /* มี reloadDay กันรีโหลดซ้ำ */
     if (new Date().getTime() - appState.loadedAt < 5 * 60 * 1000) { return; }
     if (appState.isPlaying || appState.radioMode !== "idle") { return; }
     var dk = dateKey(now);
@@ -2010,18 +2010,20 @@ function timerStartRadio() {
     setRadioIntent(true);
     autoResumeRadio();   /* if the browser blocks sound, it asks for one tap */
 }
-function timerTick() {
-    var now = new Date(), cur = now.getHours() * 60 + now.getMinutes();
+var tmLastMin = -1;
+function timerTick(force) {
+    var now = new Date(), cur = now.getHours() * 60 + now.getMinutes(), changed = !!force;
     function due(en, time, last) {
         var late = cur - toMinutes(time), stamp = dateKey(now) + " " + time;
-        if (!en || timerCfg.days.charAt(now.getDay()) !== "1" || late < 0 || late > 1 || timerCfg[last] === stamp) { return false; }
+        if (!en || timerCfg.days.charAt(now.getDay()) !== "1" || late < 0 || late > 3 || timerCfg[last] === stamp) { return false; }   /* เผื่อเครื่องหน่วง/พักจอได้ 3 นาที */
         timerCfg[last] = stamp; saveTimer();
         return true;
     }
-    if (due(timerCfg.onEn, timerCfg.on, "lastOn")) { timerStartRadio(); }
-    if (due(timerCfg.offEn, timerCfg.off, "lastOff")) { timerStopRadio(); }
-    if (timerCfg.sleepAt && now.getTime() >= timerCfg.sleepAt) { timerCfg.sleepAt = 0; saveTimer(); timerStopRadio(); }
-    renderTimer($("tm-status").innerHTML.indexOf("เวลาไม่ถูกต้อง") === 0 ? "เวลาไม่ถูกต้อง — พิมพ์เช่น 06:30" : "");
+    if (due(timerCfg.onEn, timerCfg.on, "lastOn")) { timerStartRadio(); changed = true; }
+    if (due(timerCfg.offEn, timerCfg.off, "lastOff")) { timerStopRadio(); changed = true; }
+    if (timerCfg.sleepAt && now.getTime() >= timerCfg.sleepAt) { timerCfg.sleepAt = 0; saveTimer(); timerStopRadio(); changed = true; }
+    if (cur !== tmLastMin) { tmLastMin = cur; changed = true; }   /* วาดหน้าตั้งเวลาใหม่เฉพาะตอนเปลี่ยนนาที ไม่ใช่ทุกวินาที */
+    if (changed) { renderTimer($("tm-status").innerHTML.indexOf("เวลาไม่ถูกต้อง") === 0 ? "เวลาไม่ถูกต้อง — พิมพ์เช่น 06:30" : ""); }
 }
 function initTimer() {
     try {
@@ -2032,8 +2034,7 @@ function initTimer() {
     $("tm-off").addEventListener("change", function () { onTimeInput("tm-off", "off"); }, false);
     /* a sleep timer that ran out while the page was closed: keep the radio off */
     if (timerCfg.sleepAt && new Date().getTime() >= timerCfg.sleepAt) { timerCfg.sleepAt = 0; saveTimer(); timerStopRadio(); }
-    timerTick();
-    setInterval(timerTick, 1000);
+    timerTick(true);
 }
 
 /* ===================== Added: hourly chime (generated sound, own volume and hours) ===================== */
@@ -2077,12 +2078,13 @@ function onChimeTime(id, field) {
     if (!v) { $(id).value = chimeCfg[field]; setText("ch-status", "เวลาไม่ถูกต้อง — พิมพ์เช่น 06:00"); return; }
     chimeCfg[field] = v; saveChime(); $(id).value = v; renderChime();
 }
+var chimeLastMin = -1;
 function chimeTick() {
     var now = new Date(), stamp = dateKey(now) + " " + now.getHours();
     if (now.getMinutes() === 0 && chimeCfg.on && chimeCfg.last !== stamp && chimeInHours(now)) {
         chimeCfg.last = stamp; saveChime(); playChime();
     }
-    if (now.getSeconds() === 0) { renderChime(); }
+    if (now.getMinutes() !== chimeLastMin) { chimeLastMin = now.getMinutes(); renderChime(); }
 }
 function initChime() {
     try {
@@ -2092,7 +2094,6 @@ function initChime() {
     $("ch-from").addEventListener("change", function () { onChimeTime("ch-from", "from"); }, false);
     $("ch-to").addEventListener("change", function () { onChimeTime("ch-to", "to"); }, false);
     renderChime();
-    setInterval(chimeTick, 1000);
 }
 
 /* ===================== Init ===================== */
@@ -2179,8 +2180,14 @@ function initDashboard() {
 
     window.addEventListener("resize", onResize, false);
     window.addEventListener("orientationchange", function () { setTimeout(onResize, 300); }, false);
-    setInterval(updateClockAndDate, 1000);
+    setInterval(mainTick, 1000);   /* ตัวจับเวลา 1 วินาทีตัวเดียว: นาฬิกา + ตั้งเวลาวิทยุ + ออดชั่วโมง */
     setInterval(fetchWeather, 20 * 60 * 1000);
     initUpdates();
+}
+/* รวมงานรายวินาที: ครอบ try แยก ถ้าตัวหนึ่งพังตัวอื่นยังทำงานต่อ */
+function mainTick() {
+    try { updateClockAndDate(); } catch (e1) {}
+    try { timerTick(false); } catch (e2) {}
+    try { chimeTick(); } catch (e3) {}
 }
 window.onload = initDashboard;
