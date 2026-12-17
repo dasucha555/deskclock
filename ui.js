@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 23;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 24;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -655,8 +655,8 @@ function toggleFullClock() {
     appState.lastMinuteKey = "";
     updateClockAndDate();
     syncFullClock();
+    renderCalendar();   /* ต้องวาดก่อน layoutPage: วาดใหม่ทีหลังจะทำให้ความสูงช่องวันที่หาย ปฏิทินหด */
     layoutPage();
-    renderCalendar();
     goPage(0, true);
 }
 var swipe = { on: false, lock: "", x0: 0, y0: 0, dx: 0 };
