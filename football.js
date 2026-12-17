@@ -3,7 +3,7 @@
 /* Strict ES5, same as the rest of the page */
 var FB_KEY = KEY_PREFIX + "fb", FB_CACHE_KEY = KEY_PREFIX + "fb_cache";
 var FB_API = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
-var fbCfg = { on: false, groups: { eng: true, ger: false, ita: false, esp: false, fra: false, eur: true, tha: true, thc: true, tennis: true }, yellow: true, subs: true, sound: false, vol: 60, fav: {} };
+var fbCfg = { on: false, groups: { eng: true, ger: false, ita: false, esp: false, fra: false, eur: true, tha: true, thc: true, tennis: true }, yellow: true, subs: true, sound: false, vol: 60, fav: {}, cols: 0 };
 var fb = { matches: {}, src: {}, seen: {}, sum: {}, queue: [], current: null, busy: false, timer: null, filter: "all", open: {}, gen: 0,
     table: {}, teams: {}, detail: {}, favNext: {}, pick: {}, shown: "", minute: -1, view: "", viewNext: 0, extra: {}, scorers: {} };
 var FB_SCORERS_KEY = KEY_PREFIX + "fb_scorers";
@@ -176,7 +176,7 @@ function fbBarHtml(item) {
     if (item.kind === "goal" && e.note) { who += " <small>(" + escHtml(e.note === "เข้าประตูตัวเอง" ? "เข้าตัวเอง" : e.note) + ")</small>"; }
     var assist = item.kind === "goal" ? fbAssistOf(m, e) : "";   /* คนจ่าย: อีกบรรทัดใต้ชื่อคนยิง */
     var cells = [fbCell("fb-min", escHtml(e.min)), fbCell("fb-lg", fbLogoRank(m, side, away)), fbCell("fb-ico", icon), fbCell("fb-pic", fbFace(e.pid)),
-                 fbCell("fb-who", "<div>" + who + "</div>" + (assist ? '<div class="fb-ast"><svg viewBox="0 0 24 24">' + FB_ACTS.assist[2] + "</svg> " + escHtml(fbSurname(assist)) + "</div>" : ""))];
+                 fbCell("fb-who", "<div>" + who + "</div>" + (assist ? '<div class="fb-ast"><svg viewBox="0 0 24 24">' + FB_ACTS.assist[2] + "</svg> " + fbFace((fbAssistKey(m, e) || {}).opid) + " " + escHtml(fbSurname(assist)) + "</div>" : ""))];
     if (!e.pid || fbNoPic[e.pid]) { cells.splice(3, 1); }
     if (item.kind === "goal") {   /* คู่แข่งอยู่อีกฝั่ง: เจ้าบ้านซ้ายเสมอ ทีมเยือนขวาเสมอ */
         cells.push(fbCell("fb-num", fbScore(m)), fbCell("fb-lg fb-opp", fbLogoRank(m, away ? m.home : m.away, !away)));
@@ -516,20 +516,24 @@ function fbWhen(t) {
     var day = k === today ? "วันนี้" : (k === dateKey(dateAdd(new Date(), 1)) ? "พรุ่งนี้" : d.getDate() + " " + THAI_MONTHS_SHORT[d.getMonth()]);
     return day + " " + padZero(d.getHours()) + ":" + padZero(d.getMinutes());
 }
-function fbLineHtml(m) {
+function fbLineHtml(m, stk) {
+    if (stk) {   /* หลายคอลัมน์: โลโก้อยู่บน ชื่อทีมอยู่ใต้โลโก้ (ช่องแคบ ชื่อเต็มไม่พอ) */
+        return '<table class="fb-line fb-stk"><tr><td class="fb-sh">' + fbLogoRank(m, m.home, false) + '<div class="fb-nm">' + escHtml(m.home.name) + '</div></td><td class="fb-s">' +
+               (m.state === "pre" ? "vs" : m.home.score + " - " + m.away.score) + '</td><td class="fb-sa">' + fbLogoRank(m, m.away, true) + '<div class="fb-nm">' + escHtml(m.away.name) + "</div></td></tr></table>";
+    }
     return '<table class="fb-line"><tr><td class="fb-h">' + escHtml(m.home.name) + '</td><td class="fb-lr h">' + fbLogoRank(m, m.home, false) + '</td><td class="fb-s">' +
            (m.state === "pre" ? "vs" : m.home.score + " - " + m.away.score) + '</td><td class="fb-lr">' + fbLogoRank(m, m.away, true) + '</td><td class="fb-a">' + escHtml(m.away.name) + "</td></tr></table>";
 }
 function fbMatchHtml(m) {
     var pre = m.state === "pre", live = m.state === "in", ev = "", id = m.id.replace(/\D/g, "");
     var status = pre ? fbWhen(m.time) + fbCountdown(m.time) : (live ? (m.status === "STATUS_HALFTIME" ? "พักครึ่ง" : "● " + m.clock) : (m.status === "STATUS_FULL_TIME" ? "จบแล้ว · ครึ่งแรก " + fbHalfScore(m) : m.note));
-    if (!pre && (fb.open[m.id] === true || (live && fb.open[m.id] !== false))) { ev = fbEventsHtml(m); }
-    if (live || (m.state === "post" && fb.open[m.id] === true)) { ev = fbMomentumHtml(m) + ev; }
+    if (!pre && fb.open[m.id] !== false) { ev = fbEventsHtml(m); }   /* ทั้งกำลังแข่งและจบแล้ว: แสดงค้างไว้ จนกว่าจะกดซ่อน */
+    if (live || (m.state === "post" && fb.open[m.id] !== false && m.mom && m.mom.length)) { ev = fbMomentumHtml(m) + ev; }
     var sub = escHtml(status + fbPens(m)) + " · " + escHtml(fbCompName(m.slug)) +
               (m.state !== "post" && m.venue ? " · \uD83C\uDFDF " + escHtml(m.venue) : "");
     var open = "fbOpenDetail('" + id + "', event)";
     return '<div class="card fb-match" style="border-left-color:' + m.home.color + " !important;border-right-color:" + m.away.color + ' !important;" onclick="' +
-           (pre ? open : "fbToggleMatch('" + id + "')") + '">' + fbLineHtml(m) +
+           (pre ? open : "fbToggleMatch('" + id + "')") + '">' + fbLineHtml(m, fb.cols > 1) +
            '<div class="fb-sub mu">' + sub + "</div>" + fbStatsHtml(m) + ev + '<div class="fb-more-btn" onclick="' + open + '">รายละเอียด \u203A</div></div>';
 }
 /* ลำดับ: กำลังแข่ง (ทีมโปรดก่อน) > นัดถัดไปของทีมโปรด > โปรแกรมถัดไป > ผลการแข่งขัน */
@@ -538,10 +542,13 @@ function fbRender() {
     try { fbRenderAll(); } finally { fb.liveCache = null; }
 }
 function fbRenderAll() {
-    var all = [], id, m, g, i, j, html = "", tabs = "";
+    var all = [], id, m, g, i, j, html = "", tabs = "", cols = fb.cols = fbCols();
     for (id in fb.matches) { m = fb.matches[id]; g = fbGroupOf(m.slug); if (g && fbCfg.groups[g.id]) { all.push(m); } }
     var T = [["all", "ทั้งหมด"], ["in", "สด"], ["pre", "โปรแกรม"], ["post", "ผล"]];
     for (i = 0; i < T.length; i++) { tabs += '<button type="button" class="btn' + (fb.filter === T[i][0] ? " btn-p" : "") + '" onclick="fbSetFilter(\'' + T[i][0] + '\')">' + T[i][1] + "</button>"; }
+    tabs += '<span class="fb-colbtns">คอลัมน์ ';
+    for (i = 1; i <= 3; i++) { tabs += '<button type="button" class="btn' + (cols === i ? " btn-p" : "") + '" onclick="fbSetCols(' + i + ')">' + i + "</button>"; }
+    tabs += "</span>";
     all.sort(function (a, b) { return a.time - b.time; });
     var favNext = {}, used = {};   /* first coming match of each favourite team */
     for (i = 0; i < all.length; i++) {
@@ -563,23 +570,40 @@ function fbRenderAll() {
         if (S[i][0] === "post") { rows.reverse(); }
         if (S[i][0] === "in") { rows.sort(function (x, y) { return (isFav(y) - isFav(x)) || (x.time - y.time); }); }
         html += '<div class="fb-head">' + S[i][1] + "</div>";
-        for (j = 0; j < rows.length; j++) { html += fbMatchHtml(rows[j]); }
+        var cards = [];
+        for (j = 0; j < rows.length; j++) { cards.push(fbMatchHtml(rows[j])); }
+        html += fbGridHtml(cards, cols);
     }
     var tennis = tnListHtml();
     if (!html && !tennis) { html = '<div class="card fb-match mu" style="border-left-color:#9aa0a6 !important;border-right-color:#9aa0a6 !important;">ยังไม่มีข้อมูลในหมวดนี้</div>'; }
     else if (html) { html += '<div class="fb-legend mu">เลขหลังโลโก้ = อันดับสด (กดดูตาราง) · <b class="z1">แชมเปียนส์ลีก</b> <b class="z2">ยูโรปา/คอนเฟอเรนซ์</b> <b class="z0">ไม่มีผล</b> <b class="z3">ตกชั้น</b> · \u25B2\u25BC เปลี่ยนจากผลที่กำลังแข่ง</div>'; }
     html = tennis + html;
     if (fb.tabsHtml !== tabs) { fb.tabsHtml = tabs; setHtml("fb-tabs", tabs); }
+    $("fb-list").className = "fb-c" + cols;
     if (fb.listHtml !== html) { fb.listHtml = html; setHtml("fb-list", html); }   /* avoid reloading logos */
     fbRenderSettings();
     if (fb.shown) { fbPaintTable(); }
     if (fb.view) { fbPaintDetail(); }
 }
 function fbSetFilter(f) { fb.filter = f; fbRender(); }
+/* จำนวนคอลัมน์ของรายการ: เลือกเอง 1-3 · ยังไม่เลือก = จอกว้างแนวนอน 2 คอลัมน์ นอกนั้น 1 */
+function fbCols() { return fbCfg.cols >= 1 && fbCfg.cols <= 3 ? fbCfg.cols : (!appState.narrow && window.innerWidth >= 900 ? 2 : 1); }
+function fbSetCols(n) { fbCfg.cols = n; fbSave(); fb.listHtml = ""; fbRender(); }
+/* ตารางไม่มีเส้น: เรียงซ้ายไปขวาตามลำดับเวลา เติมช่องว่างท้ายแถวให้ครบ */
+function fbGridHtml(items, cols) {
+    if (cols < 2) { return items.join(""); }
+    var html = '<table class="fb-grid"><tr>', i, w = Math.floor(100 / cols) + "%";
+    for (i = 0; i < items.length; i++) {
+        if (i && i % cols === 0) { html += "</tr><tr>"; }
+        html += '<td style="width:' + w + ';">' + items[i] + "</td>";
+    }
+    while (i % cols) { html += '<td style="width:' + w + ';"></td>'; i++; }
+    return html + "</tr></table>";
+}
 function fbToggleMatch(id) {
     var m = fb.matches[id];
     if (!m) { return; }
-    fb.open[id] = !(fb.open[id] === true || (m.state === "in" && fb.open[id] !== false));
+    fb.open[id] = fb.open[id] === false;   /* กดสลับ แสดง/ซ่อน (ค่าเริ่มต้น = แสดง) */
     fbRender();
 }
 
@@ -948,14 +972,15 @@ function fbStatsHtml(m) {
     return html ? '<table class="fb-stats">' + html + "</table>" : "";
 }
 /* ผู้จ่ายอยู่ในหน้าสรุปของ ESPN (fb.extra) ไม่ได้อยู่ใน scoreboard · จับคู่ด้วยชื่อคนยิง หรือนาทีเดียวกัน */
-function fbAssistOf(m, e) {
+function fbAssistKey(m, e) {
     var keys = (fb.extra[m.id] && fb.extra[m.id].keys) || [], i, k;
     for (i = 0; i < keys.length; i++) {
         k = keys[i];
-        if (k.kind === "goal" && k.team === e.team && k.min === e.min && (!k.who || !e.who || k.who === e.who)) { return k.other || ""; }
+        if (k.kind === "goal" && k.team === e.team && k.min === e.min && (!k.who || !e.who || k.who === e.who)) { return k; }
     }
-    return "";
+    return null;
 }
+function fbAssistOf(m, e) { var k = fbAssistKey(m, e); return k ? k.other || "" : ""; }
 function fbEventsHtml(m) {
     var i, e, side, ev = "";
     for (i = 0; i < m.events.length; i++) {
@@ -990,7 +1015,8 @@ function fbKeyEvents(data) {
         p = k.participants || k.athletesInvolved || [];
         out.push({ kind: kind, team: String(k.team.id), min: (k.clock && k.clock.displayValue) || "", who: fbName(p[0]), pid: fbPid(p[0]),
                    own: type.indexOf("own goal") !== -1, pen: type.indexOf("penalty") !== -1,
-                   other: kind === "sub" || (kind === "goal" && type.indexOf("own") === -1 && type.indexOf("penalty") === -1) ? fbName(p[1]) : "" });
+                   other: kind === "sub" || (kind === "goal" && type.indexOf("own") === -1 && type.indexOf("penalty") === -1) ? fbName(p[1]) : "",
+                   opid: kind === "goal" && type.indexOf("own") === -1 && type.indexOf("penalty") === -1 ? fbPid(p[1]) : "" });
     }
     return out;
 }
@@ -1466,6 +1492,7 @@ function initFootball() {
             fbCfg.on = !!c.on; fbCfg.sound = !!c.sound; if (typeof c.vol === "number") { fbCfg.vol = c.vol; } fbCfg.yellow = c.yellow !== false; fbCfg.subs = c.subs !== false;
             for (k in fbCfg.groups) { if (c.groups && typeof c.groups[k] === "boolean") { fbCfg.groups[k] = c.groups[k]; } }
             if (c.fav && typeof c.fav === "object") { fbCfg.fav = c.fav; }
+            if (c.cols >= 1 && c.cols <= 3) { fbCfg.cols = c.cols; }
         }
         fb.matches = JSON.parse(loadPref(FB_CACHE_KEY, "null")) || {};
         for (k in fb.matches) { fbFixColors(fb.matches[k]); }

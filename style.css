@@ -532,6 +532,7 @@ body.narrow .fb-row .fb-face { width: 2.3rem; height: 2.3rem; }
 .fb-goal .fb-row td.fb-who small { display: block; font-size: 0.5em; }   /* (จุดโทษ) อยู่บรรทัดสอง */
 .fb-row td.fb-who .fb-ast { font-size: 0.55em; font-weight: 600; line-height: 1.2; }   /* คนจ่าย: บรรทัดที่สอง */
 .fb-row td.fb-who .fb-ast svg { width: 1.3em; height: 1.3em; vertical-align: middle; background: #fff; border-radius: 50%; padding: 0.1em; }
+.fb-row td.fb-who .fb-ast .fb-face, .fb-row.fb-away td.fb-who .fb-ast .fb-face { width: 1.4em; height: 1.4em; margin: 0 0.1em; }   /* หน้าคนจ่าย */
 /* จอแคบ: แถบประตูมีสองโลโก้ ย่อลงให้ชื่อคนยิงยังอ่านได้ */
 body.narrow .fb-goal .fb-row .fb-logo { font-size: 1.15rem; margin: 0 0.1em; }
 body.narrow .fb-goal .fb-row .fb-rank { font-size: 1.15rem; }
@@ -559,3 +560,33 @@ body .btn.net-off { background: #d32f2f; border-color: #d32f2f; color: #fff; }
 .fb-ev .ev-who { display: inline-block; vertical-align: middle; line-height: 1.4; }
 .fb-ev .ev-assist { font-size: 0.85em; color: #1976d2; }
 .fb-ev .ev-assist svg { width: 1.2em; height: 1.2em; vertical-align: middle; }
+
+/* ===== หน้า ⚽ ผลบอล: ตัวอักษรและไอคอนใหญ่ (มองไกล) · แบ่ง 1/2/3 คอลัมน์แบบตารางไม่มีเส้น ===== */
+#fb-list { font-size: 1.45rem; }
+#fb-list.fb-c2 { font-size: 1.2rem; }
+#fb-list.fb-c3 { font-size: 1rem; }
+body.narrow #fb-list { font-size: 1.1rem; }
+body.narrow #fb-list.fb-c2 { font-size: 0.9rem; }
+body.narrow #fb-list.fb-c3 { font-size: 0.75rem; }
+#fb-tabs .btn { font-size: 1.15rem; padding: 0.5rem 1rem; }
+#fb-tabs .fb-colbtns { margin-left: 0.8rem; font-weight: 700; white-space: nowrap; }
+#fb-tabs .fb-colbtns .btn { padding: 0.5rem 0.85rem; margin-right: 0.2rem; }
+#fb-list .fb-head { font-size: 1.1em; margin: 0.8rem 0 0.3rem 0; }
+#fb-list .fb-line .fb-logo { font-size: 1.2em; }
+#fb-list .fb-line .fb-rank { font-size: 1em; }
+#fb-list .fb-s { width: 4.4em; font-size: 1.35em; }
+#fb-list .fb-lr { width: 5.6em; }
+#fb-list .fb-sub { font-size: 0.8em; }
+#fb-list .fb-ev { font-size: 0.95em; }
+#fb-list .fb-ev .fb-logo { font-size: 1.05em; }
+#fb-list .fb-stats { font-size: 0.8em; }
+#fb-list .fb-stats .bar i { height: 0.6em; }
+#fb-list .fb-more-btn { font-size: 0.8em; }
+#fb-list .fb-legend { font-size: 0.65em; }
+.fb-grid { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0.5rem 0; margin: 0 -0.5rem; width: calc(100% + 1rem); }
+.fb-grid td { vertical-align: top; padding: 0; border: 0; }
+/* หลายคอลัมน์: โลโก้อยู่บน ชื่อทีมใต้โลโก้ */
+#fb-list .fb-stk td { white-space: normal; text-align: center; vertical-align: top; overflow: visible; }
+#fb-list .fb-stk .fb-sh, #fb-list .fb-stk .fb-sa { width: 38%; }
+#fb-list .fb-stk .fb-s { width: 24%; font-size: 1.7em; vertical-align: middle; }
+#fb-list .fb-stk .fb-nm { font-size: 0.95em; line-height: 1.15; margin-top: 0.15em; }
