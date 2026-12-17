@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 24;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 25;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -318,10 +318,27 @@ function layoutFullClock() {
 }
 /* เทียบกับข้อความที่ใส่ครั้งก่อน ไม่เทียบกับ innerHTML (เบราว์เซอร์แปลงรูปแบบ และ onload เปลี่ยน style ทำให้ไม่เคยตรง → โลโก้กระพริบ) */
 function setIfChanged(id, html) { var el = $(id); if (el && el.lastHtml !== html) { el.lastHtml = html; el.innerHTML = html; return true; } return false; }
+/* ส่วนหัว (วันที่ แถบตะวัน ปุ่ม และบรรทัดวันขึ้นค่ำ) สำเนาไว้บนหน้าปฏิทิน ข่าว ผลบอล ให้เหมือน Full Clock
+   ใช้ id ซ้ำกับต้นฉบับโดยตั้งใจ: CSS ใช้ร่วมกันได้ ส่วนโค้ดที่หาด้วย getElementById จะได้ต้นฉบับใน pg0 ซึ่งอยู่ก่อนเสมอ */
+var GH_IDS = ["gh2", "gh8", "gh6", "gh7"];
+function syncHeaders() {
+    var src = $("fc-top"), key, i, el, b;
+    if (!src) { return; }
+    key = src.innerHTML + "|" + (appState.fullClock ? 1 : 0);
+    if (appState.ghKey === key) { return; }
+    appState.ghKey = key;
+    for (i = 0; i < GH_IDS.length; i++) {
+        el = $(GH_IDS[i]);
+        if (!el) { continue; }
+        el.innerHTML = src.innerHTML;
+        b = el.getElementsByTagName("button")[0];
+        if (b) { b.innerHTML = appState.fullClock ? "&#9638; หน้ารวม" : "&#9974; Full"; }   /* ปุ่มสลับ Full Clock ↔ หน้ารวม */
+    }
+}
 function syncFullClock() {
     var chg = false;
     var sub = $("sub-info").innerHTML.replace(/ id="[^"]*"/g, "");
-    chg = setIfChanged("fc-lunar", $("lunar-text").innerHTML + $("lunar-tags").innerHTML + '<span class="sub">' + sub + "</span>") || chg;
+    chg = setIfChanged("fc-lunar", '<b class="fc-time">' + padZero(new Date().getHours()) + ":" + padZero(new Date().getMinutes()) + "</b>" + $("lunar-text").innerHTML + $("lunar-tags").innerHTML + '<span class="sub">' + sub + "</span>") || chg;
     setText("fc-sun-left", $("sun-left").innerHTML.replace(/&amp;/g, "&"));
     setText("fc-sun-right", $("sun-right").innerHTML.replace(/&amp;/g, "&"));
     if ($("fc-sunbar").className !== $("sunbar").className) { $("fc-sunbar").className = $("sunbar").className; }
@@ -580,7 +597,7 @@ function layoutBigCal() {
     var w = window.innerWidth, h = window.innerHeight, rem = 16 * appState.scale;
     page.style.height = h + "px";
     var rows = appState.calRows || 6;
-    var avail = h - rem * 0.5 - $("bc-head").offsetHeight - rem * 1.8 - rem * 1.7 - 2;
+    var avail = h - rem * 0.5 - rem * 3.9 - $("bc-head").offsetHeight - rem * 1.8 - rem * 1.7 - 2;   /* 3.9rem = ส่วนหัวด้านบน */
     var cellH = Math.max(rem * 2.5, Math.floor(avail / rows));
     var cellW = (w - rem * 2) / 7;
     tbl.style.fontSize = Math.floor(Math.min(cellH * 0.62, cellW * 0.55)) + "px";
@@ -1016,8 +1033,8 @@ function stripMode(now) {
     return now.getMinutes() <= 30 ? "week" : "today";
 }
 function slotHtml(label, icon, main, rainVal, extraCls, style) {
-    return '<div class="slot card' + (extraCls || "") + '"' + (style ? ' style="' + style + '"' : "") + '><div class="t">' + label + "</div><div>" + icon +
-           '<span class="tp">' + main + '</span></div><div class="' + (rainVal >= 60 ? "hi" : "mu") + '">ฝน ' + rainVal + "%</div></div>";
+    return '<div class="slot card' + (extraCls || "") + '"' + (style ? ' style="' + style + '"' : "") + '><span class="si">' + icon + '</span><span class="sx"><span class="t">' + label +
+           '</span><span class="tp">' + main + '</span><span class="' + (rainVal >= 60 ? "hi" : "mu") + '">ฝน ' + rainVal + "%</span></span></div>";
 }
 function renderStrip(now) {
     var data = appState.wxData;
@@ -1038,10 +1055,10 @@ function renderStrip(now) {
             if (!w) { continue; }
             dow = d.getDay();
             col = dark ? THAI_DAYS[dow].light : THAI_DAYS[dow].dark;
-            html += '<div class="slot card" style="border-top:0.3rem solid ' + THAI_DAYS[dow].color + ';"><div class="t" style="color:' + col + ';">' +
+            html += '<div class="slot card" style="border-top:0.3rem solid ' + THAI_DAYS[dow].color + ';"><span class="si">' + weatherIcon(w.code, 1) + '</span><span class="sx"><span class="t" style="color:' + col + ';">' +
                     (i === 0 ? "วันนี้" : (i === 1 ? "พรุ่งนี้" : ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสฯ", "ศุกร์", "เสาร์"][dow] + " " + d.getDate())) +
-                    "</div><div>" + weatherIcon(w.code, 1) + '<span class="tp">' + w.max + '°</span><span class="mu" style="font-size:0.85em;">/' + w.min +
-                    '°</span></div><div class="' + (w.rain >= 60 ? "hi" : "mu") + '">ฝน ' + w.rain + "%</div></div>";
+                    '</span><span class="tp">' + w.max + '°<span class="mu" style="font-size:0.8em;">/' + w.min +
+                    '°</span></span><span class="' + (w.rain >= 60 ? "hi" : "mu") + '">ฝน ' + w.rain + "%</span></span></div>";
             n++;
         }
     } else {
@@ -2206,6 +2223,7 @@ function initDashboard() {
 /* รวมงานรายวินาที: ครอบ try แยก ถ้าตัวหนึ่งพังตัวอื่นยังทำงานต่อ */
 function mainTick() {
     try { updateClockAndDate(); } catch (e1) {}
+    try { syncHeaders(); } catch (e4) {}
     try { timerTick(false); } catch (e2) {}
     try { chimeTick(); } catch (e3) {}
 }

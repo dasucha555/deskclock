@@ -121,8 +121,11 @@ body.theme-dark #cal td.red, body.theme-black #cal td.red { color: #FF6B6B; }
 #slots-wrap { margin: 0 -0.3rem; }
 .slot { display: table-cell; text-align: center; border-radius: 0.5rem; padding: 0.3rem 0.1rem; font-size: 0.82rem; vertical-align: middle; }
 .slot .t { font-weight: 700; }
-.slot .wico { width: 1.9rem; height: 1.9rem; vertical-align: middle; }
-.slot .tp { font-size: 1.1rem; font-weight: 700; vertical-align: middle; }
+.slot .si { display: inline-block; vertical-align: middle; }
+.slot .wico { width: 2.9rem; height: 2.9rem; vertical-align: middle; }   /* ไอคอนสูงเท่า 3 บรรทัด */
+.slot .sx { display: inline-block; vertical-align: middle; text-align: left; margin-left: 0.15rem; line-height: 1.3; }
+.slot .sx > span { display: block; white-space: nowrap; }
+.slot .tp { font-size: 1.2rem; font-weight: 700; }
 .slot .hi { color: #1565C0; font-weight: 700; }
 body.theme-dark .slot .hi, body.theme-black .slot .hi { color: #64B5F6; }
 #sync-row { margin-top: 0.25rem; height: 1.45rem; overflow: hidden; }
@@ -590,3 +593,7 @@ body.narrow #fb-list.fb-c3 { font-size: 0.75rem; }
 #fb-list .fb-stk .fb-sh, #fb-list .fb-stk .fb-sa { width: 38%; }
 #fb-list .fb-stk .fb-s { width: 24%; font-size: 1.7em; vertical-align: middle; }
 #fb-list .fb-stk .fb-nm { font-size: 0.95em; line-height: 1.15; margin-top: 0.15em; }
+
+/* ส่วนหัวสำเนา (ปฏิทิน ข่าว ผลบอล): ใช้สไตล์ #fc-* ชุดเดียวกับ Full Clock */
+.gh { height: 3.6rem; overflow: hidden; margin-bottom: 0.3rem; }
+#fc-lunar .fc-time { font-size: 1.15em; font-weight: 800; margin-right: 0.9rem; }
