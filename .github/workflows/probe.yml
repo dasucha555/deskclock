@@ -1,0 +1,22 @@
+name: probe
+on:
+  push:
+    branches: [probe]
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          U="https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard"
+          S=$(curl -s "$U" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d['events'][0]['id'] if d.get('events') else '')")
+          echo "event=$S"
+          for URL in "$U" "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/summary?event=$S"; do
+            echo "=== $URL"
+            curl -s -D h1.txt -o b1.bin -H "Accept-Encoding: gzip" "$URL"; cat h1.txt; ls -l b1.bin
+            E=$(grep -i '^etag:' h1.txt | cut -d' ' -f2- | tr -d '\r')
+            L=$(grep -i '^last-modified:' h1.txt | cut -d' ' -f2- | tr -d '\r')
+            echo "ETAG=$E LM=$L"
+            [ -n "$E" ] && curl -s -o /dev/null -w "conditional etag -> %{http_code}\n" -H "If-None-Match: $E" "$URL"
+            [ -n "$L" ] && curl -s -o /dev/null -w "conditional lm -> %{http_code}\n" -H "If-Modified-Since: $L" "$URL"
+            curl -s -D /dev/null -o /dev/null -w "cors: " -H "Origin: https://dasucha555.github.io" "$URL"; curl -s -D - -o /dev/null -H "Origin: https://dasucha555.github.io" "$URL" | grep -i "access-control"
+          done
