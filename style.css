@@ -530,6 +530,8 @@ body.narrow .fb-row .fb-face { width: 2.3rem; height: 2.3rem; }
 .fb-goal .fb-row td.fb-who { font-size: 2.9rem; line-height: 1.15; }
 .fb-goal .fb-row .fb-num { font-size: 4rem; }
 .fb-goal .fb-row td.fb-who small { display: block; font-size: 0.5em; }   /* (จุดโทษ) อยู่บรรทัดสอง */
+.fb-row td.fb-who .fb-ast { font-size: 0.55em; font-weight: 600; line-height: 1.2; }   /* คนจ่าย: บรรทัดที่สอง */
+.fb-row td.fb-who .fb-ast svg { width: 1.3em; height: 1.3em; vertical-align: middle; background: #fff; border-radius: 50%; padding: 0.1em; }
 /* จอแคบ: แถบประตูมีสองโลโก้ ย่อลงให้ชื่อคนยิงยังอ่านได้ */
 body.narrow .fb-goal .fb-row .fb-logo { font-size: 1.15rem; margin: 0 0.1em; }
 body.narrow .fb-goal .fb-row .fb-rank { font-size: 1.15rem; }

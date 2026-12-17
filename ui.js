@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 21;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 22;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -316,7 +316,8 @@ function layoutFullClock() {
     mid.style.height = availH + "px";
     mid.style.paddingTop = Math.max(0, Math.floor((availH - el.offsetHeight - tempH) / 2 + tempH)) + "px";
 }
-function setIfChanged(id, html) { var el = $(id); if (el && el.innerHTML !== html) { el.innerHTML = html; return true; } return false; }
+/* เทียบกับข้อความที่ใส่ครั้งก่อน ไม่เทียบกับ innerHTML (เบราว์เซอร์แปลงรูปแบบ และ onload เปลี่ยน style ทำให้ไม่เคยตรง → โลโก้กระพริบ) */
+function setIfChanged(id, html) { var el = $(id); if (el && el.lastHtml !== html) { el.lastHtml = html; el.innerHTML = html; return true; } return false; }
 function syncFullClock() {
     var chg = false;
     var sub = $("sub-info").innerHTML.replace(/ id="[^"]*"/g, "");

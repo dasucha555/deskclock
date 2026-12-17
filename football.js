@@ -29,12 +29,14 @@ function fbTeam(c) {
              pens: c.shootoutScore === undefined || c.shootoutScore === null ? null : parseInt(c.shootoutScore, 10) || 0, stats: fbStats(c.statistics) };
 }
 /* A logo is always shown: club colour + short name sits under the image in case it is missing */
+var fbImgSeen = {};   /* รูปที่เคยโหลดสำเร็จแล้ว: วาดซ้ำแล้วแสดงทันที ไม่ซ่อนก่อน (กันโลโก้กะพริบเวลารายการถูกวาดใหม่) */
+function fbImgLoaded(img) { fbImgSeen[img.getAttribute("src")] = 1; img.style.visibility = "visible"; }
 function fbLogo(t) {
     var img = "";
     if (t.logo && !appState.netOff) {
         var small = t.logo.replace(/^https:\/\/a\.espncdn\.com(\/i\/.*)$/, "https://a.espncdn.com/combiner/i?img=$1&w=96&h=96");
         /* hidden until it has loaded, so the colour circle and short name stay readable */
-        img = '<img alt="" style="visibility:hidden" onload="this.style.visibility=\'visible\'" onerror="fbImgError(this)" src="' +
+        img = '<img alt="" ' + (fbImgSeen[small] ? "" : 'style="visibility:hidden" ') + 'onload="fbImgLoaded(this)" onerror="fbImgError(this)" src="' +
               escHtml(small) + '" data-full="' + escHtml(t.logo) + '">';
     }
     return '<span class="fb-logo" style="background:' + t.color + ";color:" + fbInk(t.color) + ';"><i>' + escHtml(t.abbr) + "</i>" + img + "</span>";
@@ -51,8 +53,9 @@ function fbPid(p) { var a = p && (p.athlete || p); return a && a.id ? String(a.i
 function fbFace(pid) {
     if (!pid) { return ""; }
     if (fbNoPic[pid]) { return '<span class="fb-face none"></span>'; }
-    return '<span class="fb-face"><img alt="" style="visibility:hidden" onload="this.style.visibility=\'visible\'" onerror="fbFaceError(this,\'' + pid + '\')" ' +
-           'src="https://a.espncdn.com/combiner/i?img=/i/headshots/soccer/players/full/' + pid + '.png&amp;w=130&amp;h=96"></span>';
+    var src = "https://a.espncdn.com/combiner/i?img=/i/headshots/soccer/players/full/" + pid + ".png&w=130&h=96";
+    return '<span class="fb-face"><img alt="" ' + (fbImgSeen[src] ? "" : 'style="visibility:hidden" ') + 'onload="fbImgLoaded(this)" onerror="fbFaceError(this,\'' + pid + '\')" ' +
+           'src="' + src.replace(/&/g, "&amp;") + '"></span>';
 }
 function fbFaceError(img, pid) {
     fbNoPic[pid] = 1;
@@ -116,6 +119,7 @@ function fbHalfScore(m) {
 function fbPush(kind, m, ev) {
     if ((kind === "yellow" && !fbCfg.yellow) || (kind === "sub" && !fbCfg.subs)) { return; }
     var item = { kind: kind, m: m, ev: ev || null };
+    if (kind === "goal" && m && m.id) { var ss = fb.sum[m.id] || (fb.sum[m.id] = { next: 0, seen: null }); ss.next = 0; }   /* ขอหน้าสรุปทันที เพื่อให้รู้คนจ่าย */
     if (kind === "goal") {   /* goals jump ahead of cards and substitutions */
         var i = 0;
         while (i < fb.queue.length && fb.queue[i].kind === "goal") { i++; }
@@ -170,7 +174,9 @@ function fbBarHtml(item) {
     }
     if (item.kind === "goal") { who = escHtml(fbSurname(e.who || side.name)); }   /* สองโลโก้แล้ว ใช้นามสกุลพอ */
     if (item.kind === "goal" && e.note) { who += " <small>(" + escHtml(e.note === "เข้าประตูตัวเอง" ? "เข้าตัวเอง" : e.note) + ")</small>"; }
-    var cells = [fbCell("fb-min", escHtml(e.min)), fbCell("fb-lg", fbLogoRank(m, side, away)), fbCell("fb-ico", icon), fbCell("fb-pic", fbFace(e.pid)), fbCell("fb-who", "<div>" + who + "</div>")];
+    var assist = item.kind === "goal" ? fbAssistOf(m, e) : "";   /* คนจ่าย: อีกบรรทัดใต้ชื่อคนยิง */
+    var cells = [fbCell("fb-min", escHtml(e.min)), fbCell("fb-lg", fbLogoRank(m, side, away)), fbCell("fb-ico", icon), fbCell("fb-pic", fbFace(e.pid)),
+                 fbCell("fb-who", "<div>" + who + "</div>" + (assist ? '<div class="fb-ast"><svg viewBox="0 0 24 24">' + FB_ACTS.assist[2] + "</svg> " + escHtml(fbSurname(assist)) + "</div>" : ""))];
     if (!e.pid || fbNoPic[e.pid]) { cells.splice(3, 1); }
     if (item.kind === "goal") {   /* คู่แข่งอยู่อีกฝั่ง: เจ้าบ้านซ้ายเสมอ ทีมเยือนขวาเสมอ */
         cells.push(fbCell("fb-num", fbScore(m)), fbCell("fb-lg fb-opp", fbLogoRank(m, away ? m.home : m.away, !away)));
@@ -207,11 +213,17 @@ function fbAlertTick() {
             fbPaint(c.item, c.flip);
             if (age >= 8000) { c.steady = true; }
         }
+        if (c.item.kind === "goal" && !c.assist && fbAssistOf(c.item.m, c.item.ev)) {   /* คนจ่ายมาทีหลัง: เติมบรรทัดที่สอง */
+            c.assist = true;
+            var h2 = fbBarHtml(c.item);
+            $("fb-page-alert").innerHTML = h2; $("fbd-alert").innerHTML = h2;
+            appState.bigHtml = ""; bigRender();
+        }
         if (age < (fbIsSplit(c.item.kind) ? 10000 : 8000)) { return; }
     }
     if (!fb.queue.length) { if (c) { fbHideAlert(); } return; }
     var item = fb.queue.shift(), html = fbBarHtml(item);
-    fb.current = { item: item, start: now, steady: false };
+    fb.current = { item: item, start: now, steady: false, assist: item.kind === "goal" && !!fbAssistOf(item.m, item.ev) };
     $("fb-page-alert").innerHTML = html; $("fb-page-alert").style.display = "block";
     $("fbd-alert").innerHTML = html; $("fbd-alert").style.display = "block";
     bigRender();
@@ -296,9 +308,11 @@ function fbLoadBoard(source) {
 function fbLoadSummary(m) {
     var gen = fb.gen, s = fb.sum[m.id];
     fb.busy = true;
-    xhrGet(FB_API + m.slug + "/summary?event=" + m.id, 20000, function (data) {
+    xhrGet(FB_API + m.slug + "/summary?event=" + m.id, 20000, function (data, text) {
         fb.busy = false;
         if (gen !== fb.gen) { return; }
+        if (s.raw === text) { return; }   /* ข้อความเดิมทุกตัวอักษร: ไม่ต้องอ่านและวาดใหม่ */
+        s.raw = text;
         try { fbReadDetail(fb.matches[m.id] || m, data); fbReadSummary(fb.matches[m.id] || m, data, s); fbRender(); } catch (e) {}
     }, function () { fb.busy = false; });
 }
@@ -1026,11 +1040,11 @@ function fbReadExtra(m, data) {
         if (fbName(who[0])) { x.subIn[fbName(who[0])] = p; }
         if (fbName(who[1])) { x.subOut[fbName(who[1])] = p; }
     }
-    x.talk = fbReadTalk(data);
+    x.talk = fbReadTalk(data, m.state === "post"); x.talkAll = m.state === "post";
     return x;
 }
 /* คำบรรยายเกมจาก ESPN (ภาษาอังกฤษตามต้นฉบับ) เก็บ 10 รายการล่าสุด ใหม่อยู่บน */
-function fbReadTalk(data) {
+function fbReadTalk(data, all) {
     var list = (data && data.commentary) || [], out = [], i, c, p, text;
     for (i = 0; i < list.length; i++) {
         c = list[i] || {}; p = c.play || {};
@@ -1040,7 +1054,7 @@ function fbReadTalk(data) {
                    team: (p.team && p.team.displayName) || "" });
     }
     out.sort(function (a, b) { return (b.n - a.n) || (b.i - a.i); });
-    return out.slice(0, 10);
+    return all ? out.slice(0, 600) : out.slice(0, 10);   /* จบเกมแล้ว: ทั้งเกม ระหว่างแข่ง: 10 รายการล่าสุด */
 }
 /* ---------- ไอคอนของคำบรรยาย: จับคำจากประโยคภาษาอังกฤษ (วาดเอง ใช้ได้กับเครื่องเก่า) ---------- */
 function fbPath(d, color) { return '<path d="' + d + '" fill="' + color + '"/>'; }
@@ -1158,7 +1172,7 @@ function fbTalkHtml(m, x) {
         html += '<table class="fb-talk' + (goal ? " goal" : "") + '"><tr><td class="tm">' + escHtml(c.min) + '</td><td class="lg">' + (team ? fbLogo(team) : "") +
                 "</td><td>" + chips + escHtml(c.text) + "</td></tr></table>";
     }
-    return html ? '<div class="fb-t">บรรยายเกม <span class="mu">(10 รายการล่าสุด · ใหม่อยู่บน)</span></div>' + html : "";
+    return html ? '<div class="fb-t">บรรยายเกม <span class="mu">(' + (x.talkAll ? "ทั้งเกม" : "10 รายการล่าสุด") + ' · ใหม่อยู่บน)</span></div>' + html : "";
 }
 /* icon หลังชื่อ: ประตู ใบเหลือง ใบแดง เปลี่ยนตัว */
 function fbIcons(m, x, p) {
@@ -1271,10 +1285,10 @@ function fbViewTick() {
     var m = fb.view && fb.matches[fb.view], now = fbNow(), x, d, t, need, s;
     if (!m) { return false; }
     x = fb.extra[m.id]; d = fb.detail[m.id];
-    if (m.state === "in" && x && now >= fb.viewNext) {   /* คู่ที่เปิดดูอยู่: อัปเดตทุก 1 นาที ไม่ต้องรอคิวคู่อื่น */
-        fb.viewNext = now + 60000;
+    if (m.state === "in" && x && now >= fb.viewNext) {   /* คู่ที่เปิดดูอยู่: อัปเดตทุก 15 วินาที ไม่ต้องรอคิวคู่อื่น */
+        fb.viewNext = now + 15000;
         s = fb.sum[m.id] || (fb.sum[m.id] = { next: 0, seen: null });
-        s.next = now + 60000;
+        s.next = now + 15000;
         fbLoadSummary(m);
         return true;
     }
