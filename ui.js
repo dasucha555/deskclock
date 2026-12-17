@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 25;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 26;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -310,11 +310,8 @@ function layoutFullClock() {
     var size = Math.floor(Math.min(100 * availW / w100, availH / (0.86 + 0.2)));
     size = Math.max(40, size);
     el.style.fontSize = size + "px";
-    var tEl = $("fc-temp");
-    tEl.style.fontSize = Math.max(16, Math.round(size * 0.13)) + "px";
-    var tempH = tEl.innerHTML ? tEl.offsetHeight + size * 0.02 : 0;
     mid.style.height = availH + "px";
-    mid.style.paddingTop = Math.max(0, Math.floor((availH - el.offsetHeight - tempH) / 2 + tempH)) + "px";
+    mid.style.paddingTop = Math.max(0, Math.floor((availH - el.offsetHeight) / 2)) + "px";
 }
 /* เทียบกับข้อความที่ใส่ครั้งก่อน ไม่เทียบกับ innerHTML (เบราว์เซอร์แปลงรูปแบบ และ onload เปลี่ยน style ทำให้ไม่เคยตรง → โลโก้กระพริบ) */
 function setIfChanged(id, html) { var el = $(id); if (el && el.lastHtml !== html) { el.lastHtml = html; el.innerHTML = html; return true; } return false; }
@@ -352,8 +349,7 @@ function syncFullClock() {
              '<span class="sep mu">|</span><span class="mu">สูงสุด</span> <b>' + $("tmax").innerHTML + "</b> " + $("tmax-t").innerHTML +
              '<span class="sep mu">|</span><span class="mu">UV</span> <b>' + $("uv-max").innerHTML + "</b> " + $("uv-level").innerHTML + " " + $("uv-t").innerHTML;
     chg = setIfChanged("fc-wx", wx) || chg;
-    var tHtml = $("now-temp").innerHTML.indexOf("--") === -1 ? $("now-icon").innerHTML + escHtml($("now-temp").innerHTML.replace("C", "")) : "";
-    if ($("fc-temp").innerHTML !== tHtml) { $("fc-temp").innerHTML = tHtml; layoutFullClock(); }
+    refreshClockIcons();   /* อุณหภูมิและไอคอนอากาศอยู่กลางนาฬิกา (ทั้งสองหน้า) */
     var extra = "";
     if ($("rain-alert").style.display !== "none") { extra += '<div class="alert warn">' + $("rain-alert").innerHTML + "</div>"; }
     var ex = $("fc-extra"), changed = ex.innerHTML !== extra;
@@ -597,7 +593,7 @@ function layoutBigCal() {
     var w = window.innerWidth, h = window.innerHeight, rem = 16 * appState.scale;
     page.style.height = h + "px";
     var rows = appState.calRows || 6;
-    var avail = h - rem * 0.5 - rem * 3.9 - $("bc-head").offsetHeight - rem * 1.8 - rem * 1.7 - 2;   /* 3.9rem = ส่วนหัวด้านบน */
+    var avail = h - rem * 0.5 - ($("gh2").offsetHeight + rem * 0.3 || rem * 3.9) - $("bc-head").offsetHeight - rem * 1.8 - rem * 1.7 - 2;   /* 3.9rem = ส่วนหัวด้านบน */
     var cellH = Math.max(rem * 2.5, Math.floor(avail / rows));
     var cellW = (w - rem * 2) / 7;
     tbl.style.fontSize = Math.floor(Math.min(cellH * 0.62, cellW * 0.55)) + "px";
@@ -1933,9 +1929,17 @@ function clockIcon(now) {
     else { return weatherIcon(code, sky.isDay); }
     return '<svg viewBox="0 0 64 64">' + body + "</svg>";
 }
+/* พระอาทิตย์ (กลางวัน) หรือพระจันทร์ตามข้างขึ้นข้างแรม (กลางคืน) */
+function sunMoonIcon(now) {
+    if (skyNow(now).isDay === 0) { return '<svg viewBox="0 0 64 64">' + moonShape(moonPhase(now)) + "</svg>"; }
+    return weatherIcon(0, 1);
+}
+/* นาฬิกาทั้ง Full Clock และหน้ารวมใช้ HTML ชุดเดียวกันนี้: ชม. · [ไอคอนอากาศ / อุณหภูมิ / พระอาทิตย์-จันทร์] · นาที */
 function refreshClockIcons() {
-    var now = new Date(), icon = clockIcon(now);
-    var html = padZero(now.getHours()) + '<span class="ci"><i>' + icon + "</i><i>" + icon + "</i></span>" + padZero(now.getMinutes());
+    var now = new Date(), temp = $("now-temp") ? $("now-temp").innerHTML : "--", haveWx = temp.indexOf("--") === -1;
+    var top = haveWx && $("now-icon") ? $("now-icon").innerHTML : clockIcon(now);
+    var tp = haveWx ? escHtml(temp.replace(/&amp;/g, "&").replace("C", "")) : "--°";
+    var html = padZero(now.getHours()) + '<span class="ci"><i>' + top + '</i><b>' + tp + "</b><i>" + sunMoonIcon(now) + "</i></span>" + padZero(now.getMinutes());
     if (html === appState.clockHtml && $("clock").innerHTML.indexOf("ci") !== -1) { return; }
     appState.clockHtml = html;
     setHtml("clock", html);
