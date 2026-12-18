@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 29;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 30;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -391,10 +391,11 @@ function applyClockColor() {
     if (b) { b.style.color = c; }
 }
 
-/* Reload once a day at 05:00 (fresh photo, memory, newest version) — skipped while the radio is on */
+/* Reload once a day at 04:30 (fresh photo, memory, newest version) — skipped while the radio is on
+   (ย้ายจาก 05:00 มา 04:30 ไม่ให้ชนกับช่วงวิทยุปลุกเช้า) */
 function checkDailyReload(now) {
     if (appState.netOff) { return; }
-    if (now.getHours() !== 5 || now.getMinutes() > 10) { return; }   /* มี reloadDay กันรีโหลดซ้ำ */
+    if (now.getHours() !== 4 || now.getMinutes() < 30 || now.getMinutes() > 40) { return; }   /* มี reloadDay กันรีโหลดซ้ำ */
     if (new Date().getTime() - appState.loadedAt < 5 * 60 * 1000) { return; }
     if (appState.isPlaying || appState.radioMode !== "idle") { return; }
     var dk = dateKey(now);
@@ -603,8 +604,8 @@ function layoutBigCal() {
 }
 
 /* ===================== Pages: Full Clock · Home · Calendar · Menu ===================== */
-/* Normal mode: Home + (news) + (football) + 3 menu pages (last). Full Clock mode: Full Clock + Full calendar first. */
-function activePages() { return (appState.fullClock ? [0, 2] : [1]).concat(appState.newsOn ? [8] : [], appState.fbOn ? [6, 7] : [], [3, 4, 5]); }
+/* Normal mode: Home + (news) + (football) + 4 menu pages (last: 9 = วิทยุ, 3, 4, 5). Full Clock mode: Full Clock + Full calendar first. */
+function activePages() { return (appState.fullClock ? [0, 2] : [1]).concat(appState.newsOn ? [8] : [], appState.fbOn ? [6, 7] : [], [9, 3, 4, 5]); }
 /* ตอนเปิด/ปิดข่าวหรือบอล ลำดับหน้าเลื่อน: ให้อยู่หน้าเดิมต่อ */
 function stayOnPage(change) {
     var cur = activePages()[appState.page], n;
@@ -641,7 +642,7 @@ function layoutPager(w, h) {
     pg.style.height = h + "px";
     tr.style.width = (w * act.length) + "px";
     tr.style.height = h + "px";
-    for (i = 0; i < 9; i++) {
+    for (i = 0; i < 10; i++) {
         el = $("pg" + i); on = false;
         for (j = 0; j < act.length; j++) { if (act[j] === i) { on = true; } }
         el.style.display = on ? "block" : "none";
@@ -671,7 +672,7 @@ function goPage(n, instant) {
     updateDots();
     if (onNewsPage()) { showNewsPage(false); }
 }
-function goMenu() { goPage(activePages().indexOf(3)); }
+function goMenu() { goPage(activePages().indexOf(9)); }
 function toggleFullClock() {
     appState.fullClock = !appState.fullClock;
     savePref(STORAGE_KEYS.fullClock, appState.fullClock ? "1" : "0");
@@ -2086,10 +2087,17 @@ function rainNotice(now) {
            "</b><span>ช่วงเวลา " + (from === idx ? "ตอนนี้" : timeFromIso(times[from])) + " – " + timeFromIso(end) + " น.</span></div>";
 }
 
-/* ===================== Added: radio timer (saved on this device) ===================== */
+/* ===================== Radio timer: 3 time slots, each with its own station (saved on this device) ===================== */
+/* แต่ละช่วงมี ติ๊กเปิดใช้ + เวลาเริ่ม + เวลาจบ + คลื่น · ถึงเวลาเริ่ม = เปิดคลื่นนั้น · ถึงเวลาจบ = ปิด · ข้ามเที่ยงคืนได้ (22:00 – 04:00)
+   ทำงานแบบ "ตอนนี้อยู่ในช่วงไหน" ไม่ใช่จับเวลาเปิด/ปิดแยกกัน จึงไม่ชนกันเมื่อช่วงต่อกันพอดี และเปิดหน้าใหม่กลางช่วงก็ยังถูกต้อง
+   ถ้าเวลาทับกัน ใช้ช่วงบนก่อน · ปุ่มเล่น/หยุดเอง ไม่ถูกแย่ง เพราะระบบทำงานเฉพาะตอนช่วงเปลี่ยน */
 var TIMER_KEY = KEY_PREFIX + "timer";
 var TIMER_DAY_NAMES = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
-var timerCfg = { on: "20:10", off: "21:55", onEn: false, offEn: false, days: "1111111", sleepAt: 0, lastOn: "", lastOff: "" };
+var TIMER_SLOTS = 3;
+var TIMER_DEFAULT_TIMES = [["05:00", "06:00"], ["09:00", "22:00"], ["22:00", "04:00"]];
+var TIMER_DEFAULT_STATIONS = [1, 3, 0];   /* ตำแหน่งในรายชื่อสถานี (นับจาก 0): ช่วง 1 = คลื่นที่ 2, ช่วง 2 = คลื่นที่ 4, ช่วง 3 = คลื่นที่ 1 */
+var timerCfg = { slots: [], days: "1111111", sleepAt: 0, act: -1 };   /* act = ช่วงที่ทำงานอยู่ล่าสุด (-1 = ไม่มี) จำไว้เพื่อรู้ว่าเมื่อไหร่ช่วงเปลี่ยน */
+var tmMsg = "";
 
 function saveTimer() { savePref(TIMER_KEY, JSON.stringify(timerCfg)); }
 /* "6:30", "6.30", "630", "0630" -> "06:30"; anything else -> "" */
@@ -2100,36 +2108,67 @@ function parseTime(text) {
     return (h < 24 && n < 60) ? padZero(h) + ":" + padZero(n) : "";
 }
 function toMinutes(t) { var p = t.split(":"); return parseInt(p[0], 10) * 60 + parseInt(p[1], 10); }
+/* ใช้เลือกคลื่นให้ช่วงได้: ต้องมีในรายชื่อ และไม่ใช่ "ลิงก์ของฉัน" */
+function timerStationOk(id) {
+    var i;
+    if (id === "custom_stream") { return false; }
+    for (i = 0; i < RADIO_STATIONS.length; i++) { if (RADIO_STATIONS[i].id === id) { return true; } }
+    return false;
+}
+function timerDefaultSlot(k) {
+    var st = RADIO_STATIONS[TIMER_DEFAULT_STATIONS[k]];
+    return { en: false, from: TIMER_DEFAULT_TIMES[k][0], to: TIMER_DEFAULT_TIMES[k][1], st: st ? st.id : RADIO_STATIONS[0].id };
+}
+/* ตอนนี้ (now) อยู่ในช่วงนี้ไหม: ช่วงข้ามเที่ยงคืน ส่วนหลังเที่ยงคืนนับเป็นของวันที่เริ่ม (วันก่อนหน้า) */
+function timerSlotActive(s, now) {
+    if (!s.en || s.from === s.to) { return false; }
+    var cur = now.getHours() * 60 + now.getMinutes(), f = toMinutes(s.from), t = toMinutes(s.to), day = now.getDay();
+    if (f < t) { return cur >= f && cur < t && timerCfg.days.charAt(day) === "1"; }
+    if (cur >= f) { return timerCfg.days.charAt(day) === "1"; }
+    return cur < t && timerCfg.days.charAt((day + 6) % 7) === "1";
+}
+function timerActiveIndex(now) {
+    var i;
+    for (i = 0; i < timerCfg.slots.length; i++) { if (timerSlotActive(timerCfg.slots[i], now)) { return i; } }
+    return -1;
+}
 function nextTimerEvent(now) {
-    if (timerCfg.sleepAt) { var s = new Date(timerCfg.sleepAt); return "ปิด " + padZero(s.getHours()) + ":" + padZero(s.getMinutes()); }
-    var cur = now.getHours() * 60 + now.getMinutes(), best = -1, label = "", i, day;
-    function consider(en, time, word) {
-        if (!en) { return; }
-        var at = i * 1440 + toMinutes(time);
-        if (at > cur && (best < 0 || at < best)) {
-            best = at;
-            label = word + " " + time + (i === 0 ? "" : (i === 1 ? " พรุ่งนี้" : " " + TIMER_DAY_NAMES[day]));
-        }
+    if (timerCfg.sleepAt) { var sl = new Date(timerCfg.sleepAt); return "ปิด " + padZero(sl.getHours()) + ":" + padZero(sl.getMinutes()); }
+    var cur = now.getHours() * 60 + now.getMinutes(), best = -1, label = "", i, k, s, f, t, day;
+    function consider(at, word, time) {
+        if (at <= cur || (best >= 0 && at >= best)) { return; }
+        best = at;
+        var d = Math.floor(at / 1440);
+        label = word + " " + time + (d === 0 ? "" : (d === 1 ? " พรุ่งนี้" : " " + TIMER_DAY_NAMES[(now.getDay() + d) % 7]));
     }
-    for (i = 0; i <= 7 && best < 0; i++) {
-        day = (now.getDay() + i) % 7;
+    for (i = -1; i <= 7; i++) {   /* -1 = วันก่อนหน้า: ช่วงข้ามเที่ยงคืนที่เริ่มเมื่อวาน ยังมีเวลาจบเป็นของวันนี้ */
+        day = (now.getDay() + i + 7) % 7;
         if (timerCfg.days.charAt(day) !== "1") { continue; }
-        consider(timerCfg.onEn, timerCfg.on, "เปิด");
-        consider(timerCfg.offEn, timerCfg.off, "ปิด");
+        for (k = 0; k < timerCfg.slots.length; k++) {
+            s = timerCfg.slots[k];
+            if (!s.en || s.from === s.to) { continue; }
+            f = toMinutes(s.from); t = toMinutes(s.to);
+            consider(i * 1440 + f, "เปิด", s.from);
+            consider(i * 1440 + t + (t < f ? 1440 : 0), "ปิด", s.to);
+        }
     }
     return label;
 }
 function renderTimer(message) {
-    var i, html = "", next = nextTimerEvent(new Date());
+    var i, html = "", now = new Date(), next = nextTimerEvent(now), s, el;
+    if (message !== undefined) { tmMsg = message; }
     for (i = 0; i < 7; i++) {
         html += '<button type="button" class="btn' + (timerCfg.days.charAt(i) === "1" ? " btn-p" : "") + '" onclick="toggleTimerDay(' + i + ')">' + TIMER_DAY_NAMES[i] + "</button>";
     }
     setIfChanged("tm-days", html);
-    $("sw-tm-on").className = "sw" + (timerCfg.onEn ? " on" : "");
-    $("sw-tm-off").className = "sw" + (timerCfg.offEn ? " on" : "");
-    if (document.activeElement !== $("tm-on")) { $("tm-on").value = timerCfg.on; }
-    if (document.activeElement !== $("tm-off")) { $("tm-off").value = timerCfg.off; }
-    setText("tm-status", message || (next ? "บันทึกแล้ว · ครั้งถัดไป: " + next : "ยังไม่ได้ตั้งเวลา"));
+    for (i = 0; i < TIMER_SLOTS; i++) {
+        s = timerCfg.slots[i];
+        $("sw-ts" + i).className = "sw" + (s.en ? " on" : "");
+        el = $("ts-from-" + i); if (document.activeElement !== el) { el.value = s.from; }
+        el = $("ts-to-" + i); if (document.activeElement !== el) { el.value = s.to; }
+        el = $("ts-st-" + i); if (document.activeElement !== el) { el.value = s.st; }
+    }
+    setText("tm-status", tmMsg || ((timerCfg.act >= 0 ? "ตอนนี้อยู่ในช่วง " + (timerCfg.act + 1) + " · " : "") + (next ? "บันทึกแล้ว · ครั้งถัดไป: " + next : "ยังไม่ได้ตั้งเวลา")));
     var badge = next ? " \u00a0|\u00a0 \u23F0 " + next : "";
     if (badge !== appState.timerBadge) {
         appState.timerBadge = badge;
@@ -2137,22 +2176,36 @@ function renderTimer(message) {
         syncFullClock();
     }
 }
-function onTimeInput(id, field) {
-    var v = parseTime($(id).value);
-    if (!v) { $(id).value = timerCfg[field]; renderTimer("เวลาไม่ถูกต้อง — พิมพ์เช่น 06:30"); return; }
-    if (v !== timerCfg[field]) { timerCfg[field] = v; timerCfg[field === "on" ? "onEn" : "offEn"] = true; saveTimer(); }
-    $(id).value = v;
-    renderTimer();
+/* หลังแก้ค่าใดๆ: บันทึก แล้วเช็กทันทีว่าช่วงเปลี่ยนไหม (k = ช่วงที่เพิ่งแก้ ใช้เตือนถ้าเวลาเริ่ม = เวลาจบ) */
+function timerChanged(k) {
+    var s = k >= 0 ? timerCfg.slots[k] : null;
+    tmMsg = (s && s.en && s.from === s.to) ? "ช่วง " + (k + 1) + ": เวลาเริ่มกับเวลาจบเท่ากัน ช่วงนี้จึงยังไม่ทำงาน" : "";
+    saveTimer();
+    timerTick(true);
 }
-function toggleTimer(name) { timerCfg[name] = !timerCfg[name]; saveTimer(); renderTimer(); }
-function setTimerDays(days) { timerCfg.days = days; saveTimer(); renderTimer(); }
+function onSlotTime(k, field) {
+    var id = "ts-" + field + "-" + k, v = parseTime($(id).value), s = timerCfg.slots[k];
+    if (!v) { $(id).value = s[field]; renderTimer("เวลาไม่ถูกต้อง — พิมพ์เช่น 06:30"); return; }
+    if (v !== s[field]) { s[field] = v; s.en = true; }
+    $(id).value = v;
+    timerChanged(k);
+}
+function toggleSlot(k) { timerCfg.slots[k].en = !timerCfg.slots[k].en; timerChanged(k); }
+function onSlotStation(k) {
+    var v = $("ts-st-" + k).value;
+    if (!timerStationOk(v)) { return; }
+    timerCfg.slots[k].st = v;
+    timerChanged(k);
+    if (timerCfg.act === k) { timerSwitchTo(k); }   /* ช่วงนี้กำลังทำงานอยู่: เปลี่ยนคลื่นให้ทันที */
+}
+function setTimerDays(days) { timerCfg.days = days; timerChanged(-1); }
 function toggleTimerDay(i) {
     var d = timerCfg.days;
     setTimerDays(d.substr(0, i) + (d.charAt(i) === "1" ? "0" : "1") + d.substr(i + 1));
 }
 function setSleep(minutes) {
     timerCfg.sleepAt = minutes ? new Date().getTime() + minutes * 60000 : 0;
-    saveTimer(); renderTimer();
+    timerChanged(-1);
 }
 function timerStopRadio() {
     endAutoResume(); clearRadioTimers();
@@ -2165,28 +2218,71 @@ function timerStartRadio() {
     setRadioIntent(true);
     autoResumeRadio();   /* if the browser blocks sound, it asks for one tap */
 }
+/* เริ่มช่วง k: เลือกคลื่นของช่วงนั้น แล้วเปิด (ถ้ากำลังเล่นคลื่นอื่นอยู่ เปลี่ยนคลื่นแล้วเล่นต่อทันที) */
+function timerSwitchTo(k) {
+    var id = timerCfg.slots[k].st, playing = appState.isPlaying || appState.radioMode === "connecting" || appState.radioMode === "playing";
+    if (!timerStationOk(id)) { id = appState.radioId; }
+    if (id !== appState.radioId) { selectStation(id, playing); }
+    $("radio-search").value = "";
+    populateRadioSelect("");
+    if (!playing) { timerStartRadio(); }
+}
+/* ช่วงเปลี่ยน: prev = ช่วงเดิม, a = ช่วงใหม่ (-1 = ไม่มี) */
+function timerApply(prev, a) {
+    if (a >= 0) { timerSwitchTo(a); }
+    else if (prev >= 0) { timerStopRadio(); }
+}
 var tmLastMin = -1;
 function timerTick(force) {
-    var now = new Date(), cur = now.getHours() * 60 + now.getMinutes(), changed = !!force;
-    function due(en, time, last) {
-        var late = cur - toMinutes(time), stamp = dateKey(now) + " " + time;
-        if (!en || timerCfg.days.charAt(now.getDay()) !== "1" || late < 0 || late > 3 || timerCfg[last] === stamp) { return false; }   /* เผื่อเครื่องหน่วง/พักจอได้ 3 นาที */
-        timerCfg[last] = stamp; saveTimer();
-        return true;
-    }
-    if (due(timerCfg.onEn, timerCfg.on, "lastOn")) { timerStartRadio(); changed = true; }
-    if (due(timerCfg.offEn, timerCfg.off, "lastOff")) { timerStopRadio(); changed = true; }
+    var now = new Date(), cur = now.getHours() * 60 + now.getMinutes(), changed = !!force, a = timerActiveIndex(now);
+    if (a !== timerCfg.act) { timerApply(timerCfg.act, a); timerCfg.act = a; saveTimer(); changed = true; }
     if (timerCfg.sleepAt && now.getTime() >= timerCfg.sleepAt) { timerCfg.sleepAt = 0; saveTimer(); timerStopRadio(); changed = true; }
     if (cur !== tmLastMin) { tmLastMin = cur; changed = true; }   /* วาดหน้าตั้งเวลาใหม่เฉพาะตอนเปลี่ยนนาที ไม่ใช่ทุกวินาที */
-    if (changed) { renderTimer($("tm-status").innerHTML.indexOf("เวลาไม่ถูกต้อง") === 0 ? "เวลาไม่ถูกต้อง — พิมพ์เช่น 06:30" : ""); }
+    if (changed) { renderTimer(); }
+}
+function buildSlotStationOptions() {
+    var i, k, html = "";
+    for (i = 0; i < RADIO_STATIONS.length; i++) {
+        if (RADIO_STATIONS[i].id !== "custom_stream") { html += '<option value="' + RADIO_STATIONS[i].id + '">' + (i + 1) + ". " + escHtml(RADIO_STATIONS[i].name) + "</option>"; }
+    }
+    for (k = 0; k < TIMER_SLOTS; k++) { $("ts-st-" + k).innerHTML = html; }
+}
+function wireSlot(k) {
+    $("ts-from-" + k).addEventListener("change", function () { onSlotTime(k, "from"); }, false);
+    $("ts-to-" + k).addEventListener("change", function () { onSlotTime(k, "to"); }, false);
 }
 function initTimer() {
+    var i, c, cs, s, migrated = false;
+    for (i = 0; i < TIMER_SLOTS; i++) { timerCfg.slots.push(timerDefaultSlot(i)); }
+    buildSlotStationOptions();
     try {
-        var c = JSON.parse(loadPref(TIMER_KEY, "null")), k;
-        if (c) { for (k in timerCfg) { if (c.hasOwnProperty(k)) { timerCfg[k] = c[k]; } } }
+        c = JSON.parse(loadPref(TIMER_KEY, "null"));
+        if (c && typeof c === "object") {
+            if (typeof c.days === "string" && /^[01]{7}$/.test(c.days)) { timerCfg.days = c.days; }
+            if (typeof c.sleepAt === "number") { timerCfg.sleepAt = c.sleepAt; }
+            if (c.slots && c.slots.length) {
+                for (i = 0; i < TIMER_SLOTS; i++) {
+                    cs = c.slots[i]; s = timerCfg.slots[i];
+                    if (!cs) { continue; }
+                    if (parseTime(cs.from)) { s.from = parseTime(cs.from); }
+                    if (parseTime(cs.to)) { s.to = parseTime(cs.to); }
+                    if (timerStationOk(cs.st)) { s.st = cs.st; }
+                    s.en = cs.en === true;
+                }
+                if (typeof c.act === "number" && c.act >= -1 && c.act < TIMER_SLOTS && c.act % 1 === 0) { timerCfg.act = c.act; }
+            } else if (c.on || c.off) {
+                /* ค่าเก่า (เปิดเวลา/ปิดเวลา อย่างละช่อง) -> แปลงเป็นช่วงที่ 1 ครั้งเดียว: ใช้ได้เมื่อเปิดทั้งสองช่อง */
+                s = timerCfg.slots[0];
+                if (parseTime(c.on)) { s.from = parseTime(c.on); }
+                if (parseTime(c.off)) { s.to = parseTime(c.off); }
+                if (timerStationOk(appState.radioId)) { s.st = appState.radioId; }
+                s.en = c.onEn === true && c.offEn === true;
+                migrated = true;
+            }
+        }
     } catch (e) {}
-    $("tm-on").addEventListener("change", function () { onTimeInput("tm-on", "on"); }, false);
-    $("tm-off").addEventListener("change", function () { onTimeInput("tm-off", "off"); }, false);
+    for (i = 0; i < TIMER_SLOTS; i++) { wireSlot(i); }
+    if (migrated) { saveTimer(); }   /* บันทึกเป็นรูปแบบใหม่ ค่าเก่าหายไปเอง */
     /* a sleep timer that ran out while the page was closed: keep the radio off */
     if (timerCfg.sleepAt && new Date().getTime() >= timerCfg.sleepAt) { timerCfg.sleepAt = 0; saveTimer(); timerStopRadio(); }
     timerTick(true);

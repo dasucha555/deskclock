@@ -354,7 +354,15 @@ body.narrow .slot.rainslot { width: 99%; }
 .tm-row input[type="text"] { width: 7rem; text-align: center; vertical-align: middle; }
 .tm-row b { display: inline-block; min-width: 4.5rem; font-size: 15px; }
 .tm-row .sw { margin-top: 6px; }
-.panel .tm-days .btn { margin: 0 4px 6px 0; min-width: 2.6rem; }/* ---------- Added: football ---------- */
+.panel .tm-days .btn { margin: 0 4px 6px 0; min-width: 2.6rem; }
+/* ตั้งเวลาวิทยุ 3 ช่วง: สวิตช์ + เวลาเริ่ม – เวลาจบ + เลือกคลื่น */
+.ts-block { padding: 8px 0 10px; border-bottom: 1px solid rgba(128,128,128,0.15); }
+.ts-row { overflow: hidden; }
+.ts-row b { display: inline-block; min-width: 3.6rem; font-size: 15px; }
+.ts-row input[type="text"] { width: 5.4rem; text-align: center; vertical-align: middle; }
+.ts-row .ts-dash { display: inline-block; margin: 0 6px; vertical-align: middle; }
+.ts-row .sw { margin-top: 0; }
+/* ---------- Added: football ---------- */
 .fb-logo { display: inline-block; position: relative; width: 2.1em; height: 2.1em; border-radius: 50%; vertical-align: middle; overflow: hidden;
            text-align: center; line-height: 2.1em; margin: 0 0.3em; border: 1px solid rgba(128,128,128,0.45); }
 .fb-logo i { font-style: normal; font-weight: 800; font-size: 0.62em; vertical-align: top; }
@@ -614,7 +622,7 @@ body.narrow #fc-lunar { white-space: normal; line-height: 1.6; padding-left: 0; 
 #nav-next { right: 0.4rem; }
 #topbar { width: calc(100% - 8.4rem); margin: 0 2.8rem 0 5.6rem; }
 #fc-top { margin-left: 5.6rem; margin-right: 2.8rem; }
-#pg3 .mh, #pg4 .mh, #pg5 .mh { width: calc(100% - 8.4rem); margin-left: 5.6rem; }
+#pg9 .mh, #pg3 .mh, #pg4 .mh, #pg5 .mh { width: calc(100% - 8.4rem); margin-left: 5.6rem; }
 /* กลุ่มปุ่มวิทยุ: ⏮ ‹ [วิทยุ] › อยู่ในกรอบเดียวกัน */
 .rg { display: inline-block; white-space: nowrap; padding: 0.15rem 0.2rem; border-radius: 0.9rem; background: rgba(0,0,0,0.08); border: 1px solid rgba(0,0,0,0.12); vertical-align: middle; }
 .rg .btn { margin: 0 0.1rem; }
