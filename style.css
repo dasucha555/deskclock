@@ -51,7 +51,7 @@ body.theme-black input[type="text"], body.theme-black select { background: #0e11
        line-height: 1.1rem; margin-left: 0.3rem; color: #fff; vertical-align: 0.05rem; }
 .tag-phra { background: #F9A825; }
 .tag-hol { background: #E53935; }
-#corner { float: right; text-align: right; white-space: nowrap; padding-top: 0.45rem; max-width: 38%; overflow: hidden; }
+#corner { float: right; text-align: right; white-space: nowrap; padding-top: 0.45rem; max-width: 64%; overflow: hidden; }
 #radio-mini { display: inline-block; font-size: 0.72rem; margin-left: 0.3rem; vertical-align: middle; max-width: 7rem;
               white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #status-dot { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #9aa0a6; margin-right: 0.2rem; vertical-align: middle; }
@@ -259,7 +259,7 @@ body.narrow .chip { margin-bottom: 0.3rem; }
 #fc-lunar { font-size: 1rem; line-height: 1.4rem; padding-left: 2.1rem; white-space: nowrap; overflow: hidden; }
 #fc-lunar #sub-info, #fc-lunar .sub { margin-left: 0.9rem; }
 #fc-dot { display: inline-block; width: 1.4rem; height: 1.4rem; border-radius: 50%; vertical-align: -0.2rem; margin-right: 0.6rem; }
-#fc-btn, #fc-radio, #fc-nav, #fc-net { float: right; margin-top: 0.4rem; margin-left: 0.4rem; }
+#fc-btn, #fc-rg, #fc-net { float: right; margin-top: 0.4rem; margin-left: 0.4rem; }
 .btn.on { background: #039BE5; color: #fff; border-color: #039BE5; }
 #resume-tip { display: none; position: fixed; left: 50%; bottom: 1.2rem; width: 22rem; margin-left: -11rem; z-index: 45;
   background: #039BE5; color: #fff; border-radius: 1rem; padding: 0.7rem 1rem; text-align: center; font-size: 1.05rem; line-height: 1.4;
@@ -598,19 +598,35 @@ body.narrow #fb-list.fb-c3 { font-size: 0.75rem; }
 #fc-lunar .fc-time { font-size: 1.15em; font-weight: 800; margin-right: 0.9rem; }
 
 /* จอแคบ (มือถือแนวตั้ง): ส่วนหัวยืดความสูงตามเนื้อหา ปุ่มอยู่แถวบน วันที่ แถบตะวัน และบรรทัดวันขึ้นค่ำเรียงลงมา */
-body.narrow #fc-top, body.narrow .gh { height: auto; overflow: visible; }
-body.narrow #fc-btn, body.narrow #fc-radio, body.narrow #fc-nav, body.narrow #fc-net { float: none; display: inline-block; margin: 0.2rem 0.4rem 0.2rem 0; }
+body.narrow #fc-top { height: auto; overflow: visible; }
+body.narrow #fc-btn, body.narrow #fc-rg, body.narrow #fc-net { float: none; display: inline-block; margin: 0.2rem 0.4rem 0.2rem 0; }
 body.narrow #fc-date { font-size: 1.3rem; line-height: 1.8rem; }
 body.narrow #fc-dl, body.narrow #fc-dl > span { display: block; }
 body.narrow #fc-sunwrap { padding-left: 0; }
 body.narrow #fc-dot { width: 1.1rem; height: 1.1rem; margin-right: 0.4rem; }
 body.narrow #fc-lunar { white-space: normal; line-height: 1.6; padding-left: 0; }
 
-/* ปุ่ม < > มุมบนซ้าย/ขวา เลื่อนหน้า (ทุกหน้า) · ส่วนหัวเว้นช่องไว้ 2.6rem ไม่ให้ทับกัน */
-.pgnav { position: fixed; top: 0.4rem; z-index: 60; width: 2.2rem; height: 2.2rem; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,0.42); color: #fff;
-         font-size: 1.7rem; line-height: 2rem; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-#nav-prev { left: 0.4rem; }
+/* ปุ่มเลื่อนหน้า (วงกลมสีน้ำเงิน ⌂ ◀ ▶) มุมบนทุกหน้า · ส่วนหัวเว้นช่องไว้ ไม่ให้ทับกัน */
+.pgnav { position: fixed; top: 0.4rem; z-index: 60; width: 2.3rem; height: 2.3rem; padding: 0; border: 2px solid #fff; border-radius: 50%; background: #1565c0; color: #fff;
+         font-size: 1.1rem; line-height: 1.9rem; text-align: center; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.35); -webkit-tap-highlight-color: transparent; }
+#nav-home { left: 0.4rem; font-size: 1.35rem; }
+#nav-prev { left: 3.0rem; }
 #nav-next { right: 0.4rem; }
-#topbar { width: calc(100% - 5.2rem); margin: 0 2.6rem; }
-#fc-top, .gh { margin-left: 2.6rem; margin-right: 2.6rem; }
-#pg3 .mh, #pg4 .mh, #pg5 .mh { width: calc(100% - 5.2rem); margin-left: 2.6rem; }
+#topbar { width: calc(100% - 8.4rem); margin: 0 2.8rem 0 5.6rem; }
+#fc-top { margin-left: 5.6rem; margin-right: 2.8rem; }
+#pg3 .mh, #pg4 .mh, #pg5 .mh { width: calc(100% - 8.4rem); margin-left: 5.6rem; }
+/* กลุ่มปุ่มวิทยุ: ⏮ ‹ [วิทยุ] › อยู่ในกรอบเดียวกัน */
+.rg { display: inline-block; white-space: nowrap; padding: 0.15rem 0.2rem; border-radius: 0.9rem; background: rgba(0,0,0,0.08); border: 1px solid rgba(0,0,0,0.12); vertical-align: middle; }
+.rg .btn { margin: 0 0.1rem; }
+.rg > span { display: inline; }
+/* ส่วนหัวบรรทัดเดียว (ปฏิทิน ข่าว ผลบอล) */
+.gh { height: 2.6rem; overflow: hidden; white-space: nowrap; margin-left: 5.6rem; margin-right: 2.8rem; margin-bottom: 0.2rem; line-height: 2.5rem; font-size: 1.25rem; font-weight: 700; }
+.gh .ghr { float: right; font-weight: 400; line-height: normal; margin-top: 0.15rem; }
+.gh .ghr .btn { font-size: 0.95rem; padding: 0.3rem 0.7rem; margin: 0 0 0 0.3rem; }
+.gh .ghr .rg .btn { margin: 0 0.1rem; }
+.gh .ghdot { display: inline-block; width: 1.1rem; height: 1.1rem; border-radius: 50%; vertical-align: -0.1rem; margin-right: 0.5rem; }
+.gh .ghtime { margin-left: 0.5rem; }
+body.narrow .gh .ghr { display: none; }   /* จอแคบ: ไม่มีที่ ไปใช้ปุ่มวิทยุที่หน้าแรก */
+body.narrow .gh { font-size: 1.1rem; }
+body.narrow #corner { white-space: normal; overflow: visible; max-width: 100%; }
+body.narrow #corner .btn { margin-bottom: 0.2rem; }

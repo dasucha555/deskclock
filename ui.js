@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 27;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 28;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -315,22 +315,19 @@ function layoutFullClock() {
 }
 /* เทียบกับข้อความที่ใส่ครั้งก่อน ไม่เทียบกับ innerHTML (เบราว์เซอร์แปลงรูปแบบ และ onload เปลี่ยน style ทำให้ไม่เคยตรง → โลโก้กระพริบ) */
 function setIfChanged(id, html) { var el = $(id); if (el && el.lastHtml !== html) { el.lastHtml = html; el.innerHTML = html; return true; } return false; }
-/* ส่วนหัว (วันที่ แถบตะวัน ปุ่ม และบรรทัดวันขึ้นค่ำ) สำเนาไว้บนหน้าปฏิทิน ข่าว ผลบอล ให้เหมือน Full Clock
-   ใช้ id ซ้ำกับต้นฉบับโดยตั้งใจ: CSS ใช้ร่วมกันได้ ส่วนโค้ดที่หาด้วย getElementById จะได้ต้นฉบับใน pg0 ซึ่งอยู่ก่อนเสมอ */
+/* ส่วนหัวบรรทัดเดียวบนหน้าปฏิทิน ข่าว ผลบอล: (สีวัน) วันศุกร์ที่ 18 ธ.ค. 2569 [07:32] และถ้าจอกว้างมีปุ่มวิทยุ/Net ทางขวา
+   ปุ่มคัดลอกจากต้นฉบับใน Full Clock โดยใช้ id ซ้ำตั้งใจ: CSS ใช้ร่วมกันได้ ส่วนโค้ดที่หาด้วย getElementById ได้ต้นฉบับใน pg0 ซึ่งอยู่ก่อนเสมอ
+   ไม่เช็กทุกวินาที: เรียกจาก syncFullClock (ทุกนาที/เมื่อข้อมูลมา) และตอนสถานะวิทยุ/เน็ตเปลี่ยน */
 var GH_IDS = ["gh2", "gh8", "gh6", "gh7"];
 function syncHeaders() {
-    var src = $("fc-top"), key, i, el, b;
-    if (!src) { return; }
-    key = src.innerHTML + "|" + (appState.fullClock ? 1 : 0);
-    if (appState.ghKey === key) { return; }
-    appState.ghKey = key;
-    for (i = 0; i < GH_IDS.length; i++) {
-        el = $(GH_IDS[i]);
-        if (!el) { continue; }
-        el.innerHTML = src.innerHTML;
-        b = el.getElementsByTagName("button")[0];
-        if (b) { b.innerHTML = appState.fullClock ? "&#9638; หน้ารวม" : "&#9974; Full"; }   /* ปุ่มสลับ Full Clock ↔ หน้ารวม */
-    }
+    var i, el, now = new Date(), dot = $("fc-dot"), rg = $("fc-rg"), net = $("fc-net"), html;
+    html = '<span class="ghr">' + (net ? net.outerHTML : "") + (rg ? rg.outerHTML : "") + "</span>" +
+           '<span class="ghd"><span class="ghdot" style="background-color:' + (dot ? dot.style.backgroundColor : "#999") + ';"></span>' +
+           THAI_DAYS[now.getDay()].name + "ที่ " + now.getDate() + " " + THAI_MONTHS_SHORT[now.getMonth()] + " " + (now.getFullYear() + 543) +
+           ' <b class="ghtime">' + padZero(now.getHours()) + ":" + padZero(now.getMinutes()) + "</b></span>";
+    if (appState.ghKey === html) { return; }
+    appState.ghKey = html;
+    for (i = 0; i < GH_IDS.length; i++) { el = $(GH_IDS[i]); if (el) { el.innerHTML = html; } }
 }
 function syncFullClock() {
     var chg = false;
@@ -355,6 +352,8 @@ function syncFullClock() {
     var ex = $("fc-extra"), changed = ex.innerHTML !== extra;
     ex.innerHTML = extra;
     if (changed || chg) { layoutFullClock(); }
+    syncHeaders();
+    layoutWatch();   /* ความสูงเปลี่ยนจริงเท่านั้นถึงจัดใหม่ · เรียกเมื่อมีข้อมูลมา/ทุกนาที ไม่ใช่ทุกวินาที */
 }
 function fitClock(mainH) {
     var el = $("clock"), left = $("left");
@@ -441,7 +440,6 @@ function setBg(v) {
 
 function updateClockAndDate() {
     var now = new Date();
-    layoutWatch();
     if (appState.newsPool.news) { if (appState.newsSlot !== newsSlotKey(now) + ":" + now.getHours()) { updateNewsVisibility(now); } }
     var minuteKey = now.getHours() + ":" + now.getMinutes() + ":" + now.getDate();
     if (minuteKey === appState.lastMinuteKey) { return; }
@@ -594,7 +592,7 @@ function layoutBigCal() {
     var w = window.innerWidth, h = window.innerHeight, rem = 16 * appState.scale;
     page.style.height = h + "px";
     var rows = appState.calRows || 6;
-    var avail = h - rem * 0.5 - ($("gh2").offsetHeight > 0 ? $("gh2").offsetHeight + rem * 0.3 : rem * 3.9) - $("bc-head").offsetHeight - rem * 1.8 - rem * 1.7 - 2;   /* 3.9rem = ส่วนหัวด้านบน */
+    var avail = h - rem * 0.5 - ($("gh2").offsetHeight > 0 ? $("gh2").offsetHeight + rem * 0.3 : rem * 2.8) - $("bc-head").offsetHeight - rem * 1.8 - rem * 1.7 - 2;   /* 2.8rem = ส่วนหัวบรรทัดเดียวด้านบน */
     var cellH = Math.max(rem * 2.5, Math.floor(avail / rows));
     var cellW = (w - rem * 2) / 7;
     tbl.style.fontSize = Math.floor(Math.min(cellH * 0.62, cellW * 0.55)) + "px";
@@ -653,7 +651,8 @@ function layoutPager(w, h) {
     updateDots();
 }
 function updateDots() {
-    var d = $("dots"), i, spans, n = pageCount(), pv = $("nav-prev"), nx = $("nav-next");
+    var d = $("dots"), i, spans, n = pageCount(), pv = $("nav-prev"), nx = $("nav-next"), hm = $("nav-home");
+    if (hm) { hm.style.opacity = appState.page > 0 ? "1" : "0.3"; hm.disabled = appState.page <= 0; }
     if (pv) { pv.style.opacity = appState.page > 0 ? "1" : "0.25"; pv.disabled = appState.page <= 0; }   /* ปุ่ม < > มุมบน เลื่อนหน้า */
     if (nx) { nx.style.opacity = appState.page < n - 1 ? "1" : "0.25"; nx.disabled = appState.page >= n - 1; }
     if (!d) { return; }
@@ -1468,12 +1467,12 @@ function updateStationLabels() {
 function updatePlayButtonLabel() {
     var b = $("btn-play"), f = $("fc-radio"), on = appState.isPlaying;
     if (b) { b.innerHTML = on ? "หยุดวิทยุ" : "เล่นวิทยุ"; }
-    var nav = $("radio-nav"), chk = $("btn-check"), wanted = !!appState.radioWanted, fnav = $("fc-nav");
-    if (nav) { nav.style.display = wanted ? "inline" : "none"; }
-    if (fnav) { fnav.style.display = wanted ? "inline" : "none"; }
+    var nav = $("radio-nav"), chk = $("btn-check"), wanted = !!appState.radioWanted, fnav = $("fc-nav"), ids = ["radio-nav", "radio-nav2", "fc-nav", "fc-nav2"], k;
+    for (k = 0; k < ids.length; k++) { if ($(ids[k])) { $(ids[k]).style.display = wanted ? "inline" : "none"; } }
     if (chk) { chk.style.display = wanted ? "none" : ""; }
     updateStationLabels();
     if (f) { f.innerHTML = on ? "♪ วิทยุ: เปิด" : "♪ วิทยุ: ปิด"; f.className = on ? "btn on" : "btn"; }
+    syncHeaders();
 }
 /* Remember whether the radio is on, and turn it back on when the page opens again.
    Browsers (iOS always) block sound until the first touch, so if the automatic start is blocked
@@ -1596,6 +1595,7 @@ function updateNetButtons() {
         b = $(ids[i]);
         if (b) { b.innerHTML = off ? "Net Off" : "Net On"; b.className = "btn " + (off ? "net-off" : "net-on"); }
     }
+    syncHeaders();
 }
 function toggleNet() {
     var audio;
@@ -2241,7 +2241,6 @@ function initDashboard() {
 /* รวมงานรายวินาที: ครอบ try แยก ถ้าตัวหนึ่งพังตัวอื่นยังทำงานต่อ */
 function mainTick() {
     try { updateClockAndDate(); } catch (e1) {}
-    try { syncHeaders(); } catch (e4) {}
     try { timerTick(false); } catch (e2) {}
     try { chimeTick(); } catch (e3) {}
 }
