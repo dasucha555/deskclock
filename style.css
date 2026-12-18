@@ -362,6 +362,12 @@ body.narrow .slot.rainslot { width: 99%; }
 .ts-row input[type="text"] { width: 5.4rem; text-align: center; vertical-align: middle; }
 .ts-row .ts-dash { display: inline-block; margin: 0 6px; vertical-align: middle; }
 .ts-row .sw { margin-top: 0; }
+/* โหมดวิทยุอัตโนมัติ: ปุ่มเลือกโหมด 3 แบบ + รายการวนลูป */
+.md-btns { overflow: hidden; }
+.md-btns .btn { float: left; width: 31%; margin: 0 2% 0 0; text-align: center; }
+.lp-row { padding: 4px 0; overflow: hidden; }
+.lp-row b { display: block; font-size: 13px; }
+.lp-row select { margin-top: 2px; }
 /* ---------- Added: football ---------- */
 .fb-logo { display: inline-block; position: relative; width: 2.1em; height: 2.1em; border-radius: 50%; vertical-align: middle; overflow: hidden;
            text-align: center; line-height: 2.1em; margin: 0 0.3em; border: 1px solid rgba(128,128,128,0.45); }

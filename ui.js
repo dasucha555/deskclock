@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 30;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 31;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -398,6 +398,7 @@ function checkDailyReload(now) {
     if (now.getHours() !== 4 || now.getMinutes() < 30 || now.getMinutes() > 40) { return; }   /* มี reloadDay กันรีโหลดซ้ำ */
     if (new Date().getTime() - appState.loadedAt < 5 * 60 * 1000) { return; }
     if (appState.isPlaying || appState.radioMode !== "idle") { return; }
+    if (timerBlocksReload()) { return; }   /* โหมดตั้งเวลาและมีช่วงที่เปิดอยู่: ไม่รีโหลด เพื่อให้เสียงปลุกไม่ต้องรอแตะจอ */
     var dk = dateKey(now);
     if (loadPref(STORAGE_KEYS.reloadDay, "") === dk) { return; }
     savePref(STORAGE_KEYS.reloadDay, dk);
@@ -1551,7 +1552,7 @@ function autoResumeRadio() {
     appState.autoResume = true;
     startStation(false);
     /* Old Safari/Android give no signal when sound is blocked: if nothing plays within 6 s, ask for a tap */
-    if (!appState.playGivesPromise) {
+    if (!appState.playGivesPromise && !appState.audioUnlocked) {   /* เล่นสำเร็จแล้วครั้งหนึ่ง = ปลดล็อกแล้ว ไม่ต้องเดาว่าโดนบล็อก */
         appState.autoTimer = setTimeout(function () { appState.autoTimer = null; onAutoplayBlocked(); }, 6000);
     }
 }
@@ -1618,7 +1619,9 @@ function radioRetrySchedule() {
     }, waits[Math.min(n, waits.length - 1)] * 1000);
 }
 function onNetOnline() {
-    if (appState.netOff || !appState.radioWanted || appState.isPlaying || appState.radioMode !== "idle") { return; }
+    if (appState.netOff || !appState.radioWanted) { return; }
+    if (appState.isPlaying && appState.radioMode === "playing") { radioWatchNudge(); return; }   /* ค้างที่ "กำลังเล่น": ให้ตัวเฝ้าเสียงต่อใหม่เร็วขึ้นถ้าเสียงไม่ขยับ */
+    if (appState.isPlaying || appState.radioMode !== "idle") { return; }
     radioRetryReset();
     autoResumeRadio();
 }
@@ -1663,6 +1666,7 @@ function onAudioPlaying() {
     }
     if (appState.radioMode === "connecting" || appState.radioMode === "playing") {
         appState.radioMode = "playing"; appState.isPlaying = true; appState.reconnectCount = 0;
+        appState.audioUnlocked = true; radioWatchReset();
         endAutoResume();
         if (audio) { audio.muted = false; }
         updatePlayButtonLabel();
@@ -1827,6 +1831,7 @@ function onRadioDropdownChange() {
     selectStation(sel.value, appState.isPlaying);
 }
 function selectStation(id, wasPlaying) {
+    loopNoteStation(id);
     appState.radioId = id; savePref(STORAGE_KEYS.radioId, appState.radioId);
     updateStationLabels();
     if (wasPlaying) { startStation(false); }
@@ -2087,17 +2092,25 @@ function rainNotice(now) {
            "</b><span>ช่วงเวลา " + (from === idx ? "ตอนนี้" : timeFromIso(times[from])) + " – " + timeFromIso(end) + " น.</span></div>";
 }
 
-/* ===================== Radio timer: 3 time slots, each with its own station (saved on this device) ===================== */
-/* แต่ละช่วงมี ติ๊กเปิดใช้ + เวลาเริ่ม + เวลาจบ + คลื่น · ถึงเวลาเริ่ม = เปิดคลื่นนั้น · ถึงเวลาจบ = ปิด · ข้ามเที่ยงคืนได้ (22:00 – 04:00)
-   ทำงานแบบ "ตอนนี้อยู่ในช่วงไหน" ไม่ใช่จับเวลาเปิด/ปิดแยกกัน จึงไม่ชนกันเมื่อช่วงต่อกันพอดี และเปิดหน้าใหม่กลางช่วงก็ยังถูกต้อง
-   ถ้าเวลาทับกัน ใช้ช่วงบนก่อน · ปุ่มเล่น/หยุดเอง ไม่ถูกแย่ง เพราะระบบทำงานเฉพาะตอนช่วงเปลี่ยน */
+/* ===================== Radio automation: 3 modes (เล่นปกติ / ตั้งเวลา / วนลูป) + silence watchdog (saved on this device) ===================== */
+/* เลือกได้ทีละโหมด:
+   normal = ไม่ทำอะไรอัตโนมัติ
+   timer  = 5 ช่วง แต่ละช่วงมี ติ๊กเปิดใช้ + เวลาเริ่ม + เวลาจบ + คลื่น · ถึงเวลาเริ่ม = เปิดคลื่นนั้น · ถึงเวลาจบ = ปิด · ข้ามเที่ยงคืนได้
+          ทำงานแบบ "ตอนนี้อยู่ในช่วงไหน" ไม่ใช่จับเวลาเปิด/ปิดแยกกัน จึงไม่ชนกันเมื่อช่วงต่อกันพอดี · เวลาทับกัน ใช้ช่วงบนก่อน
+   loop   = ขณะวิทยุกำลังเล่น สลับคลื่นไปตามรายการ (10 ช่อง ว่างได้) ทุก N นาที (ขั้นต่ำ 30) · ไม่เปิดวิทยุเอง
+   ปุ่ม "ปิดวิทยุในอีก X นาที" ใช้ได้ทุกโหมด · ค่าของโหมดที่ไม่ได้เลือกยังเก็บไว้ */
 var TIMER_KEY = KEY_PREFIX + "timer";
 var TIMER_DAY_NAMES = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
-var TIMER_SLOTS = 3;
-var TIMER_DEFAULT_TIMES = [["05:00", "06:00"], ["09:00", "22:00"], ["22:00", "04:00"]];
-var TIMER_DEFAULT_STATIONS = [1, 3, 0];   /* ตำแหน่งในรายชื่อสถานี (นับจาก 0): ช่วง 1 = คลื่นที่ 2, ช่วง 2 = คลื่นที่ 4, ช่วง 3 = คลื่นที่ 1 */
-var timerCfg = { slots: [], days: "1111111", sleepAt: 0, act: -1 };   /* act = ช่วงที่ทำงานอยู่ล่าสุด (-1 = ไม่มี) จำไว้เพื่อรู้ว่าเมื่อไหร่ช่วงเปลี่ยน */
+var TIMER_SLOTS = 5;
+var LOOP_SLOTS = 10;
+var LOOP_MIN_MINUTES = 30;
+var LOOP_MAX_MINUTES = 1440;
+var TIMER_DEFAULT_TIMES = [["05:00", "06:00"], ["09:00", "22:00"], ["22:00", "04:00"], ["12:00", "13:00"], ["18:00", "19:00"]];
+var TIMER_DEFAULT_STATIONS = [1, 3, 0, 2, 4];   /* ตำแหน่งในรายชื่อสถานี (นับจาก 0) */
+var timerCfg = { mode: "normal", slots: [], days: "1111111", sleepAt: 0, act: -1, loop: { min: 60, list: [] } };   /* act = ช่วงที่ทำงานอยู่ล่าสุด (-1 = ไม่มี) */
 var tmMsg = "";
+var tmLoopAt = 0;     /* เวลา (ms) ที่เริ่มนับรอบวนลูปล่าสุด — ไม่บันทึก */
+var tmLoopIdx = -1;   /* ตำแหน่งในรายการวนลูปที่เล่นอยู่ล่าสุด — ไม่บันทึก */
 
 function saveTimer() { savePref(TIMER_KEY, JSON.stringify(timerCfg)); }
 /* "6:30", "6.30", "630", "0630" -> "06:30"; anything else -> "" */
@@ -2108,7 +2121,7 @@ function parseTime(text) {
     return (h < 24 && n < 60) ? padZero(h) + ":" + padZero(n) : "";
 }
 function toMinutes(t) { var p = t.split(":"); return parseInt(p[0], 10) * 60 + parseInt(p[1], 10); }
-/* ใช้เลือกคลื่นให้ช่วงได้: ต้องมีในรายชื่อ และไม่ใช่ "ลิงก์ของฉัน" */
+/* ใช้เลือกคลื่นให้ช่วง/วนลูปได้: ต้องมีในรายชื่อ และไม่ใช่ "ลิงก์ของฉัน" */
 function timerStationOk(id) {
     var i;
     if (id === "custom_stream") { return false; }
@@ -2119,6 +2132,15 @@ function timerDefaultSlot(k) {
     var st = RADIO_STATIONS[TIMER_DEFAULT_STATIONS[k]];
     return { en: false, from: TIMER_DEFAULT_TIMES[k][0], to: TIMER_DEFAULT_TIMES[k][1], st: st ? st.id : RADIO_STATIONS[0].id };
 }
+function timerHasEnabledSlot() {
+    var i;
+    for (i = 0; i < timerCfg.slots.length; i++) { if (timerCfg.slots[i].en && timerCfg.slots[i].from !== timerCfg.slots[i].to) { return true; } }
+    return false;
+}
+/* โหมดตั้งเวลา และมีช่วงที่เปิดอยู่: ไม่รีโหลดหน้ารายวัน เพื่อไม่ให้เสียงปลุกต้องรอแตะจอใหม่ */
+function timerBlocksReload() { return timerCfg.mode === "timer" && timerHasEnabledSlot(); }
+
+/* ---------- โหมด "ตั้งเวลา" ---------- */
 /* ตอนนี้ (now) อยู่ในช่วงนี้ไหม: ช่วงข้ามเที่ยงคืน ส่วนหลังเที่ยงคืนนับเป็นของวันที่เริ่ม (วันก่อนหน้า) */
 function timerSlotActive(s, now) {
     if (!s.en || s.from === s.to) { return false; }
@@ -2132,8 +2154,8 @@ function timerActiveIndex(now) {
     for (i = 0; i < timerCfg.slots.length; i++) { if (timerSlotActive(timerCfg.slots[i], now)) { return i; } }
     return -1;
 }
-function nextTimerEvent(now) {
-    if (timerCfg.sleepAt) { var sl = new Date(timerCfg.sleepAt); return "ปิด " + padZero(sl.getHours()) + ":" + padZero(sl.getMinutes()); }
+function nextSlotEvent(now) {
+    if (timerCfg.mode !== "timer") { return ""; }
     var cur = now.getHours() * 60 + now.getMinutes(), best = -1, label = "", i, k, s, f, t, day;
     function consider(at, word, time) {
         if (at <= cur || (best >= 0 && at >= best)) { return; }
@@ -2154,21 +2176,83 @@ function nextTimerEvent(now) {
     }
     return label;
 }
+function sleepLabel() {
+    if (!timerCfg.sleepAt) { return ""; }
+    var sl = new Date(timerCfg.sleepAt);
+    return "ปิด " + padZero(sl.getHours()) + ":" + padZero(sl.getMinutes());
+}
+function nextTimerEvent(now) { return sleepLabel() || nextSlotEvent(now); }
+
+/* ---------- โหมด "วนลูป" ---------- */
+function loopPlaying() { return !!(appState.isPlaying && appState.radioMode === "playing"); }
+/* คลื่นถัดไปในรายการ (ข้ามช่องว่างและคลื่นที่กำลังเล่นอยู่) หรือ null ถ้าไม่มีคลื่นให้สลับ */
+function loopNextId() {
+    var L = timerCfg.loop.list, n = L.length, j, i, id;
+    for (j = 1; j <= n; j++) {
+        i = (tmLoopIdx + j + n * 2) % n;
+        id = L[i];
+        if (id && timerStationOk(id) && id !== appState.radioId) { return { i: i, id: id }; }
+    }
+    return null;
+}
+/* เรียกทุกครั้งที่เปลี่ยนคลื่น (รวมที่กดเองและที่ระบบสลับ): เริ่มนับรอบใหม่ และจำตำแหน่งในรายการ */
+function loopNoteStation(id) {
+    var L = timerCfg.loop.list, i;
+    tmLoopAt = new Date().getTime();
+    for (i = 0; i < L.length; i++) { if (L[i] === id) { tmLoopIdx = i; return; } }
+}
+/* คืน true ถ้ามีการสลับคลื่น */
+function loopTick(now) {
+    if (timerCfg.mode !== "loop") { return false; }
+    var t = now.getTime(), nx;
+    if (!loopPlaying()) { tmLoopAt = t; return false; }   /* นับเมื่อวิทยุเล่นอยู่เท่านั้น */
+    if (t - tmLoopAt < timerCfg.loop.min * 60000) { return false; }
+    tmLoopAt = t;
+    nx = loopNextId();
+    if (!nx) { return false; }
+    tmLoopIdx = nx.i;
+    selectStation(nx.id, true);
+    return true;
+}
+function loopStatusText() {
+    var nx = loopNextId(), left;
+    if (!nx) { return "วนลูป: เลือกคลื่นในรายการอย่างน้อย 2 คลื่น (คนละคลื่น)"; }
+    if (!loopPlaying()) { return "วนลูป: กดเล่นวิทยุ แล้วจะสลับคลื่นทุก " + timerCfg.loop.min + " นาที"; }
+    left = Math.max(0, Math.ceil((tmLoopAt + timerCfg.loop.min * 60000 - new Date().getTime()) / 60000));
+    return "วนลูป: อีก " + left + " นาที สลับไป " + getStationById(nx.id).short;
+}
+
+/* ---------- วาดหน้าตั้งค่า ---------- */
 function renderTimer(message) {
-    var i, html = "", now = new Date(), next = nextTimerEvent(now), s, el;
+    var i, html = "", now = new Date(), next = nextTimerEvent(now), s, el, m = timerCfg.mode, st, ids = ["normal", "timer", "loop"];
     if (message !== undefined) { tmMsg = message; }
-    for (i = 0; i < 7; i++) {
-        html += '<button type="button" class="btn' + (timerCfg.days.charAt(i) === "1" ? " btn-p" : "") + '" onclick="toggleTimerDay(' + i + ')">' + TIMER_DAY_NAMES[i] + "</button>";
+    for (i = 0; i < ids.length; i++) {
+        $("md-btn-" + ids[i]).className = "btn" + (m === ids[i] ? " btn-p" : "");
+        $("md-" + ids[i]).style.display = (m === ids[i]) ? "block" : "none";
     }
-    setIfChanged("tm-days", html);
-    for (i = 0; i < TIMER_SLOTS; i++) {
-        s = timerCfg.slots[i];
-        $("sw-ts" + i).className = "sw" + (s.en ? " on" : "");
-        el = $("ts-from-" + i); if (document.activeElement !== el) { el.value = s.from; }
-        el = $("ts-to-" + i); if (document.activeElement !== el) { el.value = s.to; }
-        el = $("ts-st-" + i); if (document.activeElement !== el) { el.value = s.st; }
+    if (m === "timer") {
+        for (i = 0; i < 7; i++) {
+            html += '<button type="button" class="btn' + (timerCfg.days.charAt(i) === "1" ? " btn-p" : "") + '" onclick="toggleTimerDay(' + i + ')">' + TIMER_DAY_NAMES[i] + "</button>";
+        }
+        setIfChanged("tm-days", html);
+        for (i = 0; i < TIMER_SLOTS; i++) {
+            s = timerCfg.slots[i];
+            $("sw-ts" + i).className = "sw" + (s.en ? " on" : "");
+            el = $("ts-from-" + i); if (document.activeElement !== el) { el.value = s.from; }
+            el = $("ts-to-" + i); if (document.activeElement !== el) { el.value = s.to; }
+            el = $("ts-st-" + i); if (document.activeElement !== el) { el.value = s.st; }
+        }
+    } else if (m === "loop") {
+        el = $("lp-min"); if (document.activeElement !== el) { el.value = String(timerCfg.loop.min); }
+        for (i = 0; i < LOOP_SLOTS; i++) {
+            el = $("lp-st-" + i); if (document.activeElement !== el) { el.value = timerCfg.loop.list[i]; }
+        }
     }
-    setText("tm-status", tmMsg || ((timerCfg.act >= 0 ? "ตอนนี้อยู่ในช่วง " + (timerCfg.act + 1) + " · " : "") + (next ? "บันทึกแล้ว · ครั้งถัดไป: " + next : "ยังไม่ได้ตั้งเวลา")));
+    if (m === "timer") { st = (timerCfg.act >= 0 ? "ตอนนี้อยู่ในช่วง " + (timerCfg.act + 1) + " · " : "") + (nextSlotEvent(now) ? "ครั้งถัดไป: " + nextSlotEvent(now) : "ยังไม่ได้ตั้งเวลา"); }
+    else if (m === "loop") { st = loopStatusText(); }
+    else { st = "เล่นปกติ — ไม่มีการเปิด-ปิดหรือเปลี่ยนคลื่นอัตโนมัติ"; }
+    if (timerCfg.sleepAt) { st = sleepLabel() + " · " + st; }
+    setText("tm-status", tmMsg || st);
     var badge = next ? " \u00a0|\u00a0 \u23F0 " + next : "";
     if (badge !== appState.timerBadge) {
         appState.timerBadge = badge;
@@ -2180,6 +2264,16 @@ function renderTimer(message) {
 function timerChanged(k) {
     var s = k >= 0 ? timerCfg.slots[k] : null;
     tmMsg = (s && s.en && s.from === s.to) ? "ช่วง " + (k + 1) + ": เวลาเริ่มกับเวลาจบเท่ากัน ช่วงนี้จึงยังไม่ทำงาน" : "";
+    saveTimer();
+    timerTick(true);
+}
+function setRadioMode(m) {
+    if (m !== "normal" && m !== "timer" && m !== "loop") { return; }
+    if (m === timerCfg.mode) { return; }
+    timerCfg.mode = m;
+    timerCfg.act = -1;   /* ออกจากโหมดตั้งเวลา: ปล่อยวิทยุเล่นต่อ ไม่ปิดให้ · เข้าโหมดตั้งเวลา: ถ้าอยู่ในช่วงจะเริ่มทันที */
+    tmLoopAt = new Date().getTime();
+    tmMsg = "";
     saveTimer();
     timerTick(true);
 }
@@ -2196,7 +2290,26 @@ function onSlotStation(k) {
     if (!timerStationOk(v)) { return; }
     timerCfg.slots[k].st = v;
     timerChanged(k);
-    if (timerCfg.act === k) { timerSwitchTo(k); }   /* ช่วงนี้กำลังทำงานอยู่: เปลี่ยนคลื่นให้ทันที */
+    if (timerCfg.mode === "timer" && timerCfg.act === k) { timerSwitchTo(k); }   /* ช่วงนี้กำลังทำงานอยู่: เปลี่ยนคลื่นให้ทันที */
+}
+function onLoopMinutes() {
+    var raw = $("lp-min").value.replace(/\s/g, ""), n = /^\d{1,4}$/.test(raw) ? parseInt(raw, 10) : 0, msg = "";
+    if (!n) { $("lp-min").value = String(timerCfg.loop.min); renderTimer("ใส่จำนวนนาทีเป็นตัวเลข เช่น 60"); return; }
+    if (n < LOOP_MIN_MINUTES) { n = LOOP_MIN_MINUTES; msg = "ขั้นต่ำ " + LOOP_MIN_MINUTES + " นาที — ปรับให้แล้ว"; }
+    if (n > LOOP_MAX_MINUTES) { n = LOOP_MAX_MINUTES; msg = "สูงสุด " + LOOP_MAX_MINUTES + " นาที — ปรับให้แล้ว"; }
+    timerCfg.loop.min = n;
+    $("lp-min").value = String(n);
+    tmLoopAt = new Date().getTime();
+    saveTimer();
+    tmMsg = msg;
+    timerTick(true);
+}
+function onLoopStation(k) {
+    var v = $("lp-st-" + k).value;
+    timerCfg.loop.list[k] = (v && timerStationOk(v)) ? v : "";
+    tmMsg = "";
+    saveTimer();
+    timerTick(true);
 }
 function setTimerDays(days) { timerCfg.days = days; timerChanged(-1); }
 function toggleTimerDay(i) {
@@ -2234,26 +2347,51 @@ function timerApply(prev, a) {
 }
 var tmLastMin = -1;
 function timerTick(force) {
-    var now = new Date(), cur = now.getHours() * 60 + now.getMinutes(), changed = !!force, a = timerActiveIndex(now);
+    var now = new Date(), cur = now.getHours() * 60 + now.getMinutes(), changed = !!force, a = timerCfg.mode === "timer" ? timerActiveIndex(now) : -1;
     if (a !== timerCfg.act) { timerApply(timerCfg.act, a); timerCfg.act = a; saveTimer(); changed = true; }
+    if (loopTick(now)) { changed = true; }
     if (timerCfg.sleepAt && now.getTime() >= timerCfg.sleepAt) { timerCfg.sleepAt = 0; saveTimer(); timerStopRadio(); changed = true; }
     if (cur !== tmLastMin) { tmLastMin = cur; changed = true; }   /* วาดหน้าตั้งเวลาใหม่เฉพาะตอนเปลี่ยนนาที ไม่ใช่ทุกวินาที */
     if (changed) { renderTimer(); }
 }
+
+/* ---------- ตัวเฝ้าเสียงเงียบ ----------
+   สตรีมที่ค้างเงียบ ๆ เบราว์เซอร์มักไม่ส่ง error/ended ให้ สถานะจึงยังเป็น "กำลังฟัง" ทั้งที่ไม่มีเสียง
+   เช็กทุกวินาที: ถ้าเวลาเล่น (currentTime) ไม่ขยับเกิน 15 วินาที ให้โหลดสตรีมใหม่เอง (เหมือนกด < >)
+   ตอนเสียงปกติไม่ทำอะไร จึงไม่สะดุด */
+var radioWatch = { t: -1, at: 0 };
+var RADIO_SILENT_MS = 15000;
+function radioWatchReset() { radioWatch.t = -1; radioWatch.at = new Date().getTime(); }
+/* เน็ตเพิ่งกลับมา: ถ้าเสียงยังไม่ขยับ ให้ต่อใหม่เร็วขึ้น (ภายใน ~3 วินาที) */
+function radioWatchNudge() { radioWatch.at = Math.min(radioWatch.at, new Date().getTime() - (RADIO_SILENT_MS - 3000)); }
+function radioWatchTick() {
+    var audio = getAudio(), now = new Date().getTime(), ct;
+    if (!audio || appState.netOff || appState.radioMode !== "playing" || !appState.isPlaying) { radioWatch.t = -1; radioWatch.at = now; return; }
+    ct = audio.currentTime;
+    if (typeof ct !== "number" || ct !== ct || ct === Infinity) { radioWatch.at = now; return; }   /* อ่านเวลาเล่นไม่ได้ = ตัดสินไม่ได้ */
+    if (Math.abs(ct - radioWatch.t) > 0.05) { radioWatch.t = ct; radioWatch.at = now; return; }
+    if (now - radioWatch.at >= RADIO_SILENT_MS) { radioWatch.at = now; startStation(false); }
+}
+
 function buildSlotStationOptions() {
-    var i, k, html = "";
+    var i, k, html = "", loopHtml = '<option value="">— ไม่ใช้ —</option>';
     for (i = 0; i < RADIO_STATIONS.length; i++) {
-        if (RADIO_STATIONS[i].id !== "custom_stream") { html += '<option value="' + RADIO_STATIONS[i].id + '">' + (i + 1) + ". " + escHtml(RADIO_STATIONS[i].name) + "</option>"; }
+        if (RADIO_STATIONS[i].id !== "custom_stream") {
+            html += '<option value="' + RADIO_STATIONS[i].id + '">' + (i + 1) + ". " + escHtml(RADIO_STATIONS[i].name) + "</option>";
+        }
     }
+    loopHtml += html;
     for (k = 0; k < TIMER_SLOTS; k++) { $("ts-st-" + k).innerHTML = html; }
+    for (k = 0; k < LOOP_SLOTS; k++) { $("lp-st-" + k).innerHTML = loopHtml; }
 }
 function wireSlot(k) {
     $("ts-from-" + k).addEventListener("change", function () { onSlotTime(k, "from"); }, false);
     $("ts-to-" + k).addEventListener("change", function () { onSlotTime(k, "to"); }, false);
 }
 function initTimer() {
-    var i, c, cs, s, migrated = false;
+    var i, c, cs, s, migrated = false, anyOn = false, lp;
     for (i = 0; i < TIMER_SLOTS; i++) { timerCfg.slots.push(timerDefaultSlot(i)); }
+    for (i = 0; i < LOOP_SLOTS; i++) { timerCfg.loop.list.push(""); }
     buildSlotStationOptions();
     try {
         c = JSON.parse(loadPref(TIMER_KEY, "null"));
@@ -2268,8 +2406,12 @@ function initTimer() {
                     if (parseTime(cs.to)) { s.to = parseTime(cs.to); }
                     if (timerStationOk(cs.st)) { s.st = cs.st; }
                     s.en = cs.en === true;
+                    if (s.en) { anyOn = true; }
                 }
                 if (typeof c.act === "number" && c.act >= -1 && c.act < TIMER_SLOTS && c.act % 1 === 0) { timerCfg.act = c.act; }
+                /* ค่ารุ่น 3 ช่วง (ยังไม่มีโหมด): ถ้ามีช่วงที่เปิดอยู่ ให้เป็นโหมดตั้งเวลา ไม่ให้ที่ตั้งไว้หาย */
+                if (c.mode === "normal" || c.mode === "timer" || c.mode === "loop") { timerCfg.mode = c.mode; }
+                else { timerCfg.mode = anyOn ? "timer" : "normal"; migrated = true; }
             } else if (c.on || c.off) {
                 /* ค่าเก่า (เปิดเวลา/ปิดเวลา อย่างละช่อง) -> แปลงเป็นช่วงที่ 1 ครั้งเดียว: ใช้ได้เมื่อเปิดทั้งสองช่อง */
                 s = timerCfg.slots[0];
@@ -2277,11 +2419,23 @@ function initTimer() {
                 if (parseTime(c.off)) { s.to = parseTime(c.off); }
                 if (timerStationOk(appState.radioId)) { s.st = appState.radioId; }
                 s.en = c.onEn === true && c.offEn === true;
+                timerCfg.mode = s.en ? "timer" : "normal";
                 migrated = true;
+            } else if (c.mode === "normal" || c.mode === "timer" || c.mode === "loop") {
+                timerCfg.mode = c.mode;
+            }
+            lp = c.loop;
+            if (lp && typeof lp === "object") {
+                if (typeof lp.min === "number" && lp.min >= LOOP_MIN_MINUTES && lp.min <= LOOP_MAX_MINUTES && lp.min % 1 === 0) { timerCfg.loop.min = lp.min; }
+                if (lp.list && lp.list.length) {
+                    for (i = 0; i < LOOP_SLOTS; i++) { if (timerStationOk(lp.list[i])) { timerCfg.loop.list[i] = lp.list[i]; } }
+                }
             }
         }
     } catch (e) {}
     for (i = 0; i < TIMER_SLOTS; i++) { wireSlot(i); }
+    $("lp-min").addEventListener("change", onLoopMinutes, false);
+    tmLoopAt = new Date().getTime();
     if (migrated) { saveTimer(); }   /* บันทึกเป็นรูปแบบใหม่ ค่าเก่าหายไปเอง */
     /* a sleep timer that ran out while the page was closed: keep the radio off */
     if (timerCfg.sleepAt && new Date().getTime() >= timerCfg.sleepAt) { timerCfg.sleepAt = 0; saveTimer(); timerStopRadio(); }
@@ -2442,6 +2596,7 @@ function initDashboard() {
 function mainTick() {
     try { updateClockAndDate(); } catch (e1) {}
     try { timerTick(false); } catch (e2) {}
+    try { radioWatchTick(); } catch (e4) {}
     try { chimeTick(); } catch (e3) {}
 }
 window.onload = initDashboard;

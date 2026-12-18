@@ -132,7 +132,7 @@
 </div>
 <div class="pg" id="pg9">
 <div class="stg">
-<div class="mh"><div class="mh-t"><h2>เมนู 1/4 · วิทยุและตั้งเวลา</h2></div><div class="mh-b"><button type="button" class="btn" onclick="goPage(appState.page+1)">ถัดไป ›</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
+<div class="mh"><div class="mh-t"><h2>เมนู 1/4 · วิทยุและโหมดอัตโนมัติ</h2></div><div class="mh-b"><button type="button" class="btn" onclick="goPage(appState.page+1)">ถัดไป ›</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
 <div class="mu" style="margin-bottom:16px;font-size:14px;">ปัดซ้าย-ขวาเพื่อเปลี่ยนหน้า · ค่าทั้งหมดบันทึกไว้ในเครื่องนี้ ครั้งหน้าเปิดมาจะใช้ค่าเดิม</div><div class="cols"><div class="colx">
   <div class="panel card">
     <div class="panel-title">1. วิทยุออนไลน์</div>
@@ -157,8 +157,15 @@
   </div>
 </div><div class="colx">
   <div class="panel card">
-    <div class="panel-title">⏰ ตั้งเวลาเปิด-ปิดวิทยุ (3 ช่วง)</div>
-    <div class="mu" style="font-size:12px;margin-bottom:6px;">เปิดสวิตช์ช่วงที่ต้องการ · ถึงเวลาเริ่มจะเปิดคลื่นที่เลือก ถึงเวลาจบจะปิด · ข้ามเที่ยงคืนได้ เช่น 22:00 – 04:00 · ถ้าเวลาทับกัน ใช้ช่วงบนก่อน · พิมพ์เวลาได้ทั้ง 06:30 หรือ 630</div>
+    <div class="panel-title">⏰ โหมดวิทยุอัตโนมัติ</div>
+    <div class="md-btns">
+      <button type="button" id="md-btn-normal" class="btn btn-p" onclick="setRadioMode('normal')">เล่นปกติ</button>
+      <button type="button" id="md-btn-timer" class="btn" onclick="setRadioMode('timer')">ตั้งเวลา</button>
+      <button type="button" id="md-btn-loop" class="btn" onclick="setRadioMode('loop')">วนลูป</button>
+    </div>
+    <div id="md-normal" class="mu" style="font-size:12px;margin-top:8px;">เล่นปกติ: ไม่มีการเปิด-ปิดหรือเปลี่ยนคลื่นอัตโนมัติ · เลือก "ตั้งเวลา" หรือ "วนลูป" เพื่อใช้งาน (ใช้ได้ทีละโหมด ค่าที่ตั้งไว้ของอีกโหมดยังเก็บอยู่)</div>
+    <div id="md-timer" style="display:none;">
+      <div class="mu" style="font-size:12px;margin:8px 0 6px;">เปิดสวิตช์ช่วงที่ต้องการ (ใส่ไม่ครบก็ได้) · ถึงเวลาเริ่มจะเปิดคลื่นที่เลือก ถึงเวลาจบจะปิด · ข้ามเที่ยงคืนได้ เช่น 22:00 – 04:00 · ถ้าเวลาทับกัน ใช้ช่วงบนก่อน · พิมพ์เวลาได้ทั้ง 06:30 หรือ 630</div>
     <div class="ts-block">
       <div class="ts-row"><b>ช่วง 1</b><input type="text" id="ts-from-0" inputmode="numeric" placeholder="05:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="ts-to-0" inputmode="numeric" placeholder="06:00" autocomplete="off"><div id="sw-ts0" class="sw" onclick="toggleSlot(0)"></div></div>
       <select id="ts-st-0" onchange="onSlotStation(0)"></select>
@@ -171,14 +178,38 @@
       <div class="ts-row"><b>ช่วง 3</b><input type="text" id="ts-from-2" inputmode="numeric" placeholder="22:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="ts-to-2" inputmode="numeric" placeholder="04:00" autocomplete="off"><div id="sw-ts2" class="sw" onclick="toggleSlot(2)"></div></div>
       <select id="ts-st-2" onchange="onSlotStation(2)"></select>
     </div>
-    <label>วันที่ให้ทำงาน</label>
-    <div class="tm-days">
-      <button type="button" class="btn" onclick="setTimerDays('1111111')">ทุกวัน</button>
-      <button type="button" class="btn" onclick="setTimerDays('0111110')">จ–ศ</button>
-      <button type="button" class="btn" onclick="setTimerDays('1000001')">ส–อา</button>
+    <div class="ts-block">
+      <div class="ts-row"><b>ช่วง 4</b><input type="text" id="ts-from-3" inputmode="numeric" placeholder="12:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="ts-to-3" inputmode="numeric" placeholder="13:00" autocomplete="off"><div id="sw-ts3" class="sw" onclick="toggleSlot(3)"></div></div>
+      <select id="ts-st-3" onchange="onSlotStation(3)"></select>
     </div>
-    <div class="tm-days" id="tm-days"></div>
-    <label>ปิดวิทยุในอีก</label>
+    <div class="ts-block">
+      <div class="ts-row"><b>ช่วง 5</b><input type="text" id="ts-from-4" inputmode="numeric" placeholder="18:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="ts-to-4" inputmode="numeric" placeholder="19:00" autocomplete="off"><div id="sw-ts4" class="sw" onclick="toggleSlot(4)"></div></div>
+      <select id="ts-st-4" onchange="onSlotStation(4)"></select>
+    </div>
+      <label>วันที่ให้ทำงาน</label>
+      <div class="tm-days">
+        <button type="button" class="btn" onclick="setTimerDays('1111111')">ทุกวัน</button>
+        <button type="button" class="btn" onclick="setTimerDays('0111110')">จ–ศ</button>
+        <button type="button" class="btn" onclick="setTimerDays('1000001')">ส–อา</button>
+      </div>
+      <div class="tm-days" id="tm-days"></div>
+    </div>
+    <div id="md-loop" style="display:none;">
+      <div class="mu" style="font-size:12px;margin:8px 0 6px;">ตอนวิทยุกำลังเล่น จะสลับคลื่นไปตามรายการทุกกี่นาทีที่ตั้ง (ขั้นต่ำ 30 นาที) · เลือกได้สูงสุด 10 คลื่น เว้นว่างได้ แต่ต้องมีอย่างน้อย 2 คลื่น · ไม่เปิดวิทยุเอง ต้องกดเล่นก่อน · กด ‹ › เปลี่ยนคลื่นเอง จะเริ่มนับรอบใหม่</div>
+      <label for="lp-min">เปลี่ยนคลื่นทุก (นาที · ขั้นต่ำ 30)</label>
+      <input type="text" id="lp-min" inputmode="numeric" placeholder="60" autocomplete="off">
+    <div class="lp-row"><b>คลื่น 1</b><select id="lp-st-0" onchange="onLoopStation(0)"></select></div>
+    <div class="lp-row"><b>คลื่น 2</b><select id="lp-st-1" onchange="onLoopStation(1)"></select></div>
+    <div class="lp-row"><b>คลื่น 3</b><select id="lp-st-2" onchange="onLoopStation(2)"></select></div>
+    <div class="lp-row"><b>คลื่น 4</b><select id="lp-st-3" onchange="onLoopStation(3)"></select></div>
+    <div class="lp-row"><b>คลื่น 5</b><select id="lp-st-4" onchange="onLoopStation(4)"></select></div>
+    <div class="lp-row"><b>คลื่น 6</b><select id="lp-st-5" onchange="onLoopStation(5)"></select></div>
+    <div class="lp-row"><b>คลื่น 7</b><select id="lp-st-6" onchange="onLoopStation(6)"></select></div>
+    <div class="lp-row"><b>คลื่น 8</b><select id="lp-st-7" onchange="onLoopStation(7)"></select></div>
+    <div class="lp-row"><b>คลื่น 9</b><select id="lp-st-8" onchange="onLoopStation(8)"></select></div>
+    <div class="lp-row"><b>คลื่น 10</b><select id="lp-st-9" onchange="onLoopStation(9)"></select></div>
+    </div>
+    <label>ปิดวิทยุในอีก (ใช้ได้ทุกโหมด)</label>
     <div class="actions" style="margin-top:0;">
       <button type="button" class="btn" onclick="setSleep(15)">15 นาที</button>
       <button type="button" class="btn" onclick="setSleep(30)">30 นาที</button>
