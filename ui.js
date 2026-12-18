@@ -4,7 +4,7 @@
 /* Strict ES5: var, function(){}, XMLHttpRequest only */
 var KEY_PREFIX = "deskclock_";
 var STORAGE_KEYS = {
-    radioId: KEY_PREFIX + "radio", radioOn: KEY_PREFIX + "radio_on", customRadioUrl: KEY_PREFIX + "custom_url", locationId: KEY_PREFIX + "location",
+    radioId: KEY_PREFIX + "radio", radioOn: KEY_PREFIX + "radio_on", linkMode: KEY_PREFIX + "link_mode", customRadioUrl: KEY_PREFIX + "custom_url", locationId: KEY_PREFIX + "location",
     gpsCoords: KEY_PREFIX + "gps", theme: KEY_PREFIX + "theme", dayColor: KEY_PREFIX + "daycolor",
     page: KEY_PREFIX + "page", fullClock: KEY_PREFIX + "fullclock", bgOpacity: KEY_PREFIX + "bg_opacity", reloadDay: KEY_PREFIX + "reload_day", shift: KEY_PREFIX + "shift", brightness: KEY_PREFIX + "brightness", weatherCache: KEY_PREFIX + "wx_cache", pmCache: KEY_PREFIX + "pm_cache"
 };
@@ -19,7 +19,7 @@ var THAI_LOCATIONS = [];
 var MAX_LOCATION_OPTIONS = 250;
 
 var appState = {
-    radioId: "coolfahrenheit", customRadioUrl: "", locationId: DEFAULT_LOCATION_ID, theme: "light",
+    radioId: "coolfahrenheit", linkMode: "auto", testSeq: 0, customRadioUrl: "", locationId: DEFAULT_LOCATION_ID, theme: "light",
     dayColor: true, shift: false, page: 0, fullClock: false, bgOpacity: 5, lastHourKey: "", loadedAt: 0,
     radioMode: "idle", isPlaying: false, usingBackup: false, reconnectCount: 0,
     checkTimer: null, reconnectTimer: null, weatherRetryTimer: null, newsRetryTimer: null,
@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 28;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 29;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -1444,9 +1444,42 @@ function getStationById(id) {
 }
 /* Android 4.x cannot play HLS (.m3u8) or AAC reliably -> prefer the MP3 link */
 function preferredUrls(st) {
-    var main = st.id === "custom_stream" ? appState.customRadioUrl : st.url, backup = st.backupUrl;
+    var main = st.id === "custom_stream" ? appState.customRadioUrl : st.url, backup = st.backupUrl, list, out = [], i;
+    /* โหมดลิงก์: http = เครื่องเก่า (ไม่ลอง https) · https = เครื่องใหม่ (ไม่ลอง http) · auto = เหมือนเดิม
+       ถ้าสถานีไม่มีลิงก์ตรงโหมดเลย ใช้ลิงก์ที่มีแทน จะได้ไม่เงียบ */
+    if (appState.linkMode === "http" || appState.linkMode === "https") {
+        list = [main, backup];
+        for (i = 0; i < list.length; i++) { if (list[i] && linkMatchesMode(list[i])) { out.push(list[i]); } }
+        if (out.length) { main = out[0]; backup = out[1] || ""; }
+    }
     if (IS_ANDROID && backup && (st.aacMain || /\.m3u8|aac/i.test(main))) { return [backup, main]; }
     return [main, backup];
+}
+function linkMatchesMode(u) {
+    if (appState.linkMode === "http") { return /^http:/i.test(u); }
+    if (appState.linkMode === "https") { return /^https:/i.test(u); }
+    return true;
+}
+function linkModeLabel() {
+    if (appState.linkMode === "http") { return "ลิงก์: http (เครื่องเก่า)"; }
+    if (appState.linkMode === "https") { return "ลิงก์: https (เครื่องใหม่)"; }
+    return "ลิงก์: อัตโนมัติ";
+}
+function updateLinkModeButton() { var b = $("btn-linkmode"); if (b) { b.innerHTML = escHtml(linkModeLabel()); } }
+/* กดวน: อัตโนมัติ → http → https → อัตโนมัติ · จำค่าไว้ · ถ้ากำลังเล่นอยู่ เชื่อมต่อใหม่ด้วยลิงก์ตามโหมด */
+function cycleLinkMode() {
+    var modes = ["auto", "http", "https"], n = 0, i;
+    for (i = 0; i < modes.length; i++) { if (modes[i] === appState.linkMode) { n = i; } }
+    appState.linkMode = modes[(n + 1) % modes.length];
+    savePref(STORAGE_KEYS.linkMode, appState.linkMode);
+    updateLinkModeButton();
+    if (appState.isPlaying) { startStation(false); }
+    else { setRadioStatusUI("#9aa0a6", "พร้อม", "สถานะคลื่น: ตั้ง " + linkModeLabel() + " แล้ว — กดเล่น หรือ ทดสอบ"); }
+}
+/* ครั้งแรกที่เปิด: Android ต่ำกว่า 5 ใช้ http ไปเลย (เครื่องเก่าเล่น https ไม่ได้) นอกนั้น auto */
+function defaultLinkMode() {
+    var m = /Android\s+(\d+)/i.exec(UA);
+    return (m && parseInt(m[1], 10) < 5) ? "http" : "auto";
 }
 function getActiveStreamUrl() { return preferredUrls(getStationById(appState.radioId))[0]; }
 function updateOfficialLinks() {
@@ -1675,14 +1708,82 @@ function toggleRadioPlay() {
         setRadioStatusUI("#9aa0a6", "หยุดแล้ว", "สถานะคลื่น: หยุดเล่น");
     } else { setRadioIntent(true); startStation(false); }
 }
+/* ทดสอบคลื่นนี้: ลองทุกลิงก์ของคลื่น (หลัก + สำรอง) ทีละลิงก์ แบบปิดเสียง แล้วแสดง ✓ ใช้ได้ / ✗ เสีย
+   ไม่สนโหมดลิงก์ เพื่อให้เห็นครบว่าลิงก์ไหนใช้ได้บนเครื่องนี้ */
+function testOneLink(url, done) {
+    var a = document.createElement("audio"), finished = false, timer = null, p;
+    function fin(ok, why) {
+        if (finished) { return; }
+        finished = true;
+        if (timer) { clearTimeout(timer); }
+        try { a.pause(); a.removeAttribute("src"); a.load(); } catch (e) {}
+        done(ok, why);
+    }
+    try { a.muted = true; } catch (e0) {}
+    a.addEventListener("playing", function () { fin(true, ""); }, false);
+    a.addEventListener("canplay", function () { fin(true, ""); }, false);
+    a.addEventListener("error", function () { fin(false, "โหลดไม่ได้"); }, false);
+    timer = setTimeout(function () { fin(false, "ไม่ตอบภายใน 10 วินาที"); }, 10000);
+    try {
+        a.src = url; a.load(); p = a.play();
+        if (p && typeof p["catch"] === "function") { p["catch"](function () {}); }
+    } catch (e1) { fin(false, "โหลดไม่ได้"); }
+}
+function renderLinkTest(name, rows) {
+    var el = $("radio-test-result"), h, i, r, mark, color;
+    if (!el) { return; }
+    h = "<div><b>ผลทดสอบ " + escHtml(name) + "</b></div>";
+    for (i = 0; i < rows.length; i++) {
+        r = rows[i];
+        mark = r.ok === true ? "✓" : (r.ok === false ? "✗" : "…");
+        color = r.ok === true ? "#2E7D32" : (r.ok === false ? "#C62828" : "#9aa0a6");
+        h += "<div style=\"color:" + color + ";word-break:break-all;margin-top:4px;\">" + mark + " " + escHtml(r.label) + " " + escHtml(r.url) + (r.note ? " — " + escHtml(r.note) : "") + "</div>";
+    }
+    el.innerHTML = h; el.style.display = "block";
+}
 function checkCurrentStream() {
-    if (appState.isPlaying) { setRadioStatusUI("#039BE5", "กำลังฟัง", "สถานะคลื่น: กำลังเล่นอยู่ ใช้งานได้ ✓"); return; }
-    startStation(true);
+    var st = getStationById(appState.radioId), rows = [], seq, activeUrl = "", okCount = 0, i, urls, main, backup, list;
+    if (appState.netOff) { setRadioStatusUI("#E53935", "ปิดเน็ตอยู่", "สถานะคลื่น: โหมด Net Off — กดปุ่ม Net เพื่อเปิดเน็ตก่อน"); return; }
+    main = st.id === "custom_stream" ? appState.customRadioUrl : st.url; backup = st.backupUrl;
+    list = [{ url: main, label: "ลิงก์หลัก" }, { url: backup, label: "ลิงก์สำรอง" }];
+    for (i = 0; i < list.length; i++) { if (list[i].url) { rows.push({ url: list[i].url, label: list[i].label, ok: null, note: "" }); } }
+    if (!rows.length) { startStation(true); return; }
+    if (appState.isPlaying) {
+        /* กำลังเล่นอยู่: ไม่เปิดเสียงที่สองซ้อน เครื่องเก่าอาจตัดเสียงที่ฟังอยู่ */
+        urls = preferredUrls(st); activeUrl = appState.usingBackup && urls[1] ? urls[1] : urls[0];
+        for (i = 0; i < rows.length; i++) {
+            if (rows[i].url === activeUrl) { rows[i].ok = true; rows[i].note = "กำลังเล่นอยู่"; }
+            else { rows[i].note = "ยังไม่ได้ทดสอบ (กดหยุดก่อนจึงทดสอบได้)"; }
+        }
+        renderLinkTest(st.name, rows);
+        setRadioStatusUI("#039BE5", "กำลังฟัง", "สถานะคลื่น: กำลังเล่นอยู่ ใช้งานได้ ✓");
+        return;
+    }
+    seq = ++appState.testSeq;
+    setRadioStatusUI("#FB8C00", "กำลังเช็ก...", "สถานะคลื่น: กำลังทดสอบ " + rows.length + " ลิงก์ของ " + st.name + " ...");
+    renderLinkTest(st.name, rows);
+    function next(k) {
+        if (seq !== appState.testSeq) { return; }
+        if (k >= rows.length) {
+            for (i = 0; i < rows.length; i++) { if (rows[i].ok) { okCount++; } }
+            renderLinkTest(st.name, rows);
+            if (okCount > 0) { setRadioStatusUI("#43A047", "คลื่นใช้ได้", "สถานะคลื่น: ใช้ได้ " + okCount + " จาก " + rows.length + " ลิงก์ ✓ " + st.name); }
+            else { setRadioStatusUI("#E53935", "คลื่นไม่พร้อม", "สถานะคลื่น: ทุกลิงก์เสีย ✗ " + st.name + " ลองเปิดเว็บสถานี หรือเลือกคลื่นอื่น"); }
+            return;
+        }
+        testOneLink(rows[k].url, function (ok, why) {
+            if (seq !== appState.testSeq) { return; }
+            rows[k].ok = ok; rows[k].note = ok ? "" : why;
+            renderLinkTest(st.name, rows);
+            next(k + 1);
+        });
+    }
+    next(0);
 }
 function applyCustomStreamUrl() {
     var input = $("custom-url"), url = input ? input.value.replace(/^\s+|\s+$/g, "") : "";
-    if (url && url.indexOf("https://") !== 0) {
-        setRadioStatusUI("#E53935", "ต้องเป็น https", "สถานะคลื่น: ลิงก์ต้องขึ้นต้นด้วย https://");
+    if (url && url.indexOf("https://") !== 0 && url.indexOf("http://") !== 0) {
+        setRadioStatusUI("#E53935", "ลิงก์ไม่ถูกต้อง", "สถานะคลื่น: ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://");
         return;
     }
     appState.customRadioUrl = url; savePref(STORAGE_KEYS.customRadioUrl, url);
@@ -2173,6 +2274,9 @@ function initDashboard() {
 
     appState.radioId = loadPref(STORAGE_KEYS.radioId, "coolfahrenheit");
     appState.customRadioUrl = loadPref(STORAGE_KEYS.customRadioUrl, "");
+    appState.linkMode = loadPref(STORAGE_KEYS.linkMode, defaultLinkMode());
+    if (appState.linkMode !== "auto" && appState.linkMode !== "http" && appState.linkMode !== "https") { appState.linkMode = "auto"; }
+    updateLinkModeButton();
     appState.radioWanted = loadPref(STORAGE_KEYS.radioOn, "0") === "1";
     appState.locationId = loadPref(STORAGE_KEYS.locationId, DEFAULT_LOCATION_ID);
     appState.theme = loadPref(STORAGE_KEYS.theme, "light");

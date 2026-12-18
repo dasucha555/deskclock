@@ -13,7 +13,7 @@
   District data: OpenGISData-Thailand (CC BY 4.0). Weather: Open-Meteo. Photos: Picsum.
   Holidays (2025-2040) pre-computed from python-holidays (MIT); lunar dates computed in the browser.
 -->
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=29">
 </head>
 <body class="theme-light">
 <div id="bgphoto"></div>
@@ -145,11 +145,13 @@
       <button type="button" class="btn btn-p" onclick="toggleRadioPlay()">เล่น / หยุด</button>
       <button type="button" class="btn" onclick="checkCurrentStream()">ทดสอบคลื่นนี้</button>
       <a id="btn-official" class="btn" href="https://www.coolism.net/" target="_blank">เปิดเว็บสถานี</a>
+      <button type="button" id="btn-linkmode" class="btn" onclick="cycleLinkMode()">ลิงก์: อัตโนมัติ</button>
     </div>
     <div id="radio-detail" class="status-box">สถานะคลื่น: ยังไม่ได้ทดสอบ</div>
+    <div id="radio-test-result" class="status-box" style="display:none;margin-top:8px;"></div>
     <div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(128,128,128,0.18);">
-      <label for="custom-url">ลิงก์สตรีมของตัวเอง (ต้องขึ้นต้น https://)</label>
-      <input type="text" id="custom-url" placeholder="https://..." autocomplete="off" autocorrect="off" autocapitalize="off">
+      <label for="custom-url">ลิงก์สตรีมของตัวเอง (ขึ้นต้น http:// หรือ https://)</label>
+      <input type="text" id="custom-url" placeholder="http://... หรือ https://..." autocomplete="off" autocorrect="off" autocapitalize="off">
       <div class="actions"><button type="button" class="btn" onclick="applyCustomStreamUrl()">ใช้ลิงก์นี้และบันทึก</button></div>
     </div>
   </div>
@@ -321,8 +323,8 @@
 <audio id="radio-audio" preload="none"></audio>
 <div id="resume-tip">▶ แตะที่ใดก็ได้บนจอ เพื่อเปิดวิทยุต่อ<small id="resume-name"></small></div>
 <!-- ลำดับห้ามสลับ · แก้ไฟล์แล้วให้เพิ่มเลข ?v= กันเครื่องจำไฟล์เก่า -->
-<script src="data.js?v=28"></script>
-<script src="ui.js?v=28"></script>
-<script src="football.js?v=28"></script>
+<script src="data.js?v=29"></script>
+<script src="ui.js?v=29"></script>
+<script src="football.js?v=29"></script>
 </body>
 </html>
