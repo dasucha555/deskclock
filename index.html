@@ -159,33 +159,59 @@
   <div class="panel card">
     <div class="panel-title">⏰ โหมดวิทยุอัตโนมัติ</div>
     <div class="md-btns">
-      <button type="button" id="md-btn-normal" class="btn btn-p" onclick="setRadioMode('normal')">เล่นปกติ</button>
-      <button type="button" id="md-btn-timer" class="btn" onclick="setRadioMode('timer')">ตั้งเวลา</button>
-      <button type="button" id="md-btn-loop" class="btn" onclick="setRadioMode('loop')">วนลูป</button>
+      <button type="button" id="md-btn-onoff" class="btn" onclick="onModeButton('onoff')">ตั้งเวลา on/off</button>
+      <button type="button" id="md-btn-switch" class="btn" onclick="onModeButton('switch')">ตั้งเวลา switch</button>
+      <button type="button" id="md-btn-loop" class="btn" onclick="onModeButton('loop')">วนลูป</button>
+      <button type="button" id="md-btn-mute" class="btn" onclick="onModeButton('mute')">mute dj</button>
     </div>
-    <div id="md-normal" class="mu" style="font-size:12px;margin-top:8px;">เล่นปกติ: ไม่มีการเปิด-ปิดหรือเปลี่ยนคลื่นอัตโนมัติ · เลือก "ตั้งเวลา" หรือ "วนลูป" เพื่อใช้งาน (ใช้ได้ทีละโหมด ค่าที่ตั้งไว้ของอีกโหมดยังเก็บอยู่)</div>
-    <div id="md-timer" style="display:none;">
+    <div id="md-normal" class="mu" style="font-size:12px;margin-top:8px;">ยังไม่ได้เลือกโหมด = เล่นปกติ · เลือกได้ทีละโหมด กดปุ่มที่เลือกอยู่ซ้ำเพื่อยกเลิก · ค่าที่ตั้งไว้ของโหมดอื่นยังเก็บอยู่</div>
+    <div id="md-onoff" style="display:none;">
+      <div class="mu" style="font-size:12px;margin:8px 0 6px;">ตั้งเวลาเปิด-ปิดวิทยุ (ใส่ไม่ครบก็ได้) · ถึงเวลาเริ่มจะเล่นคลื่นที่เลือกอยู่ ถึงเวลาจบจะปิด · ข้ามเที่ยงคืนได้ เช่น 22:00 – 04:00 · พิมพ์เวลาได้ทั้ง 06:30 หรือ 630</div>
+      <div class="ts-block">
+        <div class="ts-row"><b>รายการ 1</b><input type="text" id="oo-from-0" inputmode="numeric" placeholder="05:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="oo-to-0" inputmode="numeric" placeholder="06:00" autocomplete="off"><div id="sw-oo0" class="sw" onclick="toggleOo(0)"></div></div>
+      </div>
+      <div class="ts-block">
+        <div class="ts-row"><b>รายการ 2</b><input type="text" id="oo-from-1" inputmode="numeric" placeholder="09:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="oo-to-1" inputmode="numeric" placeholder="22:00" autocomplete="off"><div id="sw-oo1" class="sw" onclick="toggleOo(1)"></div></div>
+      </div>
+      <div class="ts-block">
+        <div class="ts-row"><b>รายการ 3</b><input type="text" id="oo-from-2" inputmode="numeric" placeholder="22:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="oo-to-2" inputmode="numeric" placeholder="04:00" autocomplete="off"><div id="sw-oo2" class="sw" onclick="toggleOo(2)"></div></div>
+      </div>
+      <div class="ts-block">
+        <div class="ts-row"><b>รายการ 4</b><input type="text" id="oo-from-3" inputmode="numeric" placeholder="12:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="oo-to-3" inputmode="numeric" placeholder="13:00" autocomplete="off"><div id="sw-oo3" class="sw" onclick="toggleOo(3)"></div></div>
+      </div>
+      <div class="ts-block">
+        <div class="ts-row"><b>รายการ 5</b><input type="text" id="oo-from-4" inputmode="numeric" placeholder="18:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="oo-to-4" inputmode="numeric" placeholder="19:00" autocomplete="off"><div id="sw-oo4" class="sw" onclick="toggleOo(4)"></div></div>
+      </div>
+      <label>วันที่ให้ทำงาน</label>
+      <div class="tm-days">
+        <button type="button" class="btn" onclick="setTimerDays('1111111')">ทุกวัน</button>
+        <button type="button" class="btn" onclick="setTimerDays('0111110')">จ–ศ</button>
+        <button type="button" class="btn" onclick="setTimerDays('1000001')">ส–อา</button>
+      </div>
+      <div class="tm-days" id="tm-days-oo"></div>
+    </div>
+    <div id="md-switch" style="display:none;">
       <div class="mu" style="font-size:12px;margin:8px 0 6px;">เปิดสวิตช์ช่วงที่ต้องการ (ใส่ไม่ครบก็ได้) · ถึงเวลาเริ่มจะเปิดคลื่นที่เลือก ถึงเวลาจบจะปิด · ข้ามเที่ยงคืนได้ เช่น 22:00 – 04:00 · ถ้าเวลาทับกัน ใช้ช่วงบนก่อน · พิมพ์เวลาได้ทั้ง 06:30 หรือ 630</div>
-    <div class="ts-block">
-      <div class="ts-row"><b>ช่วง 1</b><input type="text" id="ts-from-0" inputmode="numeric" placeholder="05:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="ts-to-0" inputmode="numeric" placeholder="06:00" autocomplete="off"><div id="sw-ts0" class="sw" onclick="toggleSlot(0)"></div></div>
-      <select id="ts-st-0" onchange="onSlotStation(0)"></select>
-    </div>
-    <div class="ts-block">
-      <div class="ts-row"><b>ช่วง 2</b><input type="text" id="ts-from-1" inputmode="numeric" placeholder="09:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="ts-to-1" inputmode="numeric" placeholder="22:00" autocomplete="off"><div id="sw-ts1" class="sw" onclick="toggleSlot(1)"></div></div>
-      <select id="ts-st-1" onchange="onSlotStation(1)"></select>
-    </div>
-    <div class="ts-block">
-      <div class="ts-row"><b>ช่วง 3</b><input type="text" id="ts-from-2" inputmode="numeric" placeholder="22:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="ts-to-2" inputmode="numeric" placeholder="04:00" autocomplete="off"><div id="sw-ts2" class="sw" onclick="toggleSlot(2)"></div></div>
-      <select id="ts-st-2" onchange="onSlotStation(2)"></select>
-    </div>
-    <div class="ts-block">
-      <div class="ts-row"><b>ช่วง 4</b><input type="text" id="ts-from-3" inputmode="numeric" placeholder="12:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="ts-to-3" inputmode="numeric" placeholder="13:00" autocomplete="off"><div id="sw-ts3" class="sw" onclick="toggleSlot(3)"></div></div>
-      <select id="ts-st-3" onchange="onSlotStation(3)"></select>
-    </div>
-    <div class="ts-block">
-      <div class="ts-row"><b>ช่วง 5</b><input type="text" id="ts-from-4" inputmode="numeric" placeholder="18:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="ts-to-4" inputmode="numeric" placeholder="19:00" autocomplete="off"><div id="sw-ts4" class="sw" onclick="toggleSlot(4)"></div></div>
-      <select id="ts-st-4" onchange="onSlotStation(4)"></select>
-    </div>
+      <div class="ts-block">
+        <div class="ts-row"><b>ช่วง 1</b><input type="text" id="ts-from-0" inputmode="numeric" placeholder="05:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="ts-to-0" inputmode="numeric" placeholder="06:00" autocomplete="off"><div id="sw-ts0" class="sw" onclick="toggleSlot(0)"></div></div>
+        <select id="ts-st-0" onchange="onSlotStation(0)"></select>
+      </div>
+      <div class="ts-block">
+        <div class="ts-row"><b>ช่วง 2</b><input type="text" id="ts-from-1" inputmode="numeric" placeholder="09:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="ts-to-1" inputmode="numeric" placeholder="22:00" autocomplete="off"><div id="sw-ts1" class="sw" onclick="toggleSlot(1)"></div></div>
+        <select id="ts-st-1" onchange="onSlotStation(1)"></select>
+      </div>
+      <div class="ts-block">
+        <div class="ts-row"><b>ช่วง 3</b><input type="text" id="ts-from-2" inputmode="numeric" placeholder="22:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="ts-to-2" inputmode="numeric" placeholder="04:00" autocomplete="off"><div id="sw-ts2" class="sw" onclick="toggleSlot(2)"></div></div>
+        <select id="ts-st-2" onchange="onSlotStation(2)"></select>
+      </div>
+      <div class="ts-block">
+        <div class="ts-row"><b>ช่วง 4</b><input type="text" id="ts-from-3" inputmode="numeric" placeholder="12:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="ts-to-3" inputmode="numeric" placeholder="13:00" autocomplete="off"><div id="sw-ts3" class="sw" onclick="toggleSlot(3)"></div></div>
+        <select id="ts-st-3" onchange="onSlotStation(3)"></select>
+      </div>
+      <div class="ts-block">
+        <div class="ts-row"><b>ช่วง 5</b><input type="text" id="ts-from-4" inputmode="numeric" placeholder="18:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="ts-to-4" inputmode="numeric" placeholder="19:00" autocomplete="off"><div id="sw-ts4" class="sw" onclick="toggleSlot(4)"></div></div>
+        <select id="ts-st-4" onchange="onSlotStation(4)"></select>
+      </div>
       <label>วันที่ให้ทำงาน</label>
       <div class="tm-days">
         <button type="button" class="btn" onclick="setTimerDays('1111111')">ทุกวัน</button>
@@ -198,16 +224,37 @@
       <div class="mu" style="font-size:12px;margin:8px 0 6px;">ตอนวิทยุกำลังเล่น จะสลับคลื่นไปตามรายการทุกกี่นาทีที่ตั้ง (ขั้นต่ำ 30 นาที) · เลือกได้สูงสุด 10 คลื่น เว้นว่างได้ แต่ต้องมีอย่างน้อย 2 คลื่น · ไม่เปิดวิทยุเอง ต้องกดเล่นก่อน · กด ‹ › เปลี่ยนคลื่นเอง จะเริ่มนับรอบใหม่</div>
       <label for="lp-min">เปลี่ยนคลื่นทุก (นาที · ขั้นต่ำ 30)</label>
       <input type="text" id="lp-min" inputmode="numeric" placeholder="60" autocomplete="off">
-    <div class="lp-row"><b>คลื่น 1</b><select id="lp-st-0" onchange="onLoopStation(0)"></select></div>
-    <div class="lp-row"><b>คลื่น 2</b><select id="lp-st-1" onchange="onLoopStation(1)"></select></div>
-    <div class="lp-row"><b>คลื่น 3</b><select id="lp-st-2" onchange="onLoopStation(2)"></select></div>
-    <div class="lp-row"><b>คลื่น 4</b><select id="lp-st-3" onchange="onLoopStation(3)"></select></div>
-    <div class="lp-row"><b>คลื่น 5</b><select id="lp-st-4" onchange="onLoopStation(4)"></select></div>
-    <div class="lp-row"><b>คลื่น 6</b><select id="lp-st-5" onchange="onLoopStation(5)"></select></div>
-    <div class="lp-row"><b>คลื่น 7</b><select id="lp-st-6" onchange="onLoopStation(6)"></select></div>
-    <div class="lp-row"><b>คลื่น 8</b><select id="lp-st-7" onchange="onLoopStation(7)"></select></div>
-    <div class="lp-row"><b>คลื่น 9</b><select id="lp-st-8" onchange="onLoopStation(8)"></select></div>
-    <div class="lp-row"><b>คลื่น 10</b><select id="lp-st-9" onchange="onLoopStation(9)"></select></div>
+      <div class="lp-row"><b>คลื่น 1</b><select id="lp-st-0" onchange="onLoopStation(0)"></select></div>
+      <div class="lp-row"><b>คลื่น 2</b><select id="lp-st-1" onchange="onLoopStation(1)"></select></div>
+      <div class="lp-row"><b>คลื่น 3</b><select id="lp-st-2" onchange="onLoopStation(2)"></select></div>
+      <div class="lp-row"><b>คลื่น 4</b><select id="lp-st-3" onchange="onLoopStation(3)"></select></div>
+      <div class="lp-row"><b>คลื่น 5</b><select id="lp-st-4" onchange="onLoopStation(4)"></select></div>
+      <div class="lp-row"><b>คลื่น 6</b><select id="lp-st-5" onchange="onLoopStation(5)"></select></div>
+      <div class="lp-row"><b>คลื่น 7</b><select id="lp-st-6" onchange="onLoopStation(6)"></select></div>
+      <div class="lp-row"><b>คลื่น 8</b><select id="lp-st-7" onchange="onLoopStation(7)"></select></div>
+      <div class="lp-row"><b>คลื่น 9</b><select id="lp-st-8" onchange="onLoopStation(8)"></select></div>
+      <div class="lp-row"><b>คลื่น 10</b><select id="lp-st-9" onchange="onLoopStation(9)"></select></div>
+    </div>
+    <div id="md-mute" style="display:none;">
+      <div class="mu" style="font-size:12px;margin:8px 0 6px;">ปิดเสียง (mute) ตามช่วงนาทีของทุกชั่วโมง เช่น นาทีที่ 00 ถึง 05 ตอน DJ พูดหรือมีข่าว · สตรีมยังวิ่งอยู่ พอพ้นช่วงเสียงกลับมาเป็นเพลงสดทันที ไม่สะดุด · เลือกได้ 3 ช่วง ใส่ไม่ครบก็ได้ · ทำงานตอนวิทยุกำลังเล่นเท่านั้น · นาทีจบไม่รวม · เริ่มมากกว่าจบ = ข้ามชั่วโมง เช่น 55–05</div>
+      <div class="ts-block">
+        <div class="ts-row"><b>ช่วง 1</b><input type="text" id="mu-from-0" inputmode="numeric" placeholder="00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="mu-to-0" inputmode="numeric" placeholder="05" autocomplete="off"><div id="sw-mu0" class="sw" onclick="toggleMuteWin(0)"></div></div>
+      </div>
+      <div class="ts-block">
+        <div class="ts-row"><b>ช่วง 2</b><input type="text" id="mu-from-1" inputmode="numeric" placeholder="30" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="mu-to-1" inputmode="numeric" placeholder="32" autocomplete="off"><div id="sw-mu1" class="sw" onclick="toggleMuteWin(1)"></div></div>
+      </div>
+      <div class="ts-block">
+        <div class="ts-row"><b>ช่วง 3</b><input type="text" id="mu-from-2" inputmode="numeric" placeholder="55" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="mu-to-2" inputmode="numeric" placeholder="58" autocomplete="off"><div id="sw-mu2" class="sw" onclick="toggleMuteWin(2)"></div></div>
+      </div>
+      <label>ชั่วโมงที่ใช้งาน (เวลาเริ่มเท่ากับเวลาจบ = ทั้งวัน)</label>
+      <div class="ts-row"><input type="text" id="mu-hfrom" inputmode="numeric" placeholder="08:00" autocomplete="off"><span class="ts-dash">–</span><input type="text" id="mu-hto" inputmode="numeric" placeholder="22:00" autocomplete="off"></div>
+      <label>วันที่ให้ทำงาน</label>
+      <div class="tm-days">
+        <button type="button" class="btn" onclick="setMuteDays('1111111')">ทุกวัน</button>
+        <button type="button" class="btn" onclick="setMuteDays('0111110')">จ–ศ</button>
+        <button type="button" class="btn" onclick="setMuteDays('1000001')">ส–อา</button>
+      </div>
+      <div class="tm-days" id="mu-days"></div>
     </div>
     <label>ปิดวิทยุในอีก (ใช้ได้ทุกโหมด)</label>
     <div class="actions" style="margin-top:0;">

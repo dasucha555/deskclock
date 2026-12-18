@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 31;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 32;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -1669,6 +1669,7 @@ function onAudioPlaying() {
         appState.audioUnlocked = true; radioWatchReset();
         endAutoResume();
         if (audio) { audio.muted = false; }
+        muteApplyNow();   /* โหมด mute dj: ถ้ายังอยู่ในช่วง ปิดเสียงซ้ำทันที */
         updatePlayButtonLabel();
         setRadioStatusUI("#039BE5", "กำลังฟัง", "สถานะคลื่น: กำลังเล่น " + st.name + via);
     }
@@ -2092,25 +2093,34 @@ function rainNotice(now) {
            "</b><span>ช่วงเวลา " + (from === idx ? "ตอนนี้" : timeFromIso(times[from])) + " – " + timeFromIso(end) + " น.</span></div>";
 }
 
-/* ===================== Radio automation: 3 modes (เล่นปกติ / ตั้งเวลา / วนลูป) + silence watchdog (saved on this device) ===================== */
-/* เลือกได้ทีละโหมด:
-   normal = ไม่ทำอะไรอัตโนมัติ
-   timer  = 5 ช่วง แต่ละช่วงมี ติ๊กเปิดใช้ + เวลาเริ่ม + เวลาจบ + คลื่น · ถึงเวลาเริ่ม = เปิดคลื่นนั้น · ถึงเวลาจบ = ปิด · ข้ามเที่ยงคืนได้
-          ทำงานแบบ "ตอนนี้อยู่ในช่วงไหน" ไม่ใช่จับเวลาเปิด/ปิดแยกกัน จึงไม่ชนกันเมื่อช่วงต่อกันพอดี · เวลาทับกัน ใช้ช่วงบนก่อน
+/* ===================== Radio automation: 4 modes + silence watchdog (saved on this device) ===================== */
+/* เลือกได้ทีละโหมด (กดปุ่มที่เลือกอยู่ซ้ำ = ยกเลิก = เล่นปกติ):
+   onoff  = ตั้งเวลาเปิด-ปิด 5 รายการ (เวลาเริ่ม–จบ) ใช้คลื่นที่เลือกอยู่ตอนนี้
+   switch = ตั้งเวลา 5 ช่วง แต่ละช่วงมี เวลาเริ่ม–จบ + คลื่นของช่วง · ข้ามเที่ยงคืนได้ · เวลาทับกัน ใช้ช่วงบนก่อน
+            (onoff กับ switch ทำงานแบบ "ตอนนี้อยู่ในช่วงไหน" ไม่ใช่จับเวลาเปิด/ปิดแยกกัน จึงไม่ชนกันเมื่อช่วงต่อกันพอดี)
    loop   = ขณะวิทยุกำลังเล่น สลับคลื่นไปตามรายการ (10 ช่อง ว่างได้) ทุก N นาที (ขั้นต่ำ 30) · ไม่เปิดวิทยุเอง
+   mute   = mute dj: ปิดเสียง (mute) ตามช่วงนาทีของทุกชั่วโมง 3 ช่วง ภายในชั่วโมงและวันที่เลือก · สตรีมยังวิ่งอยู่ คืนเสียงแล้วเป็นเพลงสดทันที
    ปุ่ม "ปิดวิทยุในอีก X นาที" ใช้ได้ทุกโหมด · ค่าของโหมดที่ไม่ได้เลือกยังเก็บไว้ */
 var TIMER_KEY = KEY_PREFIX + "timer";
 var TIMER_DAY_NAMES = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 var TIMER_SLOTS = 5;
 var LOOP_SLOTS = 10;
+var MUTE_WINS = 3;
 var LOOP_MIN_MINUTES = 30;
 var LOOP_MAX_MINUTES = 1440;
+var RADIO_MODES = ["normal", "onoff", "switch", "loop", "mute"];
 var TIMER_DEFAULT_TIMES = [["05:00", "06:00"], ["09:00", "22:00"], ["22:00", "04:00"], ["12:00", "13:00"], ["18:00", "19:00"]];
 var TIMER_DEFAULT_STATIONS = [1, 3, 0, 2, 4];   /* ตำแหน่งในรายชื่อสถานี (นับจาก 0) */
-var timerCfg = { mode: "normal", slots: [], days: "1111111", sleepAt: 0, act: -1, loop: { min: 60, list: [] } };   /* act = ช่วงที่ทำงานอยู่ล่าสุด (-1 = ไม่มี) */
+var MUTE_DEFAULT_WINS = [[0, 5, true], [30, 32, false], [55, 58, false]];   /* [นาทีเริ่ม, นาทีจบ, เปิดใช้] */
+var timerCfg = {
+    mode: "normal", slots: [], oo: [], days: "1111111", sleepAt: 0, act: -1,
+    loop: { min: 60, list: [] },
+    mute: { win: [], hfrom: "08:00", hto: "22:00", days: "1111111" }
+};
 var tmMsg = "";
 var tmLoopAt = 0;     /* เวลา (ms) ที่เริ่มนับรอบวนลูปล่าสุด — ไม่บันทึก */
 var tmLoopIdx = -1;   /* ตำแหน่งในรายการวนลูปที่เล่นอยู่ล่าสุด — ไม่บันทึก */
+var tmMuted = false;  /* ตอนนี้เราเป็นคนปิดเสียงอยู่ไหม — ไม่บันทึก */
 
 function saveTimer() { savePref(TIMER_KEY, JSON.stringify(timerCfg)); }
 /* "6:30", "6.30", "630", "0630" -> "06:30"; anything else -> "" */
@@ -2132,30 +2142,43 @@ function timerDefaultSlot(k) {
     var st = RADIO_STATIONS[TIMER_DEFAULT_STATIONS[k]];
     return { en: false, from: TIMER_DEFAULT_TIMES[k][0], to: TIMER_DEFAULT_TIMES[k][1], st: st ? st.id : RADIO_STATIONS[0].id };
 }
+function timerDefaultOo(k) { return { en: false, from: TIMER_DEFAULT_TIMES[k][0], to: TIMER_DEFAULT_TIMES[k][1] }; }
+/* รายการช่วงของโหมดที่เลือกอยู่ (onoff / switch) หรือ null */
+function timerSlotList() {
+    if (timerCfg.mode === "switch") { return timerCfg.slots; }
+    if (timerCfg.mode === "onoff") { return timerCfg.oo; }
+    return null;
+}
 function timerHasEnabledSlot() {
-    var i;
-    for (i = 0; i < timerCfg.slots.length; i++) { if (timerCfg.slots[i].en && timerCfg.slots[i].from !== timerCfg.slots[i].to) { return true; } }
+    var L = timerSlotList(), i;
+    if (!L) { return false; }
+    for (i = 0; i < L.length; i++) { if (L[i].en && L[i].from !== L[i].to) { return true; } }
     return false;
 }
-/* โหมดตั้งเวลา และมีช่วงที่เปิดอยู่: ไม่รีโหลดหน้ารายวัน เพื่อไม่ให้เสียงปลุกต้องรอแตะจอใหม่ */
-function timerBlocksReload() { return timerCfg.mode === "timer" && timerHasEnabledSlot(); }
+/* โหมดตั้งเวลา (on/off หรือ switch) และมีช่วงที่เปิดอยู่: ไม่รีโหลดหน้ารายวัน เพื่อไม่ให้เสียงปลุกต้องรอแตะจอใหม่ */
+function timerBlocksReload() { return timerHasEnabledSlot(); }
 
-/* ---------- โหมด "ตั้งเวลา" ---------- */
-/* ตอนนี้ (now) อยู่ในช่วงนี้ไหม: ช่วงข้ามเที่ยงคืน ส่วนหลังเที่ยงคืนนับเป็นของวันที่เริ่ม (วันก่อนหน้า) */
+/* ---------- ช่วงเวลา (ใช้ร่วมกันของ on/off, switch และชั่วโมงใช้งานของ mute) ---------- */
+/* now อยู่ในช่วง from–to ในวันที่ days เปิดอยู่ไหม: ช่วงข้ามเที่ยงคืน ส่วนหลังเที่ยงคืนนับเป็นของวันที่เริ่ม (วันก่อนหน้า) */
+function inTimeRange(from, to, days, now) {
+    var cur = now.getHours() * 60 + now.getMinutes(), f = toMinutes(from), t = toMinutes(to), day = now.getDay();
+    if (f < t) { return cur >= f && cur < t && days.charAt(day) === "1"; }
+    if (cur >= f) { return days.charAt(day) === "1"; }
+    return cur < t && days.charAt((day + 6) % 7) === "1";
+}
 function timerSlotActive(s, now) {
     if (!s.en || s.from === s.to) { return false; }
-    var cur = now.getHours() * 60 + now.getMinutes(), f = toMinutes(s.from), t = toMinutes(s.to), day = now.getDay();
-    if (f < t) { return cur >= f && cur < t && timerCfg.days.charAt(day) === "1"; }
-    if (cur >= f) { return timerCfg.days.charAt(day) === "1"; }
-    return cur < t && timerCfg.days.charAt((day + 6) % 7) === "1";
+    return inTimeRange(s.from, s.to, timerCfg.days, now);
 }
 function timerActiveIndex(now) {
-    var i;
-    for (i = 0; i < timerCfg.slots.length; i++) { if (timerSlotActive(timerCfg.slots[i], now)) { return i; } }
+    var L = timerSlotList(), i;
+    if (!L) { return -1; }
+    for (i = 0; i < L.length; i++) { if (timerSlotActive(L[i], now)) { return i; } }
     return -1;
 }
 function nextSlotEvent(now) {
-    if (timerCfg.mode !== "timer") { return ""; }
+    var L = timerSlotList();
+    if (!L) { return ""; }
     var cur = now.getHours() * 60 + now.getMinutes(), best = -1, label = "", i, k, s, f, t, day;
     function consider(at, word, time) {
         if (at <= cur || (best >= 0 && at >= best)) { return; }
@@ -2166,8 +2189,8 @@ function nextSlotEvent(now) {
     for (i = -1; i <= 7; i++) {   /* -1 = วันก่อนหน้า: ช่วงข้ามเที่ยงคืนที่เริ่มเมื่อวาน ยังมีเวลาจบเป็นของวันนี้ */
         day = (now.getDay() + i + 7) % 7;
         if (timerCfg.days.charAt(day) !== "1") { continue; }
-        for (k = 0; k < timerCfg.slots.length; k++) {
-            s = timerCfg.slots[k];
+        for (k = 0; k < L.length; k++) {
+            s = L[k];
             if (!s.en || s.from === s.to) { continue; }
             f = toMinutes(s.from); t = toMinutes(s.to);
             consider(i * 1440 + f, "เปิด", s.from);
@@ -2222,35 +2245,108 @@ function loopStatusText() {
     return "วนลูป: อีก " + left + " นาที สลับไป " + getStationById(nx.id).short;
 }
 
-/* ---------- วาดหน้าตั้งค่า ---------- */
-function renderTimer(message) {
-    var i, html = "", now = new Date(), next = nextTimerEvent(now), s, el, m = timerCfg.mode, st, ids = ["normal", "timer", "loop"];
-    if (message !== undefined) { tmMsg = message; }
-    for (i = 0; i < ids.length; i++) {
-        $("md-btn-" + ids[i]).className = "btn" + (m === ids[i] ? " btn-p" : "");
-        $("md-" + ids[i]).style.display = (m === ids[i]) ? "block" : "none";
+/* ---------- โหมด "mute dj" ---------- */
+function muteHasEnabledWin() {
+    var W = timerCfg.mute.win, i;
+    for (i = 0; i < W.length; i++) { if (W[i].en && W[i].from !== W[i].to) { return true; } }
+    return false;
+}
+/* เวลา d ควรปิดเสียงไหม: อยู่ในชั่วโมงและวันที่ใช้งาน และนาทีตรงช่วงใดช่วงหนึ่ง (นาทีจบไม่รวม · เริ่ม > จบ = ข้ามชั่วโมง เช่น 55–05) */
+function muteShouldAt(d) {
+    var m = timerCfg.mute, W = m.win, mi = d.getMinutes(), i, a, b, hoursOk;
+    if (m.hfrom === m.hto) { hoursOk = m.days.charAt(d.getDay()) === "1"; }   /* เวลาเริ่ม = เวลาจบ หมายถึงทั้งวัน */
+    else { hoursOk = inTimeRange(m.hfrom, m.hto, m.days, d); }
+    if (!hoursOk) { return false; }
+    for (i = 0; i < W.length; i++) {
+        if (!W[i].en) { continue; }
+        a = W[i].from; b = W[i].to;
+        if (a === b) { continue; }
+        if (a < b ? (mi >= a && mi < b) : (mi >= a || mi < b)) { return true; }
     }
-    if (m === "timer") {
-        for (i = 0; i < 7; i++) {
-            html += '<button type="button" class="btn' + (timerCfg.days.charAt(i) === "1" ? " btn-p" : "") + '" onclick="toggleTimerDay(' + i + ')">' + TIMER_DAY_NAMES[i] + "</button>";
+    return false;
+}
+/* เวลาที่สถานะปิดเสียงจะเปลี่ยนครั้งถัดไป (สแกนทีละนาที ไม่เกิน 2 วัน) หรือ null */
+function muteNextChange(now) {
+    var cur = muteShouldAt(now), base = now.getTime() - now.getSeconds() * 1000 - now.getMilliseconds(), k, d;
+    for (k = 1; k <= 2880; k++) {
+        d = new Date(base + k * 60000);
+        if (muteShouldAt(d) !== cur) { return d; }
+    }
+    return null;
+}
+function muteStatusText() {
+    var now = new Date(), ch, cur, label, days;
+    if (!muteHasEnabledWin()) { return "mute dj: ยังไม่ได้เปิดช่วงนาทีใดเลย"; }
+    ch = muteNextChange(now);
+    if (!ch) { return "mute dj: ไม่มีช่วงที่ตรงกับชั่วโมงและวันที่เลือก"; }
+    cur = muteShouldAt(now);
+    days = Math.round((new Date(ch.getFullYear(), ch.getMonth(), ch.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000);
+    label = padZero(ch.getHours()) + ":" + padZero(ch.getMinutes()) + (days === 0 ? "" : (days === 1 ? " พรุ่งนี้" : " " + TIMER_DAY_NAMES[ch.getDay()]));
+    return "mute dj: " + (cur ? (loopPlaying() ? "กำลังปิดเสียง · เสียงกลับ " : "ถึงช่วงปิดเสียง · เสียงกลับ ") : "ครั้งถัดไปปิดเสียง ") + label + (loopPlaying() ? "" : " (ทำงานตอนวิทยุเล่นอยู่)");
+}
+/* ปิด/คืนเสียงตามช่วง: ทำงานทุกวินาที เพื่อให้ถ้าสตรีมต่อใหม่กลางช่วง เสียงยังถูกปิดอยู่ · คืน true ถ้าสถานะเปลี่ยน */
+function muteTick(now) {
+    var audio = getAudio(), want = false;
+    if (!audio) { return false; }
+    if (timerCfg.mode === "mute" && loopPlaying()) { want = muteShouldAt(now); }
+    if (want) {
+        if (!audio.muted) { audio.muted = true; }
+        if (!tmMuted) { tmMuted = true; return true; }
+    } else if (tmMuted) {
+        tmMuted = false;
+        if (audio.muted) { audio.muted = false; }
+        return true;
+    }
+    return false;
+}
+/* หลังสตรีมเริ่มเล่น (โค้ดวิทยุเปิดเสียงเอง): ปิดเสียงซ้ำทันทีถ้ายังอยู่ในช่วง ไม่ให้เสียงหลุดมา */
+function muteApplyNow() { try { muteTick(new Date()); } catch (e) {} }
+
+/* ---------- วาดหน้าตั้งค่า ---------- */
+function daysHtml(days, fn) {
+    var i, html = "";
+    for (i = 0; i < 7; i++) {
+        html += '<button type="button" class="btn' + (days.charAt(i) === "1" ? " btn-p" : "") + '" onclick="' + fn + "(" + i + ')">' + TIMER_DAY_NAMES[i] + "</button>";
+    }
+    return html;
+}
+function setVal(id, v) { var el = $(id); if (document.activeElement !== el) { el.value = v; } }
+function renderTimer(message) {
+    var i, now = new Date(), next = nextTimerEvent(now), s, m = timerCfg.mode, st, panels = RADIO_MODES, btns = ["onoff", "switch", "loop", "mute"], w;
+    if (message !== undefined) { tmMsg = message; }
+    for (i = 0; i < btns.length; i++) { $("md-btn-" + btns[i]).className = "btn" + (m === btns[i] ? " btn-p" : ""); }
+    for (i = 0; i < panels.length; i++) { $("md-" + panels[i]).style.display = (m === panels[i]) ? "block" : "none"; }
+    if (m === "onoff") {
+        setIfChanged("tm-days-oo", daysHtml(timerCfg.days, "toggleTimerDay"));
+        for (i = 0; i < TIMER_SLOTS; i++) {
+            s = timerCfg.oo[i];
+            $("sw-oo" + i).className = "sw" + (s.en ? " on" : "");
+            setVal("oo-from-" + i, s.from); setVal("oo-to-" + i, s.to);
         }
-        setIfChanged("tm-days", html);
+    } else if (m === "switch") {
+        setIfChanged("tm-days", daysHtml(timerCfg.days, "toggleTimerDay"));
         for (i = 0; i < TIMER_SLOTS; i++) {
             s = timerCfg.slots[i];
             $("sw-ts" + i).className = "sw" + (s.en ? " on" : "");
-            el = $("ts-from-" + i); if (document.activeElement !== el) { el.value = s.from; }
-            el = $("ts-to-" + i); if (document.activeElement !== el) { el.value = s.to; }
-            el = $("ts-st-" + i); if (document.activeElement !== el) { el.value = s.st; }
+            setVal("ts-from-" + i, s.from); setVal("ts-to-" + i, s.to); setVal("ts-st-" + i, s.st);
         }
     } else if (m === "loop") {
-        el = $("lp-min"); if (document.activeElement !== el) { el.value = String(timerCfg.loop.min); }
-        for (i = 0; i < LOOP_SLOTS; i++) {
-            el = $("lp-st-" + i); if (document.activeElement !== el) { el.value = timerCfg.loop.list[i]; }
+        setVal("lp-min", String(timerCfg.loop.min));
+        for (i = 0; i < LOOP_SLOTS; i++) { setVal("lp-st-" + i, timerCfg.loop.list[i]); }
+    } else if (m === "mute") {
+        setIfChanged("mu-days", daysHtml(timerCfg.mute.days, "toggleMuteDay"));
+        setVal("mu-hfrom", timerCfg.mute.hfrom); setVal("mu-hto", timerCfg.mute.hto);
+        for (i = 0; i < MUTE_WINS; i++) {
+            w = timerCfg.mute.win[i];
+            $("sw-mu" + i).className = "sw" + (w.en ? " on" : "");
+            setVal("mu-from-" + i, padZero(w.from)); setVal("mu-to-" + i, padZero(w.to));
         }
     }
-    if (m === "timer") { st = (timerCfg.act >= 0 ? "ตอนนี้อยู่ในช่วง " + (timerCfg.act + 1) + " · " : "") + (nextSlotEvent(now) ? "ครั้งถัดไป: " + nextSlotEvent(now) : "ยังไม่ได้ตั้งเวลา"); }
-    else if (m === "loop") { st = loopStatusText(); }
-    else { st = "เล่นปกติ — ไม่มีการเปิด-ปิดหรือเปลี่ยนคลื่นอัตโนมัติ"; }
+    if (m === "onoff" || m === "switch") {
+        st = (timerCfg.act >= 0 ? "ตอนนี้อยู่ในช่วง " + (timerCfg.act + 1) + " · " : "") + (nextSlotEvent(now) ? "ครั้งถัดไป: " + nextSlotEvent(now) : "ยังไม่ได้ตั้งเวลา");
+    } else if (m === "loop") { st = loopStatusText(); }
+    else if (m === "mute") { st = muteStatusText(); }
+    else { st = "ไม่ได้เลือกโหมด — เล่นปกติ ไม่มีการเปิด-ปิด เปลี่ยนคลื่น หรือปิดเสียงอัตโนมัติ"; }
     if (timerCfg.sleepAt) { st = sleepLabel() + " · " + st; }
     setText("tm-status", tmMsg || st);
     var badge = next ? " \u00a0|\u00a0 \u23F0 " + next : "";
@@ -2262,35 +2358,42 @@ function renderTimer(message) {
 }
 /* หลังแก้ค่าใดๆ: บันทึก แล้วเช็กทันทีว่าช่วงเปลี่ยนไหม (k = ช่วงที่เพิ่งแก้ ใช้เตือนถ้าเวลาเริ่ม = เวลาจบ) */
 function timerChanged(k) {
-    var s = k >= 0 ? timerCfg.slots[k] : null;
+    var L = timerSlotList(), s = (k >= 0 && L) ? L[k] : null;
     tmMsg = (s && s.en && s.from === s.to) ? "ช่วง " + (k + 1) + ": เวลาเริ่มกับเวลาจบเท่ากัน ช่วงนี้จึงยังไม่ทำงาน" : "";
     saveTimer();
     timerTick(true);
 }
+/* กดปุ่มโหมด: กดโหมดที่เลือกอยู่ซ้ำ = ยกเลิก (กลับเป็นเล่นปกติ) */
+function onModeButton(m) { setRadioMode(m === timerCfg.mode ? "normal" : m); }
 function setRadioMode(m) {
-    if (m !== "normal" && m !== "timer" && m !== "loop") { return; }
-    if (m === timerCfg.mode) { return; }
+    var i, ok = false;
+    for (i = 0; i < RADIO_MODES.length; i++) { if (RADIO_MODES[i] === m) { ok = true; } }
+    if (!ok || m === timerCfg.mode) { return; }
     timerCfg.mode = m;
     timerCfg.act = -1;   /* ออกจากโหมดตั้งเวลา: ปล่อยวิทยุเล่นต่อ ไม่ปิดให้ · เข้าโหมดตั้งเวลา: ถ้าอยู่ในช่วงจะเริ่มทันที */
     tmLoopAt = new Date().getTime();
     tmMsg = "";
     saveTimer();
-    timerTick(true);
+    timerTick(true);   /* ออกจากโหมด mute: muteTick คืนเสียงให้เอง */
 }
-function onSlotTime(k, field) {
-    var id = "ts-" + field + "-" + k, v = parseTime($(id).value), s = timerCfg.slots[k];
+/* แก้เวลาของช่วงใน list (id นำหน้า ts = switch, oo = on/off) */
+function editSlotTime(list, prefix, k, field) {
+    var id = prefix + "-" + field + "-" + k, v = parseTime($(id).value), s = list[k];
     if (!v) { $(id).value = s[field]; renderTimer("เวลาไม่ถูกต้อง — พิมพ์เช่น 06:30"); return; }
     if (v !== s[field]) { s[field] = v; s.en = true; }
     $(id).value = v;
     timerChanged(k);
 }
+function onSlotTime(k, field) { editSlotTime(timerCfg.slots, "ts", k, field); }
+function onOoTime(k, field) { editSlotTime(timerCfg.oo, "oo", k, field); }
 function toggleSlot(k) { timerCfg.slots[k].en = !timerCfg.slots[k].en; timerChanged(k); }
+function toggleOo(k) { timerCfg.oo[k].en = !timerCfg.oo[k].en; timerChanged(k); }
 function onSlotStation(k) {
     var v = $("ts-st-" + k).value;
     if (!timerStationOk(v)) { return; }
     timerCfg.slots[k].st = v;
     timerChanged(k);
-    if (timerCfg.mode === "timer" && timerCfg.act === k) { timerSwitchTo(k); }   /* ช่วงนี้กำลังทำงานอยู่: เปลี่ยนคลื่นให้ทันที */
+    if (timerCfg.mode === "switch" && timerCfg.act === k) { timerSwitchTo(k); }   /* ช่วงนี้กำลังทำงานอยู่: เปลี่ยนคลื่นให้ทันที */
 }
 function onLoopMinutes() {
     var raw = $("lp-min").value.replace(/\s/g, ""), n = /^\d{1,4}$/.test(raw) ? parseInt(raw, 10) : 0, msg = "";
@@ -2310,6 +2413,33 @@ function onLoopStation(k) {
     tmMsg = "";
     saveTimer();
     timerTick(true);
+}
+/* mute dj: แก้ช่วงนาที / ชั่วโมงใช้งาน / วัน */
+function muteChanged(k) {
+    var w = k >= 0 ? timerCfg.mute.win[k] : null;
+    tmMsg = (w && w.en && w.from === w.to) ? "ช่วง " + (k + 1) + ": นาทีเริ่มกับนาทีจบเท่ากัน ช่วงนี้จึงยังไม่ทำงาน" : "";
+    saveTimer();
+    timerTick(true);
+}
+function onMuteWin(k, field) {
+    var id = "mu-" + field + "-" + k, raw = $(id).value.replace(/\s/g, ""), n = /^\d{1,2}$/.test(raw) ? parseInt(raw, 10) : -1, w = timerCfg.mute.win[k];
+    if (n < 0 || n > 59) { $(id).value = padZero(w[field]); renderTimer("นาทีต้องเป็นเลข 0–59"); return; }
+    if (n !== w[field]) { w[field] = n; w.en = true; }
+    $(id).value = padZero(n);
+    muteChanged(k);
+}
+function toggleMuteWin(k) { timerCfg.mute.win[k].en = !timerCfg.mute.win[k].en; muteChanged(k); }
+function onMuteHours(field) {
+    var id = "mu-h" + field, v = parseTime($(id).value), key = "h" + field;
+    if (!v) { $(id).value = timerCfg.mute[key]; renderTimer("เวลาไม่ถูกต้อง — พิมพ์เช่น 08:00"); return; }
+    timerCfg.mute[key] = v;
+    $(id).value = v;
+    muteChanged(-1);
+}
+function setMuteDays(days) { timerCfg.mute.days = days; muteChanged(-1); }
+function toggleMuteDay(i) {
+    var d = timerCfg.mute.days;
+    setMuteDays(d.substr(0, i) + (d.charAt(i) === "1" ? "0" : "1") + d.substr(i + 1));
 }
 function setTimerDays(days) { timerCfg.days = days; timerChanged(-1); }
 function toggleTimerDay(i) {
@@ -2331,7 +2461,7 @@ function timerStartRadio() {
     setRadioIntent(true);
     autoResumeRadio();   /* if the browser blocks sound, it asks for one tap */
 }
-/* เริ่มช่วง k: เลือกคลื่นของช่วงนั้น แล้วเปิด (ถ้ากำลังเล่นคลื่นอื่นอยู่ เปลี่ยนคลื่นแล้วเล่นต่อทันที) */
+/* เริ่มช่วง k ของโหมด switch: เลือกคลื่นของช่วงนั้น แล้วเปิด (ถ้ากำลังเล่นคลื่นอื่นอยู่ เปลี่ยนคลื่นแล้วเล่นต่อทันที) */
 function timerSwitchTo(k) {
     var id = timerCfg.slots[k].st, playing = appState.isPlaying || appState.radioMode === "connecting" || appState.radioMode === "playing";
     if (!timerStationOk(id)) { id = appState.radioId; }
@@ -2340,16 +2470,18 @@ function timerSwitchTo(k) {
     populateRadioSelect("");
     if (!playing) { timerStartRadio(); }
 }
-/* ช่วงเปลี่ยน: prev = ช่วงเดิม, a = ช่วงใหม่ (-1 = ไม่มี) */
+/* ช่วงเปลี่ยน: prev = ช่วงเดิม, a = ช่วงใหม่ (-1 = ไม่มี) · switch เปลี่ยนคลื่นตามช่วง · onoff เปิด/ปิดด้วยคลื่นที่เลือกอยู่ */
 function timerApply(prev, a) {
-    if (a >= 0) { timerSwitchTo(a); }
-    else if (prev >= 0) { timerStopRadio(); }
+    if (a >= 0) {
+        if (timerCfg.mode === "switch") { timerSwitchTo(a); } else { timerStartRadio(); }
+    } else if (prev >= 0) { timerStopRadio(); }
 }
 var tmLastMin = -1;
 function timerTick(force) {
-    var now = new Date(), cur = now.getHours() * 60 + now.getMinutes(), changed = !!force, a = timerCfg.mode === "timer" ? timerActiveIndex(now) : -1;
+    var now = new Date(), cur = now.getHours() * 60 + now.getMinutes(), changed = !!force, a = timerSlotList() ? timerActiveIndex(now) : -1;
     if (a !== timerCfg.act) { timerApply(timerCfg.act, a); timerCfg.act = a; saveTimer(); changed = true; }
     if (loopTick(now)) { changed = true; }
+    if (muteTick(now)) { changed = true; }
     if (timerCfg.sleepAt && now.getTime() >= timerCfg.sleepAt) { timerCfg.sleepAt = 0; saveTimer(); timerStopRadio(); changed = true; }
     if (cur !== tmLastMin) { tmLastMin = cur; changed = true; }   /* วาดหน้าตั้งเวลาใหม่เฉพาะตอนเปลี่ยนนาที ไม่ใช่ทุกวินาที */
     if (changed) { renderTimer(); }
@@ -2358,7 +2490,7 @@ function timerTick(force) {
 /* ---------- ตัวเฝ้าเสียงเงียบ ----------
    สตรีมที่ค้างเงียบ ๆ เบราว์เซอร์มักไม่ส่ง error/ended ให้ สถานะจึงยังเป็น "กำลังฟัง" ทั้งที่ไม่มีเสียง
    เช็กทุกวินาที: ถ้าเวลาเล่น (currentTime) ไม่ขยับเกิน 15 วินาที ให้โหลดสตรีมใหม่เอง (เหมือนกด < >)
-   ตอนเสียงปกติไม่ทำอะไร จึงไม่สะดุด */
+   ตอนเสียงปกติไม่ทำอะไร จึงไม่สะดุด (การปิดเสียงของ mute dj ไม่ทำให้ currentTime หยุดเดิน) */
 var radioWatch = { t: -1, at: 0 };
 var RADIO_SILENT_MS = 15000;
 function radioWatchReset() { radioWatch.t = -1; radioWatch.at = new Date().getTime(); }
@@ -2387,11 +2519,31 @@ function buildSlotStationOptions() {
 function wireSlot(k) {
     $("ts-from-" + k).addEventListener("change", function () { onSlotTime(k, "from"); }, false);
     $("ts-to-" + k).addEventListener("change", function () { onSlotTime(k, "to"); }, false);
+    $("oo-from-" + k).addEventListener("change", function () { onOoTime(k, "from"); }, false);
+    $("oo-to-" + k).addEventListener("change", function () { onOoTime(k, "to"); }, false);
+}
+function wireMute(k) {
+    $("mu-from-" + k).addEventListener("change", function () { onMuteWin(k, "from"); }, false);
+    $("mu-to-" + k).addEventListener("change", function () { onMuteWin(k, "to"); }, false);
+}
+function loadTimeRows(list, saved, withStation) {
+    var i, cs, s, any = false;
+    for (i = 0; i < list.length; i++) {
+        cs = saved[i]; s = list[i];
+        if (!cs) { continue; }
+        if (parseTime(cs.from)) { s.from = parseTime(cs.from); }
+        if (parseTime(cs.to)) { s.to = parseTime(cs.to); }
+        if (withStation && timerStationOk(cs.st)) { s.st = cs.st; }
+        s.en = cs.en === true;
+        if (s.en) { any = true; }
+    }
+    return any;
 }
 function initTimer() {
-    var i, c, cs, s, migrated = false, anyOn = false, lp;
-    for (i = 0; i < TIMER_SLOTS; i++) { timerCfg.slots.push(timerDefaultSlot(i)); }
+    var i, c, s, migrated = false, anyOn = false, lp, mu, w, cw;
+    for (i = 0; i < TIMER_SLOTS; i++) { timerCfg.slots.push(timerDefaultSlot(i)); timerCfg.oo.push(timerDefaultOo(i)); }
     for (i = 0; i < LOOP_SLOTS; i++) { timerCfg.loop.list.push(""); }
+    for (i = 0; i < MUTE_WINS; i++) { timerCfg.mute.win.push({ en: MUTE_DEFAULT_WINS[i][2], from: MUTE_DEFAULT_WINS[i][0], to: MUTE_DEFAULT_WINS[i][1] }); }
     buildSlotStationOptions();
     try {
         c = JSON.parse(loadPref(TIMER_KEY, "null"));
@@ -2399,19 +2551,10 @@ function initTimer() {
             if (typeof c.days === "string" && /^[01]{7}$/.test(c.days)) { timerCfg.days = c.days; }
             if (typeof c.sleepAt === "number") { timerCfg.sleepAt = c.sleepAt; }
             if (c.slots && c.slots.length) {
-                for (i = 0; i < TIMER_SLOTS; i++) {
-                    cs = c.slots[i]; s = timerCfg.slots[i];
-                    if (!cs) { continue; }
-                    if (parseTime(cs.from)) { s.from = parseTime(cs.from); }
-                    if (parseTime(cs.to)) { s.to = parseTime(cs.to); }
-                    if (timerStationOk(cs.st)) { s.st = cs.st; }
-                    s.en = cs.en === true;
-                    if (s.en) { anyOn = true; }
-                }
+                anyOn = loadTimeRows(timerCfg.slots, c.slots, true);
                 if (typeof c.act === "number" && c.act >= -1 && c.act < TIMER_SLOTS && c.act % 1 === 0) { timerCfg.act = c.act; }
-                /* ค่ารุ่น 3 ช่วง (ยังไม่มีโหมด): ถ้ามีช่วงที่เปิดอยู่ ให้เป็นโหมดตั้งเวลา ไม่ให้ที่ตั้งไว้หาย */
-                if (c.mode === "normal" || c.mode === "timer" || c.mode === "loop") { timerCfg.mode = c.mode; }
-                else { timerCfg.mode = anyOn ? "timer" : "normal"; migrated = true; }
+                /* ค่ารุ่นก่อน (ยังไม่มีโหมด): ถ้ามีช่วงที่เปิดอยู่ ให้เป็นโหมด switch ไม่ให้ที่ตั้งไว้หาย */
+                if (!c.mode) { timerCfg.mode = anyOn ? "switch" : "normal"; migrated = true; }
             } else if (c.on || c.off) {
                 /* ค่าเก่า (เปิดเวลา/ปิดเวลา อย่างละช่อง) -> แปลงเป็นช่วงที่ 1 ครั้งเดียว: ใช้ได้เมื่อเปิดทั้งสองช่อง */
                 s = timerCfg.slots[0];
@@ -2419,11 +2562,14 @@ function initTimer() {
                 if (parseTime(c.off)) { s.to = parseTime(c.off); }
                 if (timerStationOk(appState.radioId)) { s.st = appState.radioId; }
                 s.en = c.onEn === true && c.offEn === true;
-                timerCfg.mode = s.en ? "timer" : "normal";
+                timerCfg.mode = s.en ? "switch" : "normal";
                 migrated = true;
-            } else if (c.mode === "normal" || c.mode === "timer" || c.mode === "loop") {
-                timerCfg.mode = c.mode;
             }
+            if (c.mode === "timer") { c.mode = "switch"; migrated = true; }   /* รุ่น 3 โหมดเรียก "ตั้งเวลา" -> ตอนนี้ชื่อ switch */
+            if (c.mode) {
+                for (i = 0; i < RADIO_MODES.length; i++) { if (RADIO_MODES[i] === c.mode) { timerCfg.mode = c.mode; } }
+            }
+            if (c.oo && c.oo.length) { loadTimeRows(timerCfg.oo, c.oo, false); }
             lp = c.loop;
             if (lp && typeof lp === "object") {
                 if (typeof lp.min === "number" && lp.min >= LOOP_MIN_MINUTES && lp.min <= LOOP_MAX_MINUTES && lp.min % 1 === 0) { timerCfg.loop.min = lp.min; }
@@ -2431,10 +2577,28 @@ function initTimer() {
                     for (i = 0; i < LOOP_SLOTS; i++) { if (timerStationOk(lp.list[i])) { timerCfg.loop.list[i] = lp.list[i]; } }
                 }
             }
+            mu = c.mute;
+            if (mu && typeof mu === "object") {
+                if (parseTime(mu.hfrom)) { timerCfg.mute.hfrom = parseTime(mu.hfrom); }
+                if (parseTime(mu.hto)) { timerCfg.mute.hto = parseTime(mu.hto); }
+                if (typeof mu.days === "string" && /^[01]{7}$/.test(mu.days)) { timerCfg.mute.days = mu.days; }
+                if (mu.win && mu.win.length) {
+                    for (i = 0; i < MUTE_WINS; i++) {
+                        cw = mu.win[i]; w = timerCfg.mute.win[i];
+                        if (!cw) { continue; }
+                        if (typeof cw.from === "number" && cw.from >= 0 && cw.from <= 59 && cw.from % 1 === 0) { w.from = cw.from; }
+                        if (typeof cw.to === "number" && cw.to >= 0 && cw.to <= 59 && cw.to % 1 === 0) { w.to = cw.to; }
+                        w.en = cw.en === true;
+                    }
+                }
+            }
         }
     } catch (e) {}
     for (i = 0; i < TIMER_SLOTS; i++) { wireSlot(i); }
+    for (i = 0; i < MUTE_WINS; i++) { wireMute(i); }
     $("lp-min").addEventListener("change", onLoopMinutes, false);
+    $("mu-hfrom").addEventListener("change", function () { onMuteHours("from"); }, false);
+    $("mu-hto").addEventListener("change", function () { onMuteHours("to"); }, false);
     tmLoopAt = new Date().getTime();
     if (migrated) { saveTimer(); }   /* บันทึกเป็นรูปแบบใหม่ ค่าเก่าหายไปเอง */
     /* a sleep timer that ran out while the page was closed: keep the radio off */
