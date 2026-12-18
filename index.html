@@ -13,11 +13,12 @@
   District data: OpenGISData-Thailand (CC BY 4.0). Weather: Open-Meteo. Photos: Picsum.
   Holidays (2025-2040) pre-computed from python-holidays (MIT); lunar dates computed in the browser.
 -->
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body class="theme-light">
 <div id="bgphoto"></div>
 
+<button type="button" id="nav-prev" class="pgnav" onclick="goPage(appState.page-1)" aria-label="หน้าก่อนหน้า">&#8249;</button><button type="button" id="nav-next" class="pgnav" onclick="goPage(appState.page+1)" aria-label="หน้าถัดไป">&#8250;</button>
 <div id="pager"><div id="track">
 <div class="pg" id="pg0">
 <div id="fullclock">
@@ -319,8 +320,8 @@
 <audio id="radio-audio" preload="none"></audio>
 <div id="resume-tip">▶ แตะที่ใดก็ได้บนจอ เพื่อเปิดวิทยุต่อ<small id="resume-name"></small></div>
 <!-- ลำดับห้ามสลับ · แก้ไฟล์แล้วให้เพิ่มเลข ?v= กันเครื่องจำไฟล์เก่า -->
-<script src="data.js?v=26"></script>
-<script src="ui.js?v=26"></script>
-<script src="football.js?v=26"></script>
+<script src="data.js?v=27"></script>
+<script src="ui.js?v=27"></script>
+<script src="football.js?v=27"></script>
 </body>
 </html>

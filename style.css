@@ -605,3 +605,12 @@ body.narrow #fc-dl, body.narrow #fc-dl > span { display: block; }
 body.narrow #fc-sunwrap { padding-left: 0; }
 body.narrow #fc-dot { width: 1.1rem; height: 1.1rem; margin-right: 0.4rem; }
 body.narrow #fc-lunar { white-space: normal; line-height: 1.6; padding-left: 0; }
+
+/* ปุ่ม < > มุมบนซ้าย/ขวา เลื่อนหน้า (ทุกหน้า) · ส่วนหัวเว้นช่องไว้ 2.6rem ไม่ให้ทับกัน */
+.pgnav { position: fixed; top: 0.4rem; z-index: 60; width: 2.2rem; height: 2.2rem; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,0.42); color: #fff;
+         font-size: 1.7rem; line-height: 2rem; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#nav-prev { left: 0.4rem; }
+#nav-next { right: 0.4rem; }
+#topbar { width: calc(100% - 5.2rem); margin: 0 2.6rem; }
+#fc-top, .gh { margin-left: 2.6rem; margin-right: 2.6rem; }
+#pg3 .mh, #pg4 .mh, #pg5 .mh { width: calc(100% - 5.2rem); margin-left: 2.6rem; }

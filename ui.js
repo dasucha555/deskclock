@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 26;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 27;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -441,6 +441,7 @@ function setBg(v) {
 
 function updateClockAndDate() {
     var now = new Date();
+    layoutWatch();
     if (appState.newsPool.news) { if (appState.newsSlot !== newsSlotKey(now) + ":" + now.getHours()) { updateNewsVisibility(now); } }
     var minuteKey = now.getHours() + ":" + now.getMinutes() + ":" + now.getDate();
     if (minuteKey === appState.lastMinuteKey) { return; }
@@ -593,7 +594,7 @@ function layoutBigCal() {
     var w = window.innerWidth, h = window.innerHeight, rem = 16 * appState.scale;
     page.style.height = h + "px";
     var rows = appState.calRows || 6;
-    var avail = h - rem * 0.5 - ($("gh2").offsetHeight + rem * 0.3 || rem * 3.9) - $("bc-head").offsetHeight - rem * 1.8 - rem * 1.7 - 2;   /* 3.9rem = ส่วนหัวด้านบน */
+    var avail = h - rem * 0.5 - ($("gh2").offsetHeight > 0 ? $("gh2").offsetHeight + rem * 0.3 : rem * 3.9) - $("bc-head").offsetHeight - rem * 1.8 - rem * 1.7 - 2;   /* 3.9rem = ส่วนหัวด้านบน */
     var cellH = Math.max(rem * 2.5, Math.floor(avail / rows));
     var cellW = (w - rem * 2) / 7;
     tbl.style.fontSize = Math.floor(Math.min(cellH * 0.62, cellW * 0.55)) + "px";
@@ -624,6 +625,17 @@ function setTrack(px, animate) {
     tr.style.webkitTransform = t;
     tr.style.transform = t;
 }
+/* คำนวณขนาดหน้าจอใหม่เมื่อ "ความสูงของส่วนที่วัดไว้เปลี่ยน" (ส่วนหัวเพิ่งโหลดเสร็จ ข้อความขึ้นบรรทัดใหม่ ข้อมูลอากาศมาถึง ฯลฯ)
+   ไม่ใช่แค่ตอนหมุนจอ/ย่อขยาย: เรียกทุกวินาที ถ้าค่าที่วัดไม่เปลี่ยนก็ไม่ทำอะไร */
+var LAYOUT_WATCH = ["topbar", "bottom", "chips", "left-bottom", "fc-top", "gh2", "fc-extra", "fc-wx", "fc-news", "fc-slots-wrap", "fc-sync", "fc-hint", "bc-head"];
+function layoutWatch() {
+    var sig = window.innerWidth + "x" + window.innerHeight, i, el;
+    for (i = 0; i < LAYOUT_WATCH.length; i++) { el = $(LAYOUT_WATCH[i]); sig += "," + (el ? el.offsetHeight : 0); }
+    if (sig === appState.laySig) { return; }
+    var first = !appState.laySig;
+    appState.laySig = sig;
+    if (!first) { layoutPage(); appState.laySig = null; layoutWatch(); }   /* วัดซ้ำหลังจัดใหม่ เก็บค่าที่นิ่งแล้ว */
+}
 function layoutPager(w, h) {
     var pg = $("pager"), tr = $("track"), i, el, act = activePages(), on, j;
     if (!pg || !tr) { return; }
@@ -641,7 +653,9 @@ function layoutPager(w, h) {
     updateDots();
 }
 function updateDots() {
-    var d = $("dots"), i, spans, n = pageCount();
+    var d = $("dots"), i, spans, n = pageCount(), pv = $("nav-prev"), nx = $("nav-next");
+    if (pv) { pv.style.opacity = appState.page > 0 ? "1" : "0.25"; pv.disabled = appState.page <= 0; }   /* ปุ่ม < > มุมบน เลื่อนหน้า */
+    if (nx) { nx.style.opacity = appState.page < n - 1 ? "1" : "0.25"; nx.disabled = appState.page >= n - 1; }
     if (!d) { return; }
     spans = d.getElementsByTagName("span");
     for (i = 0; i < spans.length; i++) {
