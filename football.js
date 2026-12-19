@@ -77,7 +77,7 @@ function fbEventFrom(d) {
     var type = (d.type && d.type.text) || "", who = d.athletesInvolved && d.athletesInvolved[0], kind = "";
     if (d.redCard) { kind = "red"; } else if (d.yellowCard) { kind = "yellow"; } else if (d.scoringPlay) { kind = "goal"; }
     if (!kind || d.shootout) { return null; }
-    return { kind: kind, team: String(d.team && d.team.id), min: (d.clock && d.clock.displayValue) || "", who: who ? who.displayName : "", pid: fbPid(who),
+    return { kind: kind, team: String(d.team && d.team.id), min: (d.clock && d.clock.displayValue) || "", who: who ? who.displayName : "", pid: fbPid(who), num: fbJersey(who),
              note: d.ownGoal ? "เข้าประตูตัวเอง" : (d.penaltyKick && kind === "goal" ? "จุดโทษ" : "") };
 }
 /* distance between two "#rrggbb" colours (0 = same) */
@@ -170,15 +170,17 @@ function fbBarHtml(item) {
                (item.kind === "goal" ? "\u26BD" : (item.kind === "miss" ? "\u274C" : "\uD83D\uDD04")));
     if (item.kind === "yellow" || item.kind === "red" || item.kind === "sub") { icon = '<span class="fb-blink">' + icon + "</span>"; }   /* icon กระพริบ 8 วิ */
     var who = escHtml(e.who || side.name);
-    if (item.kind === "sub" && e.off) {   /* two names on one line: surnames only */
-        who = '<span class="fb-in">\u25B2' + escHtml(fbSurname(e.who || side.name)) + '</span> <span class="fb-out">\u25BC' + escHtml(fbSurname(e.off)) + "</span>";
+    if (item.kind === "sub" && e.off) {   /* two names on one line: surnames only, shirt number before each */
+        var nIn = e.num || fbNumOf(m, e.who, e.pid), nOut = fbNumOf(m, e.off, "");
+        who = '<span class="fb-in">\u25B2' + (nIn ? fbShirt(side.color, nIn) : "") + escHtml(fbSurname(e.who || side.name)) + '</span> <span class="fb-out">\u25BC' + (nOut ? fbShirt(side.color, nOut) : "") + escHtml(fbSurname(e.off)) + "</span>";
     }
     if (item.kind === "goal") { who = escHtml(fbSurname(e.who || side.name)); }   /* สองโลโก้แล้ว ใช้นามสกุลพอ */
     if (item.kind === "goal" && e.note) { who += " <small>(" + escHtml(e.note === "เข้าประตูตัวเอง" ? "เข้าตัวเอง" : e.note) + ")</small>"; }
     var assist = item.kind === "goal" ? fbAssistOf(m, e) : "";   /* คนจ่าย: อีกบรรทัดใต้ชื่อคนยิง */
-    var cells = [fbCell("fb-min", escHtml(e.min)), fbCell("fb-lg", fbLogoRank(m, side, away)), fbCell("fb-ico", icon), fbCell("fb-pic", fbFace(e.pid)),
-                 fbCell("fb-who", "<div>" + who + "</div>" + (assist ? '<div class="fb-ast"><svg viewBox="0 0 24 24">' + FB_ACTS.assist[2] + "</svg> " + fbFace((fbAssistKey(m, e) || {}).opid) + " " + escHtml(fbSurname(assist)) + "</div>" : ""))];
-    if (!e.pid || fbNoPic[e.pid]) { cells.splice(3, 1); }
+    var num = e.num || fbNumOf(m, e.who, e.pid), akey = assist ? (fbAssistKey(m, e) || {}) : {};
+    var cells = [fbCell("fb-min", escHtml(e.min)), fbCell("fb-lg", fbLogoRank(m, side, away)), fbCell("fb-ico", icon), fbCell("fb-pic", fbMark(m, side, e.who, e.pid, num)),
+                 fbCell("fb-who", "<div>" + who + "</div>" + (assist ? '<div class="fb-ast"><svg viewBox="0 0 24 24">' + FB_ACTS.assist[2] + "</svg> " + fbMark(m, side, assist, akey.opid, "") + " " + escHtml(fbSurname(assist)) + "</div>" : ""))];
+    if (!num && (!e.pid || fbNoPic[e.pid])) { cells.splice(3, 1); }
     if (item.kind === "goal") {   /* คู่แข่งอยู่อีกฝั่ง: เจ้าบ้านซ้ายเสมอ ทีมเยือนขวาเสมอ */
         cells.push(fbCell("fb-num", fbScore(m)), fbCell("fb-lg fb-opp", fbLogoRank(m, away ? m.home : m.away, !away)));
     }
@@ -326,7 +328,7 @@ function fbReadSummary(m, data, s) {
         kind = type.indexOf("substitution") !== -1 ? "sub" : (type.indexOf("penalty") !== -1 && /miss|saved/.test(type) ? "miss" : "");
         if (!kind || !k.team) { continue; }
         p = k.participants || k.athletesInvolved || [];
-        ev = { kind: kind, team: String(k.team.id), min: (k.clock && k.clock.displayValue) || "", who: fbName(p[0]), pid: fbPid(p[0]), off: kind === "sub" ? fbName(p[1]) : "", note: "" };
+        ev = { kind: kind, team: String(k.team.id), min: (k.clock && k.clock.displayValue) || "", who: fbName(p[0]), pid: fbPid(p[0]), num: fbJersey(p[0]), off: kind === "sub" ? fbName(p[1]) : "", note: "" };
         key = String(k.id || fbEventKey(ev));
         if (s.seen[key]) { continue; }
         s.seen[key] = 1;
@@ -334,6 +336,22 @@ function fbReadSummary(m, data, s) {
     }
 }
 function fbName(p) { if (!p) { return ""; } var a = p.athlete || p; return a.displayName || ""; }
+function fbJersey(p) { var a = p && (p.athlete || p), n = a && (a.jersey || p.jersey); return n ? String(n).replace(/[^0-9]/g, "") : ""; }
+/* เบอร์เสื้อ: จากรายชื่อนักเตะของคู่นั้น (หน้าสรุป ESPN) หาด้วยรหัสหรือชื่อ */
+function fbNumOf(m, name, pid) {
+    var ex = fb.extra[m.id], id, list, i;
+    if (!ex || !ex.teams) { return ""; }
+    for (id in ex.teams) {
+        list = ex.teams[id].start.concat(ex.teams[id].bench);
+        for (i = 0; i < list.length; i++) { if (list[i].num && ((pid && list[i].pid === pid) || (name && list[i].name === name))) { return list[i].num; } }
+    }
+    return "";
+}
+/* เสื้อสีทีมมีเบอร์ ถ้าไม่รู้เบอร์ใช้รูปหน้าแทน (ถ้ามี) */
+function fbMark(m, side, name, pid, num) {
+    var n = num || fbNumOf(m, name, pid);
+    return n ? fbShirt(side.color, n) : fbFace(pid);
+}
 function fbTick() {
     if (!fbCfg.on || appState.netOff) { return; }
     fbAlertTick();
@@ -987,7 +1005,7 @@ function fbEventsHtml(m) {
     for (i = 0; i < m.events.length; i++) {
         e = m.events[i]; side = fbSide(m, e.team);
         var parts = [escHtml(e.min), fbLogo(side), e.kind === "goal" ? "\u26BD" : '<span class="fb-card ' + (e.kind === "red" ? "r" : "y") + '"></span>',
-                     escHtml(e.who + (e.note ? " (" + e.note + ")" : ""))];
+                     (e.num || fbNumOf(m, e.who, e.pid) ? fbShirt(side.color, e.num || fbNumOf(m, e.who, e.pid)) + " " : "") + escHtml(e.who + (e.note ? " (" + e.note + ")" : ""))];
         var assist = e.kind === "goal" ? fbAssistOf(m, e) : "";
         if (assist) {   /* บรรทัดที่สองใต้ชื่อคนทำประตู */
             parts[3] = '<span class="ev-who">' + parts[3] + '<br><span class="ev-assist"><svg viewBox="0 0 24 24">' + FB_ACTS.assist[2] + "</svg> " + escHtml(assist) + "</span></span>";
@@ -1014,7 +1032,7 @@ function fbKeyEvents(data) {
         else if (k.scoringPlay || /^goal|own goal|penalty scored/.test(type)) { kind = "goal"; }
         else { continue; }
         p = k.participants || k.athletesInvolved || [];
-        out.push({ kind: kind, team: String(k.team.id), min: (k.clock && k.clock.displayValue) || "", who: fbName(p[0]), pid: fbPid(p[0]),
+        out.push({ kind: kind, team: String(k.team.id), min: (k.clock && k.clock.displayValue) || "", who: fbName(p[0]), pid: fbPid(p[0]), num: fbJersey(p[0]),
                    own: type.indexOf("own goal") !== -1, pen: type.indexOf("penalty") !== -1,
                    other: kind === "sub" || (kind === "goal" && type.indexOf("own") === -1 && type.indexOf("penalty") === -1) ? fbName(p[1]) : "",
                    opid: kind === "goal" && type.indexOf("own") === -1 && type.indexOf("penalty") === -1 ? fbPid(p[1]) : "" });
@@ -1038,7 +1056,7 @@ function fbKeysHtml(m, x) {
             text = "<b>" + escHtml(e.who || side.name) + "</b>" + (e.own ? " (เข้าตัวเอง)" : (e.pen ? " (จุดโทษ)" : "")) + (exact ? " <b>" + scores[i] + "</b>" : "") +
                    (e.other ? ' <span class="mu">\uD83D\uDC5F ' + escHtml(e.other) + "</span>" : "");
         } else { text = escHtml(e.who || side.name) + (e.kind === "miss" ? ' <span class="mu">(พลาดจุดโทษ)</span>' : ""); }
-        cells = ['<b class="mn" style="background:' + side.color + ";color:" + fbInk(side.color) + ';">' + escHtml(e.min) + "</b>", fbLogo(side), icon, fbFace(e.pid), text];   /* สีเลขเวลา = สีเสื้อทีม */
+        cells = ['<b class="mn" style="background:' + side.color + ";color:" + fbInk(side.color) + ';">' + escHtml(e.min) + "</b>", fbLogo(side), icon, fbMark(m, side, e.who, e.pid, e.num), text];   /* สีเลขเวลา = สีเสื้อทีม */
         if (away) { cells.reverse(); }
         html += '<div class="fb-comm' + (away ? " away" : "") + (e.kind === "goal" ? " goal" : (e.kind === "red" ? " red" : (e.kind === "yellow" ? " yellow" : ""))) + '">' + cells.join(" ") + "</div>";
     }
@@ -1265,7 +1283,7 @@ function fbSquadHtml(m, x, team) {
         var html = "", p;
         for (i = 0; i < list.length; i++) {
             p = list[i];
-            html += '<div class="fb-pl">' + fbFace(p.pid) + ' <b class="num">' + escHtml(p.num) + "</b> " + escHtml(p.name) + fbIcons(m, x, p) + "</div>";
+            html += '<div class="fb-pl">' + (p.num ? fbShirt(team.color, p.num) : fbFace(p.pid) + ' <b class="num"></b>') + " " + escHtml(p.name) + fbIcons(m, x, p) + "</div>";
         }
         return html;
     }
@@ -1286,7 +1304,7 @@ function fbReadScorers(data) {
         l = g.leaders || [];
         for (j = 0; j < l.length && out.length < 10; j++) {
             a = l[j].athlete || {};
-            if (a.displayName) { out.push({ name: a.displayName, tid: a.team && a.team.id ? String(a.team.id) : "", team: (a.team && (a.team.shortDisplayName || a.team.displayName)) || "", n: Number(l[j].value) || 0 }); }
+            if (a.displayName) { out.push({ num: fbJersey(a), name: a.displayName, tid: a.team && a.team.id ? String(a.team.id) : "", team: (a.team && (a.team.shortDisplayName || a.team.displayName)) || "", n: Number(l[j].value) || 0 }); }
         }
         break;
     }
@@ -1303,9 +1321,10 @@ function fbLoadScorers(slug) {
     });
 }
 function fbScorersHtml(slug) {
-    var t = fb.scorers[slug], i, html = "";
+    var t = fb.scorers[slug], i, tm, html = "";
     for (i = 0; t && i < t.list.length; i++) {
-        html += '<tr><td class="mu">' + (i + 1) + '</td><td class="l">' + fbLogoBy(slug, t.list[i].tid || "", t.list[i].team) + " " + escHtml(t.list[i].name) + ' <span class="mu">' + escHtml(t.list[i].team) + "</span></td><td><b>" + t.list[i].n + "</b></td></tr>";
+        tm = fbTeamById(slug, t.list[i].tid || "", t.list[i].team);
+        html += '<tr><td class="mu">' + (i + 1) + '</td><td class="l">' + fbLogo(tm) + " " + (t.list[i].num ? fbShirt(tm.color, t.list[i].num) + " " : "") + escHtml(t.list[i].name) + ' <span class="mu">' + escHtml(t.list[i].team) + "</span></td><td><b>" + t.list[i].n + "</b></td></tr>";
     }
     return html ? '<div class="fb-t">ดาวซัลโว</div><table class="fb-pair fb-top">' + html + "</table>" : "";
 }
