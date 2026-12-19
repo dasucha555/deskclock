@@ -168,6 +168,7 @@ function fbBarHtml(item) {
     var side = fbSide(m, e.team), away = side === m.away;
     var icon = item.kind === "yellow" ? '<span class="fb-card y"></span>' : (item.kind === "red" ? '<span class="fb-card r"></span>' :
                (item.kind === "goal" ? "\u26BD" : (item.kind === "miss" ? "\u274C" : "\uD83D\uDD04")));
+    if (item.kind === "yellow" || item.kind === "red" || item.kind === "sub") { icon = '<span class="fb-blink">' + icon + "</span>"; }   /* icon กระพริบ 8 วิ */
     var who = escHtml(e.who || side.name);
     if (item.kind === "sub" && e.off) {   /* two names on one line: surnames only */
         who = '<span class="fb-in">\u25B2' + escHtml(fbSurname(e.who || side.name)) + '</span> <span class="fb-out">\u25BC' + escHtml(fbSurname(e.off)) + "</span>";
