@@ -1038,9 +1038,9 @@ function fbKeysHtml(m, x) {
             text = "<b>" + escHtml(e.who || side.name) + "</b>" + (e.own ? " (เข้าตัวเอง)" : (e.pen ? " (จุดโทษ)" : "")) + (exact ? " <b>" + scores[i] + "</b>" : "") +
                    (e.other ? ' <span class="mu">\uD83D\uDC5F ' + escHtml(e.other) + "</span>" : "");
         } else { text = escHtml(e.who || side.name) + (e.kind === "miss" ? ' <span class="mu">(พลาดจุดโทษ)</span>' : ""); }
-        cells = ["<b>" + escHtml(e.min) + "</b>", fbLogo(side), icon, fbFace(e.pid), text];
+        cells = ['<b class="mn" style="background:' + side.color + ";color:" + fbInk(side.color) + ';">' + escHtml(e.min) + "</b>", fbLogo(side), icon, fbFace(e.pid), text];   /* สีเลขเวลา = สีเสื้อทีม */
         if (away) { cells.reverse(); }
-        html += '<div class="fb-comm' + (away ? " away" : "") + '">' + cells.join(" ") + "</div>";
+        html += '<div class="fb-comm' + (away ? " away" : "") + (e.kind === "goal" ? " goal" : (e.kind === "red" ? " red" : (e.kind === "yellow" ? " yellow" : ""))) + '">' + cells.join(" ") + "</div>";
     }
     return html ? '<div class="fb-t">เหตุการณ์สำคัญ <span class="mu">(ทั้งเกม · ใหม่อยู่บน)</span></div>' + html : "";
 }
@@ -1192,11 +1192,17 @@ function fbActHtml(k) {
     return '<span class="fb-act" style="color:' + a[1] + ";border-color:" + a[1] + ';"><svg viewBox="0 0 24 24">' + a[2] + "</svg>" + a[0] + "</span> ";
 }
 function fbTalkHtml(m, x) {
-    var i, j, c, acts, team, chips, goal, list = x.talk || [], html = "";
+    var i, j, c, acts, team, chips, goal, card, tmStyle, list = x.talk || [], html = "";
     for (i = 0; i < list.length; i++) {
-        c = list[i]; acts = fbActs(c.text); team = fbTalkTeam(m, c, acts); chips = ""; goal = false;
-        for (j = 0; j < acts.length; j++) { chips += fbActHtml(acts[j]); if (acts[j] === "goal" || acts[j] === "own" || acts[j] === "pengoal") { goal = true; } }
-        html += '<table class="fb-talk' + (goal ? " goal" : "") + '"><tr><td class="tm">' + escHtml(c.min) + '</td><td class="lg">' + (team ? fbLogo(team) : "") +
+        c = list[i]; acts = fbActs(c.text); team = fbTalkTeam(m, c, acts); chips = ""; goal = false; card = "";
+        for (j = 0; j < acts.length; j++) {
+            chips += fbActHtml(acts[j]);
+            if (acts[j] === "goal" || acts[j] === "own" || acts[j] === "pengoal") { goal = true; }
+            else if (acts[j] === "red" || acts[j] === "second") { card = " red"; }   /* ใบเหลืองใบที่สองนับเป็นแดง */
+            else if (acts[j] === "yellow" && !card) { card = " yellow"; }
+        }
+        tmStyle = team ? ' style="background:' + team.color + ";color:" + fbInk(team.color) + ';"' : "";   /* สีเลขเวลา = สีเสื้อทีมที่ทำ */
+        html += '<table class="fb-talk' + (goal ? " goal" : card) + '"><tr><td class="tm"' + tmStyle + ">" + escHtml(c.min) + '</td><td class="lg">' + (team ? fbLogo(team) : "") +
                 "</td><td>" + chips + escHtml(c.text) + "</td></tr></table>";
     }
     return html ? '<div class="fb-t">บรรยายเกม <span class="mu">(' + (x.talkAll ? "ทั้งเกม" : "10 รายการล่าสุด") + ' · ใหม่อยู่บน)</span></div>' + html : "";
