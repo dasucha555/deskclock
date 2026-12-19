@@ -266,6 +266,13 @@
     <div id="tm-status" class="status-box"></div>
     <div class="mu" style="font-size:12px;margin-top:6px;">ต้องเปิดหน้านี้ค้างไว้และจอไม่ดับ · iPad/มือถือ: หลังเปิดหน้าใหม่ ให้กดเล่นวิทยุ 1 ครั้งก่อน ไม่อย่างนั้นอาจต้องแตะจอตอนถึงเวลาเปิด</div>
   </div>
+  <div class="panel card">
+    <button type="button" id="btn-vol" class="btn" onclick="toggleVolPanel()">ปรับเสียงวิทยุทุกคลื่น ▼</button>
+    <div id="vol-body" style="display:none;">
+      <div class="mu" style="font-size:12px;margin:8px 0 6px;">กด ▶ ฟังทีละคลื่น แล้วปรับให้ดังเท่าคลื่นแรก (อ้างอิง) · ปรับครั้งเดียว เก็บไว้ในเครื่อง เปิดใหม่ก็ดังเท่ากัน · ปรับคลื่นแรก = ทุกคลื่นขยับตามสัดส่วนเดิม · ค่าเริ่มต้น 50% · ใช้ไม่ได้บน iPad/iPhone</div>
+      <div id="vol-list"></div>
+    </div>
+  </div>
 </div></div>
 </div>
 </div>

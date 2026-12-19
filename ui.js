@@ -4,7 +4,7 @@
 /* Strict ES5: var, function(){}, XMLHttpRequest only */
 var KEY_PREFIX = "deskclock_";
 var STORAGE_KEYS = {
-    radioId: KEY_PREFIX + "radio", radioOn: KEY_PREFIX + "radio_on", linkMode: KEY_PREFIX + "link_mode", customRadioUrl: KEY_PREFIX + "custom_url", locationId: KEY_PREFIX + "location",
+    radioId: KEY_PREFIX + "radio", radioVol: KEY_PREFIX + "radio_vol", radioOn: KEY_PREFIX + "radio_on", linkMode: KEY_PREFIX + "link_mode", customRadioUrl: KEY_PREFIX + "custom_url", locationId: KEY_PREFIX + "location",
     gpsCoords: KEY_PREFIX + "gps", theme: KEY_PREFIX + "theme", dayColor: KEY_PREFIX + "daycolor",
     page: KEY_PREFIX + "page", fullClock: KEY_PREFIX + "fullclock", bgOpacity: KEY_PREFIX + "bg_opacity", reloadDay: KEY_PREFIX + "reload_day", shift: KEY_PREFIX + "shift", brightness: KEY_PREFIX + "brightness", weatherCache: KEY_PREFIX + "wx_cache", pmCache: KEY_PREFIX + "pm_cache"
 };
@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 32;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 33;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -1498,6 +1498,7 @@ function stationNo() { var i; for (i = 0; i < RADIO_STATIONS.length; i++) { if (
 function updateStationLabels() {
     var n = appState.radioWanted ? " " + (stationNo() + 1) + "/" + RADIO_STATIONS.length : "";
     setText("station-label", "♪ " + getStationById(appState.radioId).short + n); updateOfficialLinks();
+    volMarkPlaying();
 }
 function updatePlayButtonLabel() {
     var b = $("btn-play"), f = $("fc-radio"), on = appState.isPlaying;
@@ -1577,6 +1578,7 @@ function safePlay(audio) {
 function loadAndPlay(url) {
     var audio = getAudio();
     if (!audio) { return; }
+    applyRadioVolume();   /* ระดับเสียงรายคลื่น (ตารางปรับเสียง) */
     audio.src = url; audio.load(); safePlay(audio);
     if (appState.checkTimer) { clearTimeout(appState.checkTimer); }
     appState.checkTimer = setTimeout(function () { onStreamFailed("ไม่ตอบสนองภายใน 12 วินาที"); }, 12000);
@@ -1837,6 +1839,118 @@ function selectStation(id, wasPlaying) {
     updateStationLabels();
     if (wasPlaying) { startStation(false); }
     else { setRadioStatusUI("#9aa0a6", "พร้อม", "สถานะคลื่น: เลือก " + getStationById(appState.radioId).name + " แล้ว — กดเล่น หรือ ทดสอบ"); }
+}
+/* ---------- ปรับเสียงรายคลื่น ----------
+   เก็บ % ของแต่ละคลื่น (ค่าเริ่มต้น 50) ในเครื่อง แล้วตั้งให้ audio.volume ทุกครั้งที่เริ่มเล่น/สลับคลื่น (รวมโหมด switch และวนลูป)
+   คลื่นแรกใน RADIO_STATIONS เป็นตัวอ้างอิง: ปรับค่าคลื่นแรก = ทุกคลื่นขยับตามสัดส่วนเดิม (ไม่เกิน 100%)
+   หมายเหตุ: iPad/iPhone ไม่ยอมให้เว็บตั้ง audio.volume จึงไม่มีผลบนเครื่องเหล่านั้น */
+var radioVolMap = null;
+function volLoad() {
+    var o = {}, k;
+    if (radioVolMap) { return; }
+    radioVolMap = {};
+    try { o = JSON.parse(loadPref(STORAGE_KEYS.radioVol, "{}")) || {}; } catch (e) { o = {}; }
+    for (k in o) { if (o.hasOwnProperty(k) && typeof o[k] === "number" && o[k] >= 0.5 && o[k] <= 100) { radioVolMap[k] = o[k]; } }
+}
+function volSave() { try { savePref(STORAGE_KEYS.radioVol, JSON.stringify(radioVolMap)); } catch (e) {} }
+function radioVolOf(id) { volLoad(); return radioVolMap.hasOwnProperty(id) ? radioVolMap[id] : 50; }
+function applyRadioVolume() {
+    var a = getAudio();
+    if (!a) { return; }
+    try { a.volume = radioVolOf(appState.radioId) / 100; } catch (e) {}
+}
+/* ลำดับคลื่นที่แสดงในตาราง (ซ่อน "ลิงก์ของฉัน" ถ้ายังไม่ได้ตั้ง) */
+function volIndexes() {
+    var out = [], i;
+    for (i = 0; i < RADIO_STATIONS.length; i++) {
+        if (RADIO_STATIONS[i].id === "custom_stream" && !appState.customRadioUrl) { continue; }
+        out.push(i);
+    }
+    return out;
+}
+function volSyncRows() {
+    var list = volIndexes(), j, v, r, n;
+    for (j = 0; j < list.length; j++) {
+        v = String(Math.round(radioVolOf(RADIO_STATIONS[list[j]].id)));
+        r = $("vr-" + list[j]); n = $("vn-" + list[j]);
+        if (r && r.value !== v) { r.value = v; }
+        if (n && n.value !== v) { n.value = v; }
+    }
+}
+function volSet(i, val) {
+    var st = RADIO_STATIONS[i], v = parseFloat(val), list, j, id, x, mx = 0, mn = 100, old, f, lo, hi;
+    volLoad();
+    if (!st) { return; }
+    if (isNaN(v)) { volSyncRows(); return; }
+    if (i === 0) {
+        /* คลื่นอ้างอิง: คูณทุกคลื่นด้วยสัดส่วนใหม่/เก่า โดยไม่ให้คลื่นไหนเกิน 100% หรือต่ำกว่า 1% */
+        old = radioVolOf(st.id); list = volIndexes();
+        for (j = 0; j < list.length; j++) {
+            if (list[j] === 0) { continue; }
+            x = radioVolOf(RADIO_STATIONS[list[j]].id);
+            if (x > mx) { mx = x; }
+            if (x < mn) { mn = x; }
+        }
+        hi = mx > 0 ? Math.min(100, old * 100 / mx) : 100;
+        lo = mx > 0 ? Math.max(1, old / mn) : 1;
+        v = Math.min(hi, Math.max(lo, v));
+        f = v / old;
+        for (j = 0; j < list.length; j++) {
+            if (list[j] === 0) { continue; }
+            id = RADIO_STATIONS[list[j]].id;
+            radioVolMap[id] = Math.min(100, Math.max(1, radioVolOf(id) * f));
+        }
+        radioVolMap[st.id] = v;
+    } else {
+        radioVolMap[st.id] = Math.min(100, Math.max(1, v));
+    }
+    volSave(); applyRadioVolume(); volSyncRows();
+}
+/* ปุ่ม ▶ ในตาราง: กดเล่นคลื่นนั้นทันที (กดซ้ำตอนกำลังเล่นคลื่นนั้น = หยุด) */
+function volRowPlay(i) {
+    var st = RADIO_STATIONS[i];
+    if (!st) { return; }
+    if (st.id === appState.radioId && (appState.isPlaying || appState.radioMode === "connecting")) { toggleRadioPlay(); volMarkPlaying(); return; }
+    endAutoResume();
+    setRadioIntent(true);
+    selectStation(st.id, true);
+    if ($("radio-search")) { $("radio-search").value = ""; }
+    populateRadioSelect("");
+    volMarkPlaying();
+}
+function volMarkPlaying() {
+    var list, j, i, on, b, row;
+    if (!$("vp-0")) { return; }
+    list = volIndexes();
+    for (j = 0; j < list.length; j++) {
+        i = list[j];
+        on = RADIO_STATIONS[i].id === appState.radioId && (appState.isPlaying || appState.radioMode === "connecting");
+        b = $("vp-" + i); row = $("vrow-" + i);
+        if (b) { b.innerHTML = on ? "■" : "▶"; }
+        if (row) { row.className = "vol-row" + (on ? " vol-on" : ""); }
+    }
+}
+function volRender() {
+    var list = volIndexes(), h = "", j, i, st, v;
+    volLoad();
+    for (j = 0; j < list.length; j++) {
+        i = list[j]; st = RADIO_STATIONS[i]; v = Math.round(radioVolOf(st.id));
+        h += '<div class="vol-row" id="vrow-' + i + '">' +
+            '<button type="button" class="btn vol-play" id="vp-' + i + '" onclick="volRowPlay(' + i + ')">▶</button>' +
+            '<span class="vol-name">' + escHtml(st.short || st.name) + (i === 0 ? ' <small>(อ้างอิง)</small>' : "") + "</span>" +
+            '<input type="range" class="vol-range" min="1" max="100" step="1" id="vr-' + i + '" value="' + v + '" oninput="volSet(' + i + ',this.value)" onchange="volSet(' + i + ',this.value)">' +
+            '<input type="text" class="vol-num" inputmode="numeric" id="vn-' + i + '" value="' + v + '" onchange="volSet(' + i + ',this.value)"><span class="vol-pct">%</span></div>';
+    }
+    setHtml("vol-list", h);
+    volMarkPlaying();
+}
+function toggleVolPanel() {
+    var b = $("vol-body"), btn = $("btn-vol"), open;
+    if (!b) { return; }
+    open = b.style.display !== "block";
+    b.style.display = open ? "block" : "none";
+    if (btn) { btn.innerHTML = open ? "ปรับเสียงวิทยุทุกคลื่น ▲" : "ปรับเสียงวิทยุทุกคลื่น ▼"; }
+    if (open) { volRender(); }
 }
 function locationMatches(loc, tokens) {
     var i;

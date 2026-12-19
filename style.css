@@ -644,3 +644,13 @@ body.narrow .gh .ghr { display: none; }   /* จอแคบ: ไม่มีท
 body.narrow .gh { font-size: 1.1rem; }
 body.narrow #corner { white-space: normal; overflow: visible; max-width: 100%; }
 body.narrow #corner .btn { margin-bottom: 0.2rem; }
+
+/* ปรับเสียงรายคลื่น (เมนู 1/4) */
+.vol-row { display: flex; align-items: center; padding: 5px 0; border-bottom: 1px solid rgba(128,128,128,0.15); }
+.vol-row.vol-on { background: rgba(3,155,229,0.12); }
+.panel .vol-play { min-width: 2.4rem; text-align: center; margin: 0 8px 0 0; padding: 7px 8px; }
+.vol-name { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vol-range { width: 90px; margin: 0 8px; }
+.vol-row input[type="text"].vol-num { width: 3.2rem; padding: 6px 4px; text-align: center; }
+.vol-pct { margin-left: 3px; font-size: 14px; }
+body.narrow .vol-range { width: 70px; }
