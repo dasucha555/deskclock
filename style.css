@@ -573,6 +573,8 @@ body .btn.net-off { background: #d32f2f; border-color: #d32f2f; color: #fff; }
 .fb-talk td.tm { width: 3.8rem; font-weight: 700; white-space: nowrap; }
 .fb-talk td.lg { width: 2.6rem; }
 .fb-talk .fb-logo { font-size: 0.95rem; }
+.fb-talk td.tx .fb-logo { font-size: 0.75rem; margin: 0 0.1em; }   /* โลโก้ในประโยค */
+.fb-talk .fb-shirt { width: 1.5em; height: 1.5em; vertical-align: middle; margin-right: 0.05em; }   /* เสื้อมีเบอร์ */
 .fb-talk.goal { background: rgba(46,158,79,0.18); font-weight: 700; }
 .fb-talk.red { background: rgba(211,47,47,0.18); font-weight: 700; }
 .fb-talk.yellow { background: rgba(253,216,53,0.28); font-weight: 700; }

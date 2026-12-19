@@ -1067,7 +1067,7 @@ function fbReadExtra(m, data) {
         if (fbName(who[0])) { x.subIn[fbName(who[0])] = p; }
         if (fbName(who[1])) { x.subOut[fbName(who[1])] = p; }
     }
-    x.talk = fbReadTalk(data, m.state === "post"); x.talkAll = m.state === "post";
+    x.talk = fbReadTalk(data, true); x.talkAll = true;   /* ทั้งเกมตั้งแต่นาทีแรก ทั้งตอนสดและจบเกม */
     return x;
 }
 /* คำบรรยายเกมจาก ESPN (ภาษาอังกฤษตามต้นฉบับ) เก็บ 10 รายการล่าสุด ใหม่อยู่บน */
@@ -1191,8 +1191,41 @@ function fbActHtml(k) {
     var a = FB_ACTS[k];
     return '<span class="fb-act" style="color:' + a[1] + ";border-color:" + a[1] + ';"><svg viewBox="0 0 24 24">' + a[2] + "</svg>" + a[0] + "</span> ";
 }
+/* เสื้อทีมมีเบอร์ (SVG) สีตามสีทีม */
+function fbShirt(color, num) {
+    var n = String(num).replace(/[^0-9]/g, "").substr(0, 2);
+    return '<svg class="fb-shirt" viewBox="0 0 24 24"><path d="M8 3L2.5 6.5 5 11l2.5-1.2V21h9V9.8L19 11l2.5-4.5L16 3c-.8 2-2.4 3-4 3S8.8 5 8 3z" fill="' + color +
+           '" stroke="rgba(0,0,0,0.45)" stroke-width="1" stroke-linejoin="round"/><text x="12" y="17" text-anchor="middle" font-size="' + (n.length > 1 ? 8 : 10) +
+           '" font-weight="800" font-family="sans-serif" fill="' + fbInk(color) + '">' + n + "</text></svg>";
+}
+/* ข้อความบรรยาย: โลโก้หน้าชื่อทีม + เสื้อมีเบอร์หน้าชื่อนักเตะ (จับจากชื่อเต็มในประโยค ไม่เจอก็แสดงข้อความเดิม) */
+function fbTalkCtx(m, x) {
+    var map = {}, names = [], sides = [m.home, m.away], i, j, t, r, p, key, list;
+    function add(str, html) { if (str && str.length >= 3 && !map[str]) { map[str] = html; names.push(str); } }
+    for (i = 0; i < 2; i++) {
+        t = sides[i]; r = x.teams && x.teams[t.id];
+        if (r) {
+            list = r.start.concat(r.bench);
+            for (j = 0; j < list.length; j++) { p = list[j]; if (p.num) { add(p.name, fbShirt(t.color, p.num) + " " + escHtml(p.name)); } }
+        }
+    }
+    for (i = 0; i < 2; i++) { t = sides[i]; add(t.full, fbLogo(t) + " " + escHtml(t.full)); add(t.name, fbLogo(t) + " " + escHtml(t.name)); }
+    names.sort(function (a, b) { return b.length - a.length; });   /* ชื่อยาวก่อน: "Newcastle United" ก่อน "Newcastle" */
+    for (i = 0; i < names.length; i++) { names[i] = names[i].replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+    return { map: map, re: names.length ? new RegExp(names.join("|"), "g") : null };
+}
+function fbTalkText(ctx, text) {
+    if (!ctx.re) { return escHtml(text); }
+    var out = "", last = 0, hit;
+    ctx.re.lastIndex = 0;
+    while ((hit = ctx.re.exec(text))) {
+        out += escHtml(text.substring(last, hit.index)) + (ctx.map[hit[0]] || escHtml(hit[0]));
+        last = hit.index + hit[0].length;
+    }
+    return out + escHtml(text.substring(last));
+}
 function fbTalkHtml(m, x) {
-    var i, j, c, acts, team, chips, goal, card, tmStyle, list = x.talk || [], html = "";
+    var i, j, c, acts, team, chips, goal, card, tmStyle, list = x.talk || [], html = "", ctx = fbTalkCtx(m, x);
     for (i = 0; i < list.length; i++) {
         c = list[i]; acts = fbActs(c.text); team = fbTalkTeam(m, c, acts); chips = ""; goal = false; card = "";
         for (j = 0; j < acts.length; j++) {
@@ -1203,7 +1236,7 @@ function fbTalkHtml(m, x) {
         }
         tmStyle = team ? ' style="background:' + team.color + ";color:" + fbInk(team.color) + ';"' : "";   /* สีเลขเวลา = สีเสื้อทีมที่ทำ */
         html += '<table class="fb-talk' + (goal ? " goal" : card) + '"><tr><td class="tm"' + tmStyle + ">" + escHtml(c.min) + '</td><td class="lg">' + (team ? fbLogo(team) : "") +
-                "</td><td>" + chips + escHtml(c.text) + "</td></tr></table>";
+                '</td><td class="tx">' + chips + fbTalkText(ctx, c.text) + "</td></tr></table>";
     }
     return html ? '<div class="fb-t">บรรยายเกม <span class="mu">(' + (x.talkAll ? "ทั้งเกม" : "10 รายการล่าสุด") + ' · ใหม่อยู่บน)</span></div>' + html : "";
 }
