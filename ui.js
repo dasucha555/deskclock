@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 41;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 42;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -1117,9 +1117,9 @@ function updateRainAlert(times, rains, codes, nowIdx) {
         }
     }
     if (maxP >= 60) {
-        var txt = "☔ ระวังฝน " + (from === nowIdx ? "ตอนนี้" : timeFromIso(times[from])) +
+        var txt = "ระวังฝน " + (from === nowIdx ? "ตอนนี้" : timeFromIso(times[from])) +
                   (to > from ? "–" + timeFromIso(times[to + 1] || times[to]) : "") + " โอกาส " + Math.round(maxP) + "%" + (thunder ? " มีพายุฝนฟ้าคะนอง" : "");
-        box.innerHTML = escHtml(txt);
+        box.innerHTML = msgHtml({ time: newsTimeLabel(new Date()), icons: thunder ? "\u2614\u26C8\uFE0F" : "\u2614", tag: "เตือนฝน", cls: " news-warn", pri: "\u26A0\uFE0F", text: txt });
         box.style.display = "block";
     } else { box.style.display = "none"; }
 }
@@ -1349,6 +1349,11 @@ function newsPick(now) {
     for (i = 0; i < news.length; i++) { (news[i].grp === 0 ? own : rest).push(news[i]); }
     return own.slice(0, NEWS_ALERT_MAX - extra.length).concat(extra, rest).slice(0, NEWS_ALERT_MAX);
 }
+/* รูปแบบข้อความเดียวของแถบข่าว/แจ้งเตือน: [เวลา ไอคอน · แตะอ่าน] ป้าย **ข้อความ** (หน้าข่าวใช้ฟอนต์/มุม/ระยะเดียวกัน ดู .msg ใน style.css) */
+function msgHtml(m) {
+    return '<span class="news-meta mu">' + escHtml(m.time + (m.icons ? " " + m.icons : "") + (m.link ? " \u00B7 แตะอ่าน \u203A" : "")) + '</span><span class="news-tag' + (m.cls || "") + '">' +
+           escHtml(m.tag) + "</span> <b>" + (m.pri ? m.pri + " " : "") + escHtml(m.text) + "</b>";
+}
 function setNewsLine(el, base, html, link) {
     el.style.display = html ? "block" : "none";
     base.style.display = html ? "none" : "";
@@ -1368,8 +1373,7 @@ function updateNewsVisibility(now) {
         var tag = it.kind === "gold" ? "ราคาทอง" : (it.kind === "lotto" ? "ผลสลากฯ" : "ข่าว • " + it.tag);
         var cls = it.kind === "gold" ? " news-gold" : (it.kind === "lotto" ? " news-lotto" : "");
         link = it.link;
-        html = '<span class="news-meta mu">' + escHtml(newsTimeLabel(it.time) + " " + newsIcons(it.title, 5) + (link ? " · แตะอ่าน ›" : "")) + '</span><span class="news-tag' + cls + '">' +
-               escHtml(tag) + "</span> <b>" + (newsPriority(it.title) ? newsPriority(it.title) + " " : "") + escHtml(it.title) + "</b>";
+        html = msgHtml({ time: newsTimeLabel(it.time), icons: newsIcons(it.title, 5), link: link, tag: tag, cls: cls, pri: newsPriority(it.title), text: it.title });
     }
     var wasShown = $("fc-news").style.display !== "none";
     setNewsLine($("news-line"), $("now-line"), html, link);
@@ -2984,6 +2988,7 @@ function onResize() {
 }
 
 function initDashboard() {
+    setText("ver-line", "เวอร์ชัน " + WEB_VERSION);
     buildFullLocationsList();
     initCalendarData();
     migrateOldKeys();

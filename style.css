@@ -70,11 +70,14 @@ body.theme-dark .chip b, body.theme-black .chip b { color: #64B5F6; }
 #sub-info { margin-left: 0.9rem; }
 
 #left-bottom { position: absolute; left: 0; right: 0; bottom: 0; }
-.alert { border-radius: 0.65rem; padding: 0.45rem 0.75rem; font-size: 0.95rem; margin-top: 0.4rem; line-height: 1.35;
-         background: #E3F2FD; border: 1px solid #90CAF9; color: #0D47A1; overflow: hidden; }
+/* ข้อความทั้งหมด (แถบข่าว · แจ้งเตือน · การ์ดหน้าข่าว) ใช้มุม ฟอนต์ ระยะขอบเดียวกัน: แก้ตรงนี้ที่เดียว */
+.alert, .news-line, .np-item { display: block; color: inherit; text-decoration: none; border-radius: 0.75rem; padding: 0.4rem 0.85rem; font-size: 1.15rem; }
+.alert { margin-top: 0.4rem; line-height: 1.9rem; text-align: left; overflow: hidden;
+         background: #E3F2FD; border: 1px solid #90CAF9; color: #0D47A1; }
 .alert.warn { background: #FFF3E0; border-color: #FFB74D; color: #8a4500; }
 body.theme-dark .alert, body.theme-black .alert { background: #0d2a45; border-color: #1e5a8f; color: #bfe0ff; }
 body.theme-dark .alert.warn, body.theme-black .alert.warn { background: #3a2508; border-color: #8a5a12; color: #ffd8a0; }
+.news-warn { background: #ef6c00; }
 .news-tag { display: inline-block; padding: 0 0.35rem; border-radius: 0.25rem; font-size: 0.7rem; font-weight: 700;
             background: #1976d2; color: #fff; margin-right: 0.3rem; vertical-align: 0.05rem; }
 #sunbar { height: 0.5rem; border-radius: 0.25rem; background: #e2e6ec; position: relative; overflow: hidden; }
@@ -281,7 +284,7 @@ body.narrow #fc-slots-wrap { margin: 0; }
 body.narrow #fc-slots .slot { display: inline-block; width: 23.5%; margin: 0 0.5% 0.35rem 0.5%; }
 #fc-sync { font-size: 0.68rem; line-height: 1.2rem; height: 1.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #fc-hint { text-align: center; font-size: 0.75rem; height: 1.2rem; line-height: 1.2rem; }
-.news-line { display: block; color: inherit; text-decoration: none; border-radius: 0.75rem; padding: 0.4rem 0.85rem; font-size: 1.15rem; height: 3.3rem; line-height: 2.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.news-line { height: 3.3rem; line-height: 2.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #fc-news { margin-top: 0.4rem; text-align: left; }
 .news-meta { float: right; font-size: 0.8em; margin-left: 0.8rem; }
 body.narrow .news-line { height: auto; white-space: normal; line-height: 1.9rem; }
@@ -307,7 +310,7 @@ body.narrow .news-line { height: auto; white-space: normal; line-height: 1.9rem;
 .np-g3 { background: #fff3e0 !important; border-color: #ffcc80 !important; }
 .np-item.np-g0, .np-item.np-g1, .np-item.np-g2, .np-item.np-g3 { color: #111; }
 .np-g0 .np-meta, .np-g1 .np-meta, .np-g2 .np-meta, .np-g3 .np-meta { color: #444; }
-.np-item { display: block; color: inherit; text-decoration: none; border-radius: 0.6rem; padding: 0.55rem 0.8rem; margin-bottom: 0.4rem; }
+.np-item { margin-bottom: 0.4rem; }
 .np-title { font-size: 1.15rem; font-weight: 700; line-height: 1.75; overflow: hidden;   /* ไม่จำกัดความสูงตายตัว: ฟอนต์ไทยบนมือถือสูงกว่า ทำให้บรรทัดที่สองโดนตัด */ display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .np-meta { font-size: 0.8rem; margin-top: 0.15rem; }
 
