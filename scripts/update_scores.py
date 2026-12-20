@@ -55,10 +55,11 @@ def fetch_days(base):
         data = fetch(base + "?dates=" + (now + timedelta(days=n)).strftime("%Y%m%d"))
         if data is None:
             continue
+        events = list(data.get("events", []))
         if merged is None:
             merged = data
             merged["events"] = []
-        for ev in data.get("events", []):
+        for ev in events:
             if ev.get("id") not in seen:
                 seen.add(ev.get("id"))
                 merged["events"].append(ev)
