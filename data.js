@@ -33,7 +33,10 @@ var RADIO_STATIONS = [
       url: "http://stream.srg-ssr.ch/m/rsc_fr/mp3_128", backupUrl: "https://stream.srg-ssr.ch/m/rsc_fr/mp3_128",
       officialUrl: "https://www.rts.ch/", note: "ดนตรีคลาสสิก MP3 128kbps" },
     { id: "custom_stream", name: "ลิงก์สตรีมที่กำหนดเอง", short: "ลิงก์ของฉัน",
-      url: "", backupUrl: "", officialUrl: "", note: "กรอกลิงก์ HTTP หรือ HTTPS" }
+      url: "", backupUrl: "", officialUrl: "", note: "กรอกลิงก์ HTTP หรือ HTTPS" },
+    { id: "plathong12", name: "Radio 12 (ข่าว)", short: "Radio 12 ข่าว",
+      url: "http://radio12.plathong.net:8648/;stream.mp3", backupUrl: "",
+      officialUrl: "", note: "ข่าว HTTP เท่านั้น (ไม่มี HTTPS สำรอง)" }
 ];
 /* ==================================================================
    2. ลีกฟุตบอล (slugs = รหัสรายการของ ESPN, only = เฉพาะทีมชื่อนี้,
