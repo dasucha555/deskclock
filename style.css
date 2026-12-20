@@ -296,6 +296,8 @@ body.narrow .news-line { height: auto; white-space: normal; line-height: 1.9rem;
 .np-hours .btn-p { background: #ef6c00 !important; border-color: #e65100 !important; }
 /* หัวข้อและพื้นหลังข่าวแยกตามกลุ่มพื้นที่ (สีคงที่ทุกธีม) */
 .np-ic { font-size: 1.05rem; white-space: nowrap; }
+.np-i { cursor: pointer; padding: 0 0.04rem; }
+.np-pri { font-size: 1.1em; }
 .np-ic .fb-logo { font-size: 0.8rem; margin-right: 0.15rem; }
 .np-gh { font-weight: 800; font-size: 1.05rem; color: #fff; border-radius: 0.5rem; padding: 0.3rem 0.8rem; margin: 0.7rem 0 0.4rem 0; }
 .np-h0 { background: #c62828; } .np-h1 { background: #1565c0; } .np-h2 { background: #2e7d32; } .np-h3 { background: #ef6c00; }

@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 40;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 41;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -1369,7 +1369,7 @@ function updateNewsVisibility(now) {
         var cls = it.kind === "gold" ? " news-gold" : (it.kind === "lotto" ? " news-lotto" : "");
         link = it.link;
         html = '<span class="news-meta mu">' + escHtml(newsTimeLabel(it.time) + " " + newsIcons(it.title, 5) + (link ? " · แตะอ่าน ›" : "")) + '</span><span class="news-tag' + cls + '">' +
-               escHtml(tag) + "</span> <b>" + escHtml(it.title) + "</b>";
+               escHtml(tag) + "</span> <b>" + (newsPriority(it.title) ? newsPriority(it.title) + " " : "") + escHtml(it.title) + "</b>";
     }
     var wasShown = $("fc-news").style.display !== "none";
     setNewsLine($("news-line"), $("now-line"), html, link);
@@ -1384,7 +1384,7 @@ function resetNews() {
 /* ===================== หน้า นสพ. (เมนูข้อ 8) โหลดเฉพาะตอนเปิดหน้านี้ ===================== */
 var NEWS_ON_KEY = KEY_PREFIX + "news_on";
 var NEWS_TABS = [["area", "\uD83D\uDCCD อ./จ./ใกล้เคียง/ภาค"], ["all", "ทั้งหมด"], ["sport", "กีฬา"], ["tv", "\uD83D\uDCFA ถ่ายทอดสด"]];
-var newsView = { tier: "area", hours: 8, seq: 0 };
+var newsView = { tier: "area", hours: 8, seq: 0, icon: "" };
 function onNewsPage() { return !!appState.newsOn && activePages()[appState.page] === 8; }
 function toggleNews() {
     stayOnPage(function () { appState.newsOn = !appState.newsOn; });
@@ -1401,30 +1401,64 @@ function newsIconRules() {
     if (newsIconTab) { return newsIconTab; }
     var t = [], i, f = sportData().flags;
     for (i = 0; i < NEWS_ICONS.length; i++) { t.push([new RegExp(NEWS_ICONS[i][0], "i"), NEWS_ICONS[i][1]]); }
+    for (i = 0; i < PLACE_ICONS.length; i++) { t.push([new RegExp(PLACE_ICONS[i][0], "i"), PLACE_ICONS[i][1]]); }
     for (i = 0; i < SPORT_ICONS.length; i++) { t.push([new RegExp(SPORT_ICONS[i][0], "i"), SPORT_ICONS[i][1]]); }
     for (i = 0; i < f.length; i++) { t.push([f[i][0], f[i][1]]); }
     newsIconTab = t;
     return t;
 }
-function newsIcons(title, max) {
-    var t = newsIconRules(), hits = [], i, at, out = "", seen = {}, n = 0;
+/* 📍 = หัวข้อมีชื่อ อ./จ. ที่ตั้งปัจจุบัน */
+var newsLoc = { id: null, re: null };
+function newsLocRe() {
+    if (newsLoc.id !== appState.locationId) {
+        var words = locationNames(getLocationById(appState.locationId)), i, esc = [];
+        for (i = 0; i < words.length; i++) { if (words[i]) { esc.push(String(words[i]).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); } }
+        newsLoc.id = appState.locationId;
+        newsLoc.re = esc.length ? new RegExp(esc.join("|")) : null;
+    }
+    return newsLoc.re;
+}
+/* ระดับความสำคัญ: "\uD83D\uDEA8" ด่วน/อันตราย · "\u26A0\uFE0F" เตือน/ประกาศ · "" ปกติ */
+var newsPri = null;
+function newsPriority(title) {
+    var i;
+    if (!newsPri) { newsPri = []; for (i = 0; i < NEWS_PRIORITY.length; i++) { newsPri.push([new RegExp(NEWS_PRIORITY[i][0]), NEWS_PRIORITY[i][1]]); } }
+    for (i = 0; i < newsPri.length; i++) { if (newsPri[i][0].test(title)) { return newsPri[i][1]; } }
+    return "";
+}
+function newsIconList(title, max) {
+    var t = newsIconRules(), hits = [], i, at, out = [], seen = {}, loc = newsLocRe();
     for (i = 0; i < t.length; i++) {
         at = title.search(t[i][0]);
         if (at >= 0) { hits.push([at, i, t[i][1]]); }
     }
+    at = loc ? title.search(loc) : -1;
+    if (at >= 0) { hits.push([at, -1, "\uD83D\uDCCD"]); }
     hits.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
-    for (i = 0; i < hits.length && n < max; i++) {
+    for (i = 0; i < hits.length && out.length < max; i++) {
         if (seen[hits[i][2]]) { continue; }
-        seen[hits[i][2]] = 1; out += hits[i][2]; n++;
+        seen[hits[i][2]] = 1; out.push(hits[i][2]);
     }
     return out;
 }
+function newsIcons(title, max) { return newsIconList(title, max).join(""); }
+/* แตะไอคอนในการ์ด = กรองข่าวเฉพาะหมวดนั้น · แตะซ้ำ/กดปุ่มกรอง = ยกเลิก */
+function setNewsIcon(el, ev) {
+    if (ev) { if (ev.preventDefault) { ev.preventDefault(); } if (ev.stopPropagation) { ev.stopPropagation(); } }
+    var e = typeof el === "string" ? el : el.getAttribute("data-e");
+    newsView.icon = newsView.icon === e ? "" : e;
+    showNewsPage(false);
+    $("pg8").scrollTop = 0;
+    return false;
+}
 function newsItemHtml(it) {
     var day = dateKey(it.time) === dateKey(new Date()) ? "" : "เมื่อวาน ";
-    var icons = (it.logo || "") + newsIcons(it.title, 12), ic = icons ? ' <span class="np-ic">' + icons + "</span>" : "";
+    var list = newsIconList(it.title, 12), i, icons = it.logo || "", pri = newsPriority(it.title), ic;
+    for (i = 0; i < list.length; i++) { icons += '<span class="np-i" data-e="' + list[i] + '" onclick="return setNewsIcon(this,event)">' + list[i] + "</span>"; }
+    ic = icons ? ' <span class="np-ic">' + icons + "</span>" : "";
     var cls = "card np-item" + (it.grp !== undefined && it.grp !== null ? " np-g" + it.grp : "");
     return (it.link ? '<a class="' + cls + '" target="_blank" rel="noopener" href="' + escHtml(it.link) + '">' : '<div class="' + cls + '">') +
-           '<div class="np-title">' + escHtml(it.title) + '</div><div class="np-meta mu">' + (it.src ? escHtml(it.src) + " · " : "") + day + newsTimeLabel(it.time) + ic +
+           '<div class="np-title">' + (pri ? '<span class="np-pri">' + pri + "</span> " : "") + escHtml(it.title) + '</div><div class="np-meta mu">' + (it.src ? escHtml(it.src) + " · " : "") + day + newsTimeLabel(it.time) + ic +
            ' · <span class="news-tag">' + escHtml(it.tag) + "</span>" + (it.link ? " แตะอ่าน ›" : "") + "</div>" + (it.link ? "</a>" : "</div>");
 }
 function renderNewsHead() {
@@ -1434,6 +1468,7 @@ function renderNewsHead() {
     }
     html += '<span class="np-hours"><button type="button" class="btn' + (newsView.hours === 8 ? " btn-p" : "") + '" onclick="setNewsHours(8)">8 ชม.</button>' +
             '<button type="button" class="btn' + (newsView.hours === 24 ? " btn-p" : "") + '" onclick="setNewsHours(24)">24 ชม.</button></span>';
+    if (newsView.icon) { html += '<span class="np-hours"><button type="button" class="btn btn-p" onclick="setNewsIcon(\'\')">กรอง ' + newsView.icon + " \u2715</button></span>"; }
     setHtml("np-tabs", html);
     var loc = getLocationById(appState.locationId);
     if (newsView.tier === "tv") { note = "ตารางถ่ายทอดสด · แตะการ์ดเพื่อเปิดเว็บ"; }
@@ -1568,14 +1603,18 @@ function showNewsPage(force) {
             var at = new Date(updated * 1000), old = new Date().getTime() - at.getTime() > 3 * 3600000;
             setText("np-note", $("np-note").textContent + " · ข้อมูลเมื่อ " + (dateKey(at) === dateKey(new Date()) ? "" : "เมื่อวาน ") + newsTimeLabel(at) + (old ? " (ตัวดึงข่าวล่าช้า)" : ""));
         }
-        var i, html = "";
-        var lastGrp = -1;
+        var i, html = "", lastGrp = -1;
+        if (newsView.icon) {
+            var kept = [];
+            for (i = 0; i < list.length; i++) { if (newsIconList(list[i].title, 40).indexOf(newsView.icon) !== -1) { kept.push(list[i]); } }
+            list = kept;
+        }
         html = pre;
         for (i = 0; i < list.length && i < 80; i++) {
             if ((tier === "area" || tier === "sport") && list[i].grp !== lastGrp) { lastGrp = list[i].grp; html += newsAreaHead(lastGrp, tier); }
             html += newsItemHtml(list[i]);
         }
-        setHtml("np-list", html && html !== pre ? html : pre + '<div class="card np-item mu">ไม่มีข่าวในช่วง ' + hours + " ชม. ลองกด 24 ชม. หรือขยายพื้นที่</div>");
+        setHtml("np-list", html && html !== pre ? html : pre + '<div class="card np-item mu">ไม่มีข่าว' + (newsView.icon ? " " + newsView.icon : "") + "ในช่วง " + hours + " ชม. ลองกด 24 ชม. ขยายพื้นที่ หรือยกเลิกตัวกรอง</div>");
     });
 }
 
