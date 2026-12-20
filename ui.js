@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 37;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 38;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -1288,6 +1288,8 @@ function newsParts(tier) {
         add("top", null, "ทั่วไป");
     } else if (tier === "sport") {
         add("sport", null, "กีฬา");
+    } else if (tier === "tv") {
+        add("tv", ["ถ่ายทอด"], "ถ่ายทอดสด");
     }
     return parts;
 }
@@ -1381,8 +1383,8 @@ function resetNews() {
 
 /* ===================== หน้า นสพ. (เมนูข้อ 8) โหลดเฉพาะตอนเปิดหน้านี้ ===================== */
 var NEWS_ON_KEY = KEY_PREFIX + "news_on";
-var NEWS_TABS = [["local", "อ./จ. ที่ตั้ง"], ["near", "จังหวัดใกล้เคียง"], ["region", "ภูมิภาค"], ["all", "ทั้งหมด"], ["sport", "กีฬา"]];
-var newsView = { tier: "local", hours: 8, seq: 0 };
+var NEWS_TABS = [["area", "\uD83D\uDCCD อ./จ./ใกล้เคียง/ภาค"], ["all", "ทั้งหมด"], ["sport", "กีฬา"], ["tv", "\uD83D\uDCFA ถ่ายทอดสด"]];
+var newsView = { tier: "area", hours: 8, seq: 0 };
 function onNewsPage() { return !!appState.newsOn && activePages()[appState.page] === 8; }
 function toggleNews() {
     stayOnPage(function () { appState.newsOn = !appState.newsOn; });
@@ -1395,8 +1397,10 @@ function setNewsTier(tier) { newsView.tier = tier; showNewsPage(false); $("pg8")
 function setNewsHours(hours) { newsView.hours = hours; showNewsPage(false); $("pg8").scrollTop = 0; }
 function newsItemHtml(it) {
     var day = dateKey(it.time) === dateKey(new Date()) ? "" : "เมื่อวาน ";
-    return (it.link ? '<a class="card np-item" target="_blank" rel="noopener" href="' + escHtml(it.link) + '">' : '<div class="card np-item">') +
-           '<div class="np-title">' + escHtml(it.title) + '</div><div class="np-meta mu">' + (it.src ? escHtml(it.src) + " · " : "") + day + newsTimeLabel(it.time) +
+    var ic = it.ic ? '<span class="np-ic">' + it.ic + "</span> " : "";
+    var cls = "card np-item" + (it.grp !== undefined && it.grp !== null ? " np-g" + it.grp : "");
+    return (it.link ? '<a class="' + cls + '" target="_blank" rel="noopener" href="' + escHtml(it.link) + '">' : '<div class="' + cls + '">') +
+           '<div class="np-title">' + ic + escHtml(it.title) + '</div><div class="np-meta mu">' + (it.src ? escHtml(it.src) + " · " : "") + day + newsTimeLabel(it.time) +
            ' · <span class="news-tag">' + escHtml(it.tag) + "</span>" + (it.link ? " แตะอ่าน ›" : "") + "</div>" + (it.link ? "</a>" : "</div>");
 }
 function renderNewsHead() {
@@ -1408,25 +1412,146 @@ function renderNewsHead() {
             '<button type="button" class="btn' + (newsView.hours === 24 ? " btn-p" : "") + '" onclick="setNewsHours(24)">24 ชม.</button></span>';
     setHtml("np-tabs", html);
     var loc = getLocationById(appState.locationId);
-    if (newsView.tier === "near") { note += " · " + nearProvinces(loc.province).join(", "); }
-    else if (newsView.tier === "region") { note += " · " + regionOf(loc.province).name; }
+    if (newsView.tier === "tv") { note = "ตารางถ่ายทอดสด · แตะการ์ดเพื่อเปิดเว็บ"; }
+    if (newsView.tier === "area") { note = "ย้อนหลัง " + newsView.hours + " ชม. · อ. → จ. → จังหวัดใกล้เคียง → ภูมิภาค · ใหม่ → เก่า"; }
     setText("np-note", note);
     setText("np-place", loc.province);
+}
+/* ---------- ข่าวกีฬา: ทีมโปรด → ทีมชาติ/สโมสรไทย → อื่น ๆ + ไอคอนกีฬา ธง โลโก้ทีม ---------- */
+var sportTab = null;
+function sportData() {
+    if (sportTab) { return sportTab; }
+    var i, j, a, b, t = { icons: [], flags: [], clubs: [], thai: new RegExp(SPORT_THAI_WORDS) };
+    for (i = 0; i < SPORT_ICONS.length; i++) { t.icons.push([new RegExp(SPORT_ICONS[i][0], "i"), SPORT_ICONS[i][1]]); }
+    a = SPORT_FLAGS.split(";");
+    for (i = 0; i < a.length; i++) {
+        b = a[i].split(":");
+        t.flags.push([new RegExp(b[0]), String.fromCharCode(0xD83C, 0xDDE6 + b[1].charCodeAt(0) - 65, 0xD83C, 0xDDE6 + b[1].charCodeAt(1) - 65), b[1]]);
+    }
+    a = SPORT_CLUBS.split(";");
+    for (i = 0; i < a.length; i++) {
+        b = a[i].split("|");
+        t.clubs.push({ en: b[0].replace("*", ""), thai: b[0].charAt(0) === "*", words: b[1].split(",") });
+    }
+    sportTab = t;
+    return t;
+}
+function sportClubLogo(en) {
+    var slug, list, i, k = en.toLowerCase(), n;
+    if (typeof fbLogo !== "function" || typeof fb === "undefined") { return ""; }
+    for (slug in fb.teams) {
+        list = (fb.teams[slug] && fb.teams[slug].list) || [];
+        for (i = 0; i < list.length; i++) {
+            n = String(list[i].name).toLowerCase();
+            if (n === k || (k.length >= 6 && n.indexOf(k) !== -1)) { return fbLogo(list[i]); }
+        }
+    }
+    return "";
+}
+function sportFavHit(title, club) {
+    var id, f, n, low = title.toLowerCase();
+    if (typeof fbCfg === "undefined") { return false; }
+    for (id in fbCfg.fav) {
+        f = fbCfg.fav[id];
+        if (id === "tha") { if (/ทีมชาติไทย|ช้างศึก/.test(title)) { return true; } continue; }
+        n = String(f.name).toLowerCase();
+        if (low.indexOf(n) !== -1 || (club && (club.en.toLowerCase() === n || (club.en.length >= 5 && n.indexOf(club.en.toLowerCase()) !== -1)))) { return true; }
+    }
+    return false;
+}
+/* คืน { grp: 0 ทีมโปรด | 1 ไทย | 2 อื่น ๆ, ic: html ไอคอน } */
+function sportDecorate(title) {
+    var t = sportData(), i, j, ic = "", flags = [], clubs = [], thai = t.thai.test(title), fav = false, c, w, logos = "";
+    for (i = 0; i < t.icons.length; i++) { if (t.icons[i][0].test(title)) { ic = t.icons[i][1]; break; } }
+    for (i = 0; i < t.clubs.length && clubs.length < 2; i++) {
+        c = t.clubs[i];
+        for (j = 0; j < c.words.length; j++) { if (title.indexOf(c.words[j]) !== -1) { clubs.push(c); if (c.thai) { thai = true; } break; } }
+    }
+    if (!ic && clubs.length) { ic = "\u26BD"; }
+    fav = sportFavHit(title, null);
+    for (i = 0; i < clubs.length; i++) { if (sportFavHit(title, clubs[i])) { fav = true; } logos += sportClubLogo(clubs[i].en); }
+    if (!logos) {
+        for (i = 0; i < t.flags.length && flags.length < 2; i++) { if (t.flags[i][0].test(title)) { flags.push(t.flags[i][1]); } }
+    }
+    return { grp: fav ? 0 : (thai ? 1 : 2), ic: (ic ? ic + " " : "") + logos + flags.join(" ") };
+}
+function loadNewsSport(hours, force, done) {
+    loadNews(newsParts("sport"), hours, force, function (list, updated) {
+        if (list === null) { done(null, updated); return; }
+        var by = [[], [], []], i, d, out = [];
+        for (i = 0; i < list.length; i++) { d = sportDecorate(list[i].title); list[i].grp = d.grp; list[i].ic = d.ic; by[d.grp].push(list[i]); }
+        done(out.concat(by[0], by[1], by[2]), updated);
+    });
+}
+/* tab ถ่ายทอดสด: ลิงก์เว็บตารางถ่ายทอดสด (ลิงก์ตรง ไม่ต้องดึงเนื้อหา) + ข่าวตารางถ่ายทอดจาก tv.json */
+var TV_LINKS = [
+    ["\uD83D\uDCFA ตารางถ่ายทอดสดฟุตบอล · Goal Thailand", "https://www.goal.com/th/ข่าว/โปรแกรมถ่ายทอดสดฟุตบอล-พรีเมียร์ลีก-ไทยลีก-ลาลีกา-บุนเดสลีกา-แชมเปี้ยนส์ลีก-ฯลฯ/1avl5byctg48z1tjl9y0cu9ro2"],
+    ["\uD83D\uDD0E ค้นโปรแกรมกีฬา/ถ่ายทอดสดวันนี้ (Google)", "https://www.google.com/search?q=" + encodeURIComponent("โปรแกรมถ่ายทอดสดกีฬาวันนี้")]
+];
+function tvLinksHtml() {
+    var i, html = "";
+    for (i = 0; i < TV_LINKS.length; i++) {
+        html += '<a class="card np-item np-g1" target="_blank" rel="noopener" href="' + escHtml(encodeURI(TV_LINKS[i][1])) + '"><div class="np-title">' + escHtml(TV_LINKS[i][0]) + ' ›</div></a>';
+    }
+    return html + '<div class="np-gh np-h3">ข่าวตารางถ่ายทอดสด (ย้อนหลัง 24 ชม.)</div>';
+}
+function loadNewsTv(force, done) {
+    loadNews(newsParts("tv"), 24, force, function (list, updated) {
+        var i;
+        for (i = 0; list && i < list.length; i++) { list[i].ic = sportDecorate(list[i].title).ic; list[i].grp = 3; }
+        done(list, updated);
+    });
+}
+/* tab รวมพื้นที่: 0 = อ. · 1 = จ. · 2 = จังหวัดใกล้เคียง · 3 = ภูมิภาค (ข่าวซ้ำเก็บกลุ่มที่ใกล้กว่า) */
+function loadNewsAreas(hours, force, done) {
+    var tiers = ["local", "near", "region"], got = [], updated = 0, any = false, loc = getLocationById(appState.locationId);
+    function finish() {
+        var seq = [], g, i, it, d = loc.district, byGrp = [[], [], [], []];
+        for (i = 0; got[0] && i < got[0].length; i++) { it = got[0][i]; it.grp = d && it.title.indexOf(d) !== -1 ? 0 : 1; byGrp[it.grp].push(it); }
+        for (i = 0; got[1] && i < got[1].length; i++) { got[1][i].grp = 2; byGrp[2].push(got[1][i]); }
+        for (i = 0; got[2] && i < got[2].length; i++) { got[2][i].grp = 3; byGrp[3].push(got[2][i]); }
+        for (g = 0; g < 4; g++) { seq = seq.concat(byGrp[g]); }
+        done(any ? dedupeNews(seq) : null, updated);
+    }
+    function step(n) {
+        if (n >= tiers.length) { finish(); return; }
+        var parts = newsParts(tiers[n]);
+        if (!parts.length) { got[n] = null; step(n + 1); return; }
+        loadNews(parts, hours, force, function (list, upd) {
+            got[n] = list;
+            if (list !== null) { any = true; }
+            if (upd > updated) { updated = upd; }
+            step(n + 1);
+        });
+    }
+    step(0);
+}
+function newsAreaHead(g, tier) {
+    if (tier === "sport") { return '<div class="np-gh np-h' + g + '">' + ["\u2B50 ทีมโปรดของคุณ", "\uD83C\uDDF9\uD83C\uDDED ทีมชาติ / สโมสรไทย", "ข่าวกีฬาอื่น ๆ"][g] + "</div>"; }
+    var loc = getLocationById(appState.locationId), names = ["อ." + (loc.district || ""), "จ." + loc.province, "จังหวัดใกล้เคียง · " + nearProvinces(loc.province).join(", "), "ภูมิภาค · " + regionOf(loc.province).name];
+    return '<div class="np-gh np-h' + g + '">' + escHtml(names[g]) + "</div>";
 }
 function showNewsPage(force) {
     var tier = newsView.tier, hours = newsView.hours, seq = ++newsView.seq;
     renderNewsHead();
+    var pre = tier === "tv" ? tvLinksHtml() : "";
     setHtml("np-list", '<div class="card np-item mu">กำลังโหลดข่าว...</div>');
-    loadNews(newsParts(tier), hours, force, function (list, updated) {
+    var loader = tier === "area" ? function (cb) { loadNewsAreas(hours, force, cb); } : tier === "sport" ? function (cb) { loadNewsSport(hours, force, cb); } : tier === "tv" ? function (cb) { loadNewsTv(force, cb); } : function (cb) { loadNews(newsParts(tier), hours, force, cb); };
+    loader(function (list, updated) {
         if (seq !== newsView.seq) { return; }
-        if (list === null) { setHtml("np-list", '<div class="card np-item mu">ดึงไฟล์ข่าวไม่ได้ กด ↻ เพื่อลองใหม่</div>'); return; }
+        if (list === null) { setHtml("np-list", (tier === "tv" ? tvLinksHtml() : "") + '<div class="card np-item mu">ดึงไฟล์ข่าวไม่ได้ กด ↻ เพื่อลองใหม่ (ถ้าเพิ่งเพิ่มหมวดนี้ รอตัวดึงข่าวรอบถัดไป)</div>'); return; }
         if (updated) {
             var at = new Date(updated * 1000), old = new Date().getTime() - at.getTime() > 3 * 3600000;
             setText("np-note", $("np-note").textContent + " · ข้อมูลเมื่อ " + (dateKey(at) === dateKey(new Date()) ? "" : "เมื่อวาน ") + newsTimeLabel(at) + (old ? " (ตัวดึงข่าวล่าช้า)" : ""));
         }
         var i, html = "";
-        for (i = 0; i < list.length && i < 80; i++) { html += newsItemHtml(list[i]); }
-        setHtml("np-list", html || '<div class="card np-item mu">ไม่มีข่าวในช่วง ' + hours + " ชม. ลองกด 24 ชม. หรือขยายพื้นที่</div>");
+        var lastGrp = -1;
+        html = pre;
+        for (i = 0; i < list.length && i < 80; i++) {
+            if ((tier === "area" || tier === "sport") && list[i].grp !== lastGrp) { lastGrp = list[i].grp; html += newsAreaHead(lastGrp, tier); }
+            html += newsItemHtml(list[i]);
+        }
+        setHtml("np-list", html && html !== pre ? html : pre + '<div class="card np-item mu">ไม่มีข่าวในช่วง ' + hours + " ชม. ลองกด 24 ชม. หรือขยายพื้นที่</div>");
     });
 }
 

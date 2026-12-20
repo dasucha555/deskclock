@@ -1,7 +1,7 @@
 """ดึงหัวข้อข่าวจาก Google News และ Bing News รวมกัน ตัดข่าวซ้ำ (เก็บตัวใหม่สุด) แล้วเก็บเป็นไฟล์ให้หน้าเว็บอ่าน (รันโดย .github/workflows/news.yml)
 
 python scripts/update_news.py --prev <โฟลเดอร์ข้อมูลเดิม> --out <โฟลเดอร์ผลลัพธ์>
-ผลลัพธ์: news/p0..p76.json (จังหวัดตามลำดับ PROVINCES), r0..r5.json (ภาค), top/sport/gold/lotto.json
+ผลลัพธ์: news/p0..p76.json (จังหวัดตามลำดับ PROVINCES), r0..r5.json (ภาค), top/sport/tv/gold/lotto.json
 และ README.md (ตารางจำนวนข่าวรายจังหวัด) · คำค้นที่ดึงไม่ได้จะใช้ไฟล์เดิม
 """
 import argparse, difflib, json, os, re, shutil, sys, time, unicodedata
@@ -140,6 +140,7 @@ def main():
              for i, words in enumerate(regions)]
     jobs += [("top", None, "ข่าวประเทศไทย", [], 40),
              ("sport", SPORTS, "ข่าวกีฬา", [], 80),
+             ("tv", '"ถ่ายทอดสด" OR "ตารางถ่ายทอด" OR "โปรแกรมถ่ายทอด" when:1d', "ตารางถ่ายทอดสดวันนี้", ["ถ่ายทอด"], 40),
              ("gold", "ราคาทองวันนี้ when:1d", "ราคาทองวันนี้", ["ทอง"], 20),
              ("lotto", "ผลสลากกินแบ่งรัฐบาล รางวัลที่ 1 when:1d", "ผลสลากกินแบ่งรัฐบาล", ["สลาก", "หวย", "ลอตเตอรี่"], 20)]
 

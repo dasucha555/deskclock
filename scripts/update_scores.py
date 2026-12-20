@@ -9,7 +9,7 @@ python scripts/update_scores.py --prev <โฟลเดอร์ข้อมู�
 บรรทัดสุดท้ายพิมพ์ live=1 ถ้ามีนัดกำลังแข่งหรือใกล้เตะ ให้ workflow ดึงถี่ขึ้น
 """
 import argparse, json, os, re, sys, time, urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOCCER = "https://site.api.espn.com/apis/site/v2/sports/soccer/%s/scoreboard"
@@ -79,7 +79,9 @@ def main():
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     slugs, tables = read_slugs()
-    jobs = [("sb/%s.json" % s, SOCCER % s) for s in slugs] + [("tn/%s.json" % t, TENNIS % t) for t in TOURS] \
+    now = datetime.now(timezone.utc)   # ESPN ไม่ใส่ dates= ได้แค่วันเดียว: เมื่อวาน .. +7 วัน
+    rng = "%s-%s" % ((now - timedelta(days=1)).strftime("%Y%m%d"), (now + timedelta(days=7)).strftime("%Y%m%d"))
+    jobs = [("sb/%s.json" % s, SOCCER % s + "?dates=%s&limit=300" % rng) for s in slugs] + [("tn/%s.json" % t, TENNIS % t) for t in TOURS] \
         + [("st/%s.json" % s, TABLE % s) for s in tables]
     live, ok, old = False, 0, 0
     for rel, url in jobs:

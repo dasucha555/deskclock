@@ -13,6 +13,12 @@ var FB_TABLE_API = "https://site.api.espn.com/apis/v2/sports/soccer/";
 var FB_RANKED = { "eng.1": 1, "ger.1": 1, "ita.1": 1, "esp.1": 1, "fra.1": 1 };
 
 function fbNow() { return new Date().getTime(); }
+/* ESPN scoreboard without dates= returns only one day: ask for yesterday .. +7 days (UTC, YYYYMMDD-YYYYMMDD) */
+function fbRange() {
+    function f(ms) { var d = new Date(ms); return d.getUTCFullYear() + padZero(d.getUTCMonth() + 1) + padZero(d.getUTCDate()); }
+    var now = fbNow();
+    return f(now - 86400000) + "-" + f(now + 7 * 86400000);
+}
 /* old iOS cannot parse "2026-12-12T15:00Z" with new Date() */
 function fbTime(iso) {
     var m = String(iso || "").match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/);
@@ -278,7 +284,7 @@ function fbInterval(slug) {
 function fbLoadBoard(source) {
     var gen = fb.gen, s = fb.src[source.slug] || (fb.src[source.slug] = { next: 0, text: "" });
     fb.busy = true;
-    fbMirrorGet("sb/" + source.slug + ".json", FB_API + source.slug + "/scoreboard", fbInterval(source.slug) <= 60000, function (data) {
+    fbMirrorGet("sb/" + source.slug + ".json", FB_API + source.slug + "/scoreboard?dates=" + fbRange() + "&limit=300", fbInterval(source.slug) <= 60000, function (data) {
         fb.busy = false;
         if (gen !== fb.gen) { return; }
         var list = (data && data.events) || [], i, m, t, n = 0, old;
