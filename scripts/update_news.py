@@ -13,7 +13,18 @@ from email.utils import parsedate_to_datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TH = timezone(timedelta(hours=7))
 PLAIN_WORDS = {"เลย", "ตาก", "แพร่", "น่าน"}   # ตรงกับ NEWS_PLAIN_WORDS ใน ui.js
-KEEP_HOURS = 30
+KEEP_HOURS = 54   # เก็บสะสมได้ 48 ชม. (ปุ่มสูงสุดของหน้าข่าว) + เผื่อ 6 ชม.
+
+
+def read_prev_items(path):
+    """ข่าวเดิมในไฟล์ที่ copy มาจากรอบก่อน เหลือเฉพาะที่ยังไม่เกิน KEEP_HOURS"""
+    try:
+        with open(path, encoding="utf-8") as f:
+            items = json.load(f).get("items", [])
+    except (OSError, ValueError, AttributeError):
+        return []
+    now = time.time()
+    return [i for i in items if len(i) >= 4 and now - i[2] <= KEEP_HOURS * 3600]
 
 
 def read_places():
@@ -101,7 +112,7 @@ def merge(google, bing):
 
 def stats_table(provinces, counts, totals):
     lines = [
-        "# จำนวนข่าวรายจังหวัด (24 ชม. ล่าสุด)",
+        "# จำนวนข่าวรายจังหวัด (24 ชม. ล่าสุด · ไฟล์เก็บสะสมได้ 48 ชม.)",
         "",
         "อัปเดต %s น. · นับหัวข้อจาก Google News และ Bing News ที่มีชื่อจังหวัด หลังตัดข่าวซ้ำ"
         % datetime.now(TH).strftime("%Y-%m-%d %H:%M"),
@@ -135,11 +146,11 @@ def main():
         else:
             bq = "จังหวัด" + p if p in PLAIN_WORDS else p
             must = [bq]
-        jobs.append(("p%d" % i, province_query(p), bq, must, 60))
-    jobs += [("r%d" % i, " OR ".join('"%s"' % w for w in words) + " when:1d", " OR ".join(words), words, 80)
+        jobs.append(("p%d" % i, province_query(p), bq, must, 100))
+    jobs += [("r%d" % i, " OR ".join('"%s"' % w for w in words) + " when:1d", " OR ".join(words), words, 120)
              for i, words in enumerate(regions)]
-    jobs += [("top", None, "ข่าวประเทศไทย", [], 40),
-             ("sport", SPORTS, "ข่าวกีฬา", [], 80),
+    jobs += [("top", None, "ข่าวประเทศไทย", [], 60),
+             ("sport", SPORTS, "ข่าวกีฬา", [], 120),
              ("tv", '"ถ่ายทอดสด" OR "ตารางถ่ายทอด" OR "โปรแกรมถ่ายทอด" when:1d', "ตารางถ่ายทอดสดวันนี้", ["ถ่ายทอด"], 40),
              ("gold", "ราคาทองวันนี้ when:1d", "ราคาทองวันนี้", ["ทอง"], 20),
              ("lotto", "ผลสลากกินแบ่งรัฐบาล รางวัลที่ 1 when:1d", "ผลสลากกินแบ่งรัฐบาล", ["สลาก", "หวย", "ลอตเตอรี่"], 20)]
@@ -173,6 +184,8 @@ def main():
             failed.append(name)
             continue
         every, dup = merge(google or [], bing or [])
+        # สะสมข่าวเดิมต่อ (รอบละ ~24 ชม. จากคำค้น when:1d) ให้ครบ 48 ชม. · ตัวซ้ำเหลือตัวใหม่สุด
+        every, _ = merge(every, read_prev_items(os.path.join(out, name + ".json")))
         totals["google"] += len(google or [])
         totals["bing"] += len(bing or [])
         totals["dup"] += dup

@@ -294,7 +294,7 @@ body.narrow .news-line { height: auto; white-space: normal; line-height: 1.9rem;
 /* หน้า นสพ. */
 .np-note { font-size: 0.8rem; margin-bottom: 0.4rem; }
 .np-hours { white-space: nowrap; margin-left: 0.6rem; }
-/* ปุ่ม 8/24 ชม. คนละสีกับกลุ่มปุ่มพื้นที่ */
+/* ปุ่ม 12/24/48 ชม. คนละสีกับกลุ่มปุ่มพื้นที่ */
 .np-hours .btn { background: #00897b; color: #fff; border-color: #00695c; }
 .np-hours .btn-p { background: #ef6c00 !important; border-color: #e65100 !important; }
 /* หัวข้อและพื้นหลังข่าวแยกตามกลุ่มพื้นที่ (สีคงที่ทุกธีม) */

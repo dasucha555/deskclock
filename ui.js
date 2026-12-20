@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 42;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 43;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -1388,7 +1388,7 @@ function resetNews() {
 /* ===================== หน้า นสพ. (เมนูข้อ 8) โหลดเฉพาะตอนเปิดหน้านี้ ===================== */
 var NEWS_ON_KEY = KEY_PREFIX + "news_on";
 var NEWS_TABS = [["area", "\uD83D\uDCCD อ./จ./ใกล้เคียง/ภาค"], ["all", "ทั้งหมด"], ["sport", "กีฬา"], ["tv", "\uD83D\uDCFA ถ่ายทอดสด"]];
-var newsView = { tier: "area", hours: 8, seq: 0, icon: "" };
+var newsView = { tier: "area", hours: 12, seq: 0, icon: "" };
 function onNewsPage() { return !!appState.newsOn && activePages()[appState.page] === 8; }
 function toggleNews() {
     stayOnPage(function () { appState.newsOn = !appState.newsOn; });
@@ -1470,8 +1470,9 @@ function renderNewsHead() {
     for (i = 0; i < NEWS_TABS.length; i++) {
         html += '<button type="button" class="btn' + (newsView.tier === NEWS_TABS[i][0] ? " btn-p" : "") + '" onclick="setNewsTier(\'' + NEWS_TABS[i][0] + '\')">' + NEWS_TABS[i][1] + "</button>";
     }
-    html += '<span class="np-hours"><button type="button" class="btn' + (newsView.hours === 8 ? " btn-p" : "") + '" onclick="setNewsHours(8)">8 ชม.</button>' +
-            '<button type="button" class="btn' + (newsView.hours === 24 ? " btn-p" : "") + '" onclick="setNewsHours(24)">24 ชม.</button></span>';
+    html += '<span class="np-hours"><button type="button" class="btn' + (newsView.hours === 12 ? " btn-p" : "") + '" onclick="setNewsHours(12)">12 ชม.</button>' +
+            '<button type="button" class="btn' + (newsView.hours === 24 ? " btn-p" : "") + '" onclick="setNewsHours(24)">24 ชม.</button>' +
+            '<button type="button" class="btn' + (newsView.hours === 48 ? " btn-p" : "") + '" onclick="setNewsHours(48)">48 ชม.</button></span>';
     if (newsView.icon) { html += '<span class="np-hours"><button type="button" class="btn btn-p" onclick="setNewsIcon(\'\')">กรอง ' + newsView.icon + " \u2715</button></span>"; }
     setHtml("np-tabs", html);
     var loc = getLocationById(appState.locationId);
@@ -1618,7 +1619,7 @@ function showNewsPage(force) {
             if ((tier === "area" || tier === "sport") && list[i].grp !== lastGrp) { lastGrp = list[i].grp; html += newsAreaHead(lastGrp, tier); }
             html += newsItemHtml(list[i]);
         }
-        setHtml("np-list", html && html !== pre ? html : pre + '<div class="card np-item mu">ไม่มีข่าว' + (newsView.icon ? " " + newsView.icon : "") + "ในช่วง " + hours + " ชม. ลองกด 24 ชม. ขยายพื้นที่ หรือยกเลิกตัวกรอง</div>");
+        setHtml("np-list", html && html !== pre ? html : pre + '<div class="card np-item mu">ไม่มีข่าว' + (newsView.icon ? " " + newsView.icon : "") + "ในช่วง " + hours + " ชม. ลองกด 48 ชม. ขยายพื้นที่ หรือยกเลิกตัวกรอง</div>");
     });
 }
 
