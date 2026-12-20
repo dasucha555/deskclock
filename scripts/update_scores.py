@@ -46,6 +46,26 @@ def fetch(url):
     return None
 
 
+def fetch_days(base):
+    """ESPN ไม่ใส่ dates= ได้แค่ "วันล่าสุดที่มีนัด" และขอเป็นช่วงวัน (dates=a-b) ไม่ได้ (400)
+    จึงขอทีละวัน: วันนี้ เมื่อวาน +1 +2 +3 (UTC) แล้วรวม events เป็นไฟล์เดียว"""
+    now = datetime.now(timezone.utc)
+    merged, seen = None, set()
+    for n in (0, -1, 1, 2, 3):
+        data = fetch(base + "?dates=" + (now + timedelta(days=n)).strftime("%Y%m%d"))
+        if data is None:
+            continue
+        if merged is None:
+            merged = data
+            merged["events"] = []
+        for ev in data.get("events", []):
+            if ev.get("id") not in seen:
+                seen.add(ev.get("id"))
+                merged["events"].append(ev)
+        time.sleep(0.05)
+    return merged
+
+
 def keep_old(prev, rel):
     path = os.path.join(prev, rel)
     try:
@@ -79,13 +99,11 @@ def main():
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     slugs, tables = read_slugs()
-    now = datetime.now(timezone.utc)   # ESPN ไม่ใส่ dates= ได้แค่วันเดียว: เมื่อวาน .. +7 วัน
-    rng = "%s-%s" % ((now - timedelta(days=1)).strftime("%Y%m%d"), (now + timedelta(days=7)).strftime("%Y%m%d"))
-    jobs = [("sb/%s.json" % s, SOCCER % s + "?dates=%s&limit=300" % rng) for s in slugs] + [("tn/%s.json" % t, TENNIS % t) for t in TOURS] \
+    jobs = [("sb/%s.json" % s, SOCCER % s) for s in slugs] + [("tn/%s.json" % t, TENNIS % t) for t in TOURS] \
         + [("st/%s.json" % s, TABLE % s) for s in tables]
     live, ok, old = False, 0, 0
     for rel, url in jobs:
-        data = fetch(url)
+        data = fetch_days(url) if rel.startswith("sb/") else fetch(url)
         if data is not None:
             data["mirroredAt"] = int(time.time()); ok += 1
         else:

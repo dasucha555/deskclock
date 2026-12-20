@@ -13,12 +13,6 @@ var FB_TABLE_API = "https://site.api.espn.com/apis/v2/sports/soccer/";
 var FB_RANKED = { "eng.1": 1, "ger.1": 1, "ita.1": 1, "esp.1": 1, "fra.1": 1 };
 
 function fbNow() { return new Date().getTime(); }
-/* ESPN scoreboard without dates= returns only one day: ask for yesterday .. +7 days (UTC, YYYYMMDD-YYYYMMDD) */
-function fbRange() {
-    function f(ms) { var d = new Date(ms); return d.getUTCFullYear() + padZero(d.getUTCMonth() + 1) + padZero(d.getUTCDate()); }
-    var now = fbNow();
-    return f(now - 86400000) + "-" + f(now + 7 * 86400000);
-}
 /* old iOS cannot parse "2026-12-12T15:00Z" with new Date() */
 function fbTime(iso) {
     var m = String(iso || "").match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/);
@@ -281,10 +275,34 @@ function fbInterval(slug) {
     }
     return wait;
 }
+/* ESPN scoreboard: no dates= gives only the latest matchday and a range (a-b) is refused (400), so ask one day at a time.
+   live: today only · otherwise yesterday .. +3 days (UTC). The mirror file already has all those days merged. */
+function fbDayStr(ms) { var d = new Date(ms); return d.getUTCFullYear() + padZero(d.getUTCMonth() + 1) + padZero(d.getUTCDate()); }
+function fbDaysGet(slug, days, ok, fail) {
+    var merged = { events: [] }, seen = {}, i = 0, got = 0;
+    function next() {
+        if (i >= days.length) { if (got) { ok(merged); } else { fail(); } return; }
+        xhrGet(FB_API + slug + "/scoreboard?dates=" + days[i++], 20000, function (d) {
+            var ev = (d && d.events) || [], k;
+            got++;
+            for (k = 0; k < ev.length; k++) { if (!seen[ev[k].id]) { seen[ev[k].id] = 1; merged.events.push(ev[k]); } }
+            next();
+        }, next);
+    }
+    next();
+}
+function fbBoardGet(slug, live, ok, fail) {
+    var now = fbNow(), days = live ? [fbDayStr(now)] : [fbDayStr(now), fbDayStr(now - 86400000), fbDayStr(now + 86400000), fbDayStr(now + 2 * 86400000), fbDayStr(now + 3 * 86400000)];
+    function direct() { fbDaysGet(slug, days, ok, fail); }
+    if (live) { direct(); return; }
+    xhrGet(SCORES_BASE + "sb/" + slug + ".json?t=" + Math.floor(now / 300000), 15000, function (data) {
+        if (data && data.mirroredAt && now - data.mirroredAt * 1000 < 45 * 60000) { ok(data); } else { direct(); }
+    }, direct);
+}
 function fbLoadBoard(source) {
     var gen = fb.gen, s = fb.src[source.slug] || (fb.src[source.slug] = { next: 0, text: "" });
     fb.busy = true;
-    fbMirrorGet("sb/" + source.slug + ".json", FB_API + source.slug + "/scoreboard?dates=" + fbRange() + "&limit=300", fbInterval(source.slug) <= 60000, function (data) {
+    fbBoardGet(source.slug, fbInterval(source.slug) <= 60000, function (data) {
         fb.busy = false;
         if (gen !== fb.gen) { return; }
         var list = (data && data.events) || [], i, m, t, n = 0, old;
