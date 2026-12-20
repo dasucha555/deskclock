@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 39;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 40;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -1368,7 +1368,7 @@ function updateNewsVisibility(now) {
         var tag = it.kind === "gold" ? "ราคาทอง" : (it.kind === "lotto" ? "ผลสลากฯ" : "ข่าว • " + it.tag);
         var cls = it.kind === "gold" ? " news-gold" : (it.kind === "lotto" ? " news-lotto" : "");
         link = it.link;
-        html = '<span class="news-meta mu">' + escHtml(newsTimeLabel(it.time) + (link ? " · แตะอ่าน ›" : "")) + '</span><span class="news-tag' + cls + '">' +
+        html = '<span class="news-meta mu">' + escHtml(newsTimeLabel(it.time) + " " + newsIcons(it.title, 5) + (link ? " · แตะอ่าน ›" : "")) + '</span><span class="news-tag' + cls + '">' +
                escHtml(tag) + "</span> <b>" + escHtml(it.title) + "</b>";
     }
     var wasShown = $("fc-news").style.display !== "none";
@@ -1395,12 +1395,36 @@ function toggleNews() {
 }
 function setNewsTier(tier) { newsView.tier = tier; showNewsPage(false); $("pg8").scrollTop = 0; }
 function setNewsHours(hours) { newsView.hours = hours; showNewsPage(false); $("pg8").scrollTop = 0; }
+/* ไอคอนท้ายเวลา: ทุกกฎใน NEWS_ICONS + SPORT_ICONS + ธง · ตรงหลายคำ เรียงตามตำแหน่งในหัวข้อ · ซ้ำตัดออก */
+var newsIconTab = null;
+function newsIconRules() {
+    if (newsIconTab) { return newsIconTab; }
+    var t = [], i, f = sportData().flags;
+    for (i = 0; i < NEWS_ICONS.length; i++) { t.push([new RegExp(NEWS_ICONS[i][0], "i"), NEWS_ICONS[i][1]]); }
+    for (i = 0; i < SPORT_ICONS.length; i++) { t.push([new RegExp(SPORT_ICONS[i][0], "i"), SPORT_ICONS[i][1]]); }
+    for (i = 0; i < f.length; i++) { t.push([f[i][0], f[i][1]]); }
+    newsIconTab = t;
+    return t;
+}
+function newsIcons(title, max) {
+    var t = newsIconRules(), hits = [], i, at, out = "", seen = {}, n = 0;
+    for (i = 0; i < t.length; i++) {
+        at = title.search(t[i][0]);
+        if (at >= 0) { hits.push([at, i, t[i][1]]); }
+    }
+    hits.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    for (i = 0; i < hits.length && n < max; i++) {
+        if (seen[hits[i][2]]) { continue; }
+        seen[hits[i][2]] = 1; out += hits[i][2]; n++;
+    }
+    return out;
+}
 function newsItemHtml(it) {
     var day = dateKey(it.time) === dateKey(new Date()) ? "" : "เมื่อวาน ";
-    var ic = it.ic ? '<span class="np-ic">' + it.ic + "</span> " : "";
+    var icons = (it.logo || "") + newsIcons(it.title, 12), ic = icons ? ' <span class="np-ic">' + icons + "</span>" : "";
     var cls = "card np-item" + (it.grp !== undefined && it.grp !== null ? " np-g" + it.grp : "");
     return (it.link ? '<a class="' + cls + '" target="_blank" rel="noopener" href="' + escHtml(it.link) + '">' : '<div class="' + cls + '">') +
-           '<div class="np-title">' + ic + escHtml(it.title) + '</div><div class="np-meta mu">' + (it.src ? escHtml(it.src) + " · " : "") + day + newsTimeLabel(it.time) +
+           '<div class="np-title">' + escHtml(it.title) + '</div><div class="np-meta mu">' + (it.src ? escHtml(it.src) + " · " : "") + day + newsTimeLabel(it.time) + ic +
            ' · <span class="news-tag">' + escHtml(it.tag) + "</span>" + (it.link ? " แตะอ่าน ›" : "") + "</div>" + (it.link ? "</a>" : "</div>");
 }
 function renderNewsHead() {
@@ -1473,13 +1497,13 @@ function sportDecorate(title) {
     if (!logos) {
         for (i = 0; i < t.flags.length && flags.length < 2; i++) { if (t.flags[i][0].test(title)) { flags.push(t.flags[i][1]); } }
     }
-    return { grp: fav ? 0 : (thai ? 1 : 2), ic: (ic ? ic + " " : "") + logos + flags.join(" ") };
+    return { grp: fav ? 0 : (thai ? 1 : 2), logo: logos };
 }
 function loadNewsSport(hours, force, done) {
     loadNews(newsParts("sport"), hours, force, function (list, updated) {
         if (list === null) { done(null, updated); return; }
         var by = [[], [], []], i, d, out = [];
-        for (i = 0; i < list.length; i++) { d = sportDecorate(list[i].title); list[i].grp = d.grp; list[i].ic = d.ic; by[d.grp].push(list[i]); }
+        for (i = 0; i < list.length; i++) { d = sportDecorate(list[i].title); list[i].grp = d.grp; list[i].logo = d.logo; by[d.grp].push(list[i]); }
         done(out.concat(by[0], by[1], by[2]), updated);
     });
 }
@@ -1498,7 +1522,7 @@ function tvLinksHtml() {
 function loadNewsTv(force, done) {
     loadNews(newsParts("tv"), 24, force, function (list, updated) {
         var i;
-        for (i = 0; list && i < list.length; i++) { list[i].ic = sportDecorate(list[i].title).ic; list[i].grp = 3; }
+        for (i = 0; list && i < list.length; i++) { list[i].grp = 3; }
         done(list, updated);
     });
 }
