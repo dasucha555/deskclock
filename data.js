@@ -3,40 +3,50 @@
 
 /* ==================================================================
    1. สถานีวิทยุ (url = ลิงก์หลัก, backupUrl = ลิงก์สำรอง)
+
+   การจัดหมวดเลข (เลขนำหน้าชื่อ = ลำดับที่เลือกด้วยปุ่มก่อนหน้า/ถัดไป; ลำดับในอาร์เรย์ต้องตรงกับเลข):
+     000        ลิงก์ของฉัน (ผู้ใช้กรอกเอง อยู่ท้ายสุด)
+     001–099    หมวดเพลงไทย      001 COOLfahrenheit 93 · 002 Green Wave (ยังไม่มีลิงก์)
+     101–199    หมวดเพลงสากล    101 Radio Paradise Main · 102 Radio Paradise Mellow
+     201–299    หมวดผ่อนคลาย/เปียโน/แอมเบียนต์  201 Solo Piano · 202 Café del Mar · 203 Sleepbot · 204 Sleeping Pill
+     301–399    หมวดคลาสสิก    301 WFMT · 302 Radio Suisse Classique
+     901–999    หมวดข่าว        901 ครอบครัวข่าว (ลิงก์เดิมคือ Radio 12 ที่ radio12.plathong.net)
+   เพิ่มสถานีใหม่: วางในกลุ่มเลขที่ตรงกับแนว และตั้งเลขให้ไม่ซ้ำ (เช่น 003, 103)
+   ไม่ควรเปลี่ยน id เดิม เพราะค่าที่ผู้ใช้เลือกไว้ในเครื่องอ้างอิงด้วย id
    ================================================================== */
 var RADIO_STATIONS = [
-    { id: "coolfahrenheit", name: "COOLfahrenheit 93 (เพลงไทยฟังสบาย)", short: "COOLfahrenheit 93",
+    { id: "coolfahrenheit", no: "001", name: "001 COOLfahrenheit 93 (เพลงไทยฟังสบาย)", short: "001 COOLfahrenheit 93",
       url: "http://coolism-web.cdn.byteark.com/;stream/1", backupUrl: "https://coolism-web.cdn.byteark.com/;stream/1",
       officialUrl: "https://www.coolism.net/", note: "HTTP เป็นหลัก สำรอง HTTPS" },
-    { id: "radio_paradise", name: "Radio Paradise Main Mix (สากลหลากแนว)", short: "RP Main Mix",
+    { id: "radio_paradise", no: "101", name: "101 Radio Paradise Main Mix (สากลหลากแนว)", short: "101 RP Main Mix",
       url: "http://stream.radioparadise.com/aac-128", backupUrl: "https://stream.radioparadise.com/aac-128",
       officialUrl: "https://radioparadise.com/", note: "เพลงต่อเนื่อง ไม่มีโฆษณา" },
-    { id: "rp_mellow", name: "Radio Paradise Mellow Mix (เบาๆ นุ่มๆ ผ่อนคลาย)", short: "RP Mellow Mix", aacMain: true,
+    { id: "rp_mellow", no: "102", name: "102 Radio Paradise Mellow Mix (เบาๆ นุ่มๆ ผ่อนคลาย)", short: "102 RP Mellow Mix", aacMain: true,
       url: "http://stream.radioparadise.com/mellow-128", backupUrl: "https://stream.radioparadise.com/mellow-192",
       officialUrl: "https://radioparadise.com/", note: "HTTP เป็นหลัก สำรอง HTTPS" },
-    { id: "whisperings", name: "Whisperings Solo Piano (เปียโนบรรเลง)", short: "Solo Piano",
+    { id: "whisperings", no: "201", name: "201 Whisperings Solo Piano (เปียโนบรรเลง)", short: "201 Solo Piano",
       url: "http://pianosolo.streamguys1.com/live", backupUrl: "https://pianosolo.streamguys1.com/live",
       officialUrl: "https://www.whisperings.com/", note: "เปียโนเดี่ยว ผ่อนคลาย" },
-    { id: "cafedelmar", name: "Café del Mar (ชิลเอาต์ ผ่อนคลาย)", short: "Café del Mar",
+    { id: "cafedelmar", no: "202", name: "202 Café del Mar (ชิลเอาต์ ผ่อนคลาย)", short: "202 Café del Mar",
       url: "http://streams.radio.co/se1a320b47/listen", backupUrl: "https://streams.radio.co/se1a320b47/listen",
       officialUrl: "https://www.cafedelmar.com/", note: "ชิลเอาต์ ฟังสบาย" },
-    { id: "sleepbot", name: "Sleepbot Environmental (แอมเบียนต์ ฟังตอนนอน)", short: "Sleepbot",
+    { id: "sleepbot", no: "203", name: "203 Sleepbot Environmental (แอมเบียนต์ ฟังตอนนอน)", short: "203 Sleepbot",
       url: "http://primarystream.sleepbot.com:8218/seb", backupUrl: "",
       officialUrl: "https://www.sleepbot.com/", note: "HTTP เท่านั้น (ไม่มี HTTPS สำรอง)" },
-    { id: "asp", name: "Ambient Sleeping Pill (ไม่มีจังหวะ ฟังตอนนอน)", short: "Sleeping Pill",
+    { id: "asp", no: "204", name: "204 Ambient Sleeping Pill (ไม่มีจังหวะ ฟังตอนนอน)", short: "204 Sleeping Pill",
       url: "http://radio.stereoscenic.com/asp-h", backupUrl: "https://radio.stereoscenic.com/asp-h",
       officialUrl: "https://www.stereoscenic.com/", note: "แอมเบียนต์ไม่มีจังหวะ" },
-    { id: "wfmt", name: "WFMT คลาสสิก (ชิคาโก)", short: "WFMT Classical",
+    { id: "wfmt", no: "301", name: "301 WFMT คลาสสิก (ชิคาโก)", short: "301 WFMT Classical",
       url: "http://wfmt.streamguys1.com/main-source", backupUrl: "https://wfmt.streamguys1.com/main-source",
       officialUrl: "https://www.wfmt.com/", note: "ดนตรีคลาสสิก" },
-    { id: "rsc", name: "Radio Suisse Classique (คลาสสิก สวิตเซอร์แลนด์)", short: "Suisse Classique",
+    { id: "rsc", no: "302", name: "302 Radio Suisse Classique (คลาสสิก สวิตเซอร์แลนด์)", short: "302 Suisse Classique",
       url: "http://stream.srg-ssr.ch/m/rsc_fr/mp3_128", backupUrl: "https://stream.srg-ssr.ch/m/rsc_fr/mp3_128",
       officialUrl: "https://www.rts.ch/", note: "ดนตรีคลาสสิก MP3 128kbps" },
-    { id: "custom_stream", name: "ลิงก์สตรีมที่กำหนดเอง", short: "ลิงก์ของฉัน",
-      url: "", backupUrl: "", officialUrl: "", note: "กรอกลิงก์ HTTP หรือ HTTPS" },
-    { id: "plathong12", name: "Radio 12 (ข่าว)", short: "Radio 12 ข่าว",
+    { id: "plathong12", no: "901", name: "901 ครอบครัวข่าว", short: "901 ครอบครัวข่าว",
       url: "http://radio12.plathong.net:8648/;stream.mp3", backupUrl: "",
-      officialUrl: "", note: "ข่าว HTTP เท่านั้น (ไม่มี HTTPS สำรอง)" }
+      officialUrl: "", note: "ข่าว HTTP เท่านั้น (ไม่มี HTTPS สำรอง)" },
+    { id: "custom_stream", no: "000", name: "000 ลิงก์สตรีมที่กำหนดเอง", short: "000 ลิงก์ของฉัน",
+      url: "", backupUrl: "", officialUrl: "", note: "กรอกลิงก์ HTTP หรือ HTTPS" }
 ];
 /* ==================================================================
    2. ลีกฟุตบอล (slugs = รหัสรายการของ ESPN, only = เฉพาะทีมชื่อนี้,
