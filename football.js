@@ -1568,6 +1568,14 @@ function toggleFootball() {
     if (fbCfg.on) { fbStart(); fbRender(); } else { fbStop(); }
     layoutPager(window.innerWidth, window.innerHeight);
 }
+/* ปุ่มในเมนู 4/4: ไปหน้าเลือกกีฬา (หน้า 7) · ถ้าปิดผลบอลอยู่ ถามก่อนเปิด */
+function openSports() {
+    if (!fbCfg.on) {
+        if (!window.confirm("ผลบอลปิดอยู่ เปิดผลบอลเลยไหม?")) { return; }
+        toggleFootball();
+    }
+    goPage(activePages().indexOf(7));
+}
 function initFootball() {
     try {
         var c = JSON.parse(loadPref(FB_KEY, "null")), k;
