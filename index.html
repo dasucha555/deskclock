@@ -13,7 +13,7 @@
   District data: OpenGISData-Thailand (CC BY 4.0). Weather: Open-Meteo. Photos: Picsum.
   Holidays (2025-2040) pre-computed from python-holidays (MIT); lunar dates computed in the browser.
 -->
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="style.css?v=45">
 </head>
 <body class="theme-light">
 <div id="bgphoto"></div>
@@ -115,14 +115,19 @@
 <div class="pg" id="pg6">
 <div class="fb-page">
 <div class="gh" id="gh6"></div>
-<div class="mh"><div class="mh-t"><h2>⚽ ผลบอล</h2></div><div class="mh-b"><button type="button" class="btn" id="fb-picker-btn" onclick="fbTogglePicker()">⚙ ลีกที่ติดตาม</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
+<div class="mh"><div class="mh-t"><h2>⚽ ผลบอล</h2></div><div class="mh-b"><button type="button" class="btn" onclick="goPage(appState.page+1)">⚙ เลือกลีก</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
 <div id="fb-page-alert" style="display:none;"></div>
 <div id="fb-tabs" class="fb-tabs"></div>
 <div id="fb-list"></div>
-<div id="fb-picker" style="display:none;margin-top:1rem;">
+</div>
+</div>
+
+<div class="pg" id="pg7">
+<div class="fb-page">
+<div class="gh" id="gh7"></div>
+<div class="mh"><div class="mh-t"><h2>⚽ เลือกลีกที่ติดตาม</h2></div><div class="mh-b"><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
 <div class="panel card"><div id="fb-leagues"></div>
 <div class="mu" style="font-size:12px;margin-top:8px;">ข้อมูลจาก ESPN (ช่องทางไม่เป็นทางการ อาจเปลี่ยนหรือหยุดได้) · ผลอาจช้ากว่าสนามจริง · แจ้งเตือนเฉพาะตอนเปิดหน้านี้ค้างไว้</div></div>
-</div>
 </div>
 </div>
 <div class="pg" id="pg9">
@@ -377,7 +382,7 @@
   </div>
   <div class="panel card">
   <div class="sw-row"><div class="sw-text">5. ข่าว<small class="mu">เปิดแล้วจะมีหน้า นสพ. ก่อนหน้าเมนู · ปิดแล้วไม่โหลด (แถบข่าวหน้าแรกยังแจ้งเหมือนเดิม)</small></div><div id="sw-news" class="sw" onclick="toggleNews()"></div></div>
-  <div class="sw-row"><div class="sw-text">6. ผลบอล<small class="mu">เปิดแล้วจะมีแถบแจ้งเตือน และหน้าผลบอลเพิ่ม 1 หน้า ก่อนหน้าเมนู</small></div><div id="sw-fb" class="sw" onclick="toggleFootball()"></div>  </div>
+  <div class="sw-row"><div class="sw-text">6. ผลบอล<small class="mu">เปิดแล้วจะมีแถบแจ้งเตือน และหน้าผลบอลเพิ่ม 2 หน้า ก่อนหน้าเมนู</small></div><div id="sw-fb" class="sw" onclick="toggleFootball()"></div>  </div>
 </div></div>
   <div class="sw-row"><div class="sw-text"><button type="button" class="btn" onclick="fbUpdateTeams()">อัปเดตรายชื่อทีม</button> <span id="fb-teams-status" class="mu"></span><small class="mu">รายชื่อทีมสำหรับเลือกทีมโปรด (ปกติอัปเดตเองทุกสัปดาห์)</small></div></div>
 </div>
@@ -423,8 +428,8 @@
 <audio id="radio-audio" preload="none"></audio>
 <div id="resume-tip">▶ แตะที่ใดก็ได้บนจอ เพื่อเปิดวิทยุต่อ<small id="resume-name"></small></div>
 <!-- ลำดับห้ามสลับ · แก้ไฟล์แล้วให้เพิ่มเลข ?v= กันเครื่องจำไฟล์เก่า -->
-<script src="data.js?v=47"></script>
-<script src="ui.js?v=47"></script>
-<script src="football.js?v=47"></script>
+<script src="data.js?v=45"></script>
+<script src="ui.js?v=45"></script>
+<script src="football.js?v=45"></script>
 </body>
 </html>

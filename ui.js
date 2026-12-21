@@ -318,7 +318,7 @@ function setIfChanged(id, html) { var el = $(id); if (el && el.lastHtml !== html
 /* ส่วนหัวบรรทัดเดียวบนหน้าปฏิทิน ข่าว ผลบอล: (สีวัน) วันศุกร์ที่ 18 ธ.ค. 2569 [07:32] และถ้าจอกว้างมีปุ่มวิทยุ/Net ทางขวา
    ปุ่มคัดลอกจากต้นฉบับใน Full Clock โดยใช้ id ซ้ำตั้งใจ: CSS ใช้ร่วมกันได้ ส่วนโค้ดที่หาด้วย getElementById ได้ต้นฉบับใน pg0 ซึ่งอยู่ก่อนเสมอ
    ไม่เช็กทุกวินาที: เรียกจาก syncFullClock (ทุกนาที/เมื่อข้อมูลมา) และตอนสถานะวิทยุ/เน็ตเปลี่ยน */
-var GH_IDS = ["gh2", "gh8", "gh6"];
+var GH_IDS = ["gh2", "gh8", "gh6", "gh7"];
 function syncHeaders() {
     var i, el, now = new Date(), dot = $("fc-dot"), rg = $("fc-rg"), net = $("fc-net"), html;
     html = '<span class="ghr">' + (net ? net.outerHTML : "") + (rg ? rg.outerHTML : "") + "</span>" +
@@ -606,7 +606,7 @@ function layoutBigCal() {
 
 /* ===================== Pages: Full Clock · Home · Calendar · Menu ===================== */
 /* Normal mode: Home + (news) + (football) + 4 menu pages (last: 9 = วิทยุ, 3, 4, 5). Full Clock mode: Full Clock + Full calendar first. */
-function activePages() { return (appState.fullClock ? [0, 2] : [1]).concat(appState.newsOn ? [8] : [], appState.fbOn ? [6] : [], [9, 3, 4, 5]); }
+function activePages() { return (appState.fullClock ? [0, 2] : [1]).concat(appState.newsOn ? [8] : [], appState.fbOn ? [6, 7] : [], [9, 3, 4, 5]); }
 /* ตอนเปิด/ปิดข่าวหรือบอล ลำดับหน้าเลื่อน: ให้อยู่หน้าเดิมต่อ */
 function stayOnPage(change) {
     var cur = activePages()[appState.page], n;
