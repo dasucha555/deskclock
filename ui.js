@@ -2582,12 +2582,12 @@ var LOOP_SLOTS = 10;
 var MUTE_WINS = 3;
 var LOOP_MIN_MINUTES = 30;
 var LOOP_MAX_MINUTES = 1440;
-var RADIO_MODES = ["normal", "onoff", "switch", "loop", "mute"];
+var RADIO_MODES = ["normal", "onoff", "switch", "loop"];   /* mute ไม่ใช่โหมด: เป็นสวิตช์แยก timerCfg.muteOn */
 var TIMER_DEFAULT_TIMES = [["05:00", "06:00"], ["09:00", "22:00"], ["22:00", "04:00"], ["12:00", "13:00"], ["18:00", "19:00"]];
 var TIMER_DEFAULT_STATIONS = [1, 3, 0, 2, 4];   /* ตำแหน่งในรายชื่อสถานี (นับจาก 0) */
 var MUTE_DEFAULT_WINS = [[0, 5, true], [30, 32, false], [55, 58, false]];   /* [นาทีเริ่ม, นาทีจบ, เปิดใช้] */
 var timerCfg = {
-    mode: "normal", slots: [], oo: [], days: "1111111", sleepAt: 0, act: -1,
+    mode: "normal", muteOn: false, slots: [], oo: [], days: "1111111", sleepAt: 0, act: -1,
     loop: { min: 60, list: [] },
     mute: { win: [], hfrom: "08:00", hto: "22:00", days: "1111111" }
 };
@@ -2762,7 +2762,7 @@ function muteStatusText() {
 function muteTick(now) {
     var audio = getAudio(), want = false;
     if (!audio) { return false; }
-    if (timerCfg.mode === "mute" && loopPlaying()) { want = muteShouldAt(now); }
+    if (timerCfg.muteOn && loopPlaying()) { want = muteShouldAt(now); }
     if (want) {
         if (!audio.muted) { audio.muted = true; }
         if (!tmMuted) { tmMuted = true; return true; }
@@ -2786,7 +2786,7 @@ function daysHtml(days, fn) {
 }
 function setVal(id, v) { var el = $(id); if (document.activeElement !== el) { el.value = v; } }
 function renderTimer(message) {
-    var i, now = new Date(), next = nextTimerEvent(now), s, m = timerCfg.mode, st, panels = RADIO_MODES, btns = ["onoff", "switch", "loop", "mute"], w;
+    var i, now = new Date(), next = nextTimerEvent(now), s, m = timerCfg.mode, st, panels = RADIO_MODES, btns = ["onoff", "switch", "loop"], w;
     if (message !== undefined) { tmMsg = message; }
     for (i = 0; i < btns.length; i++) { $("md-btn-" + btns[i]).className = "btn" + (m === btns[i] ? " btn-p" : ""); }
     for (i = 0; i < panels.length; i++) { $("md-" + panels[i]).style.display = (m === panels[i]) ? "block" : "none"; }
@@ -2807,7 +2807,10 @@ function renderTimer(message) {
     } else if (m === "loop") {
         setVal("lp-min", String(timerCfg.loop.min));
         for (i = 0; i < LOOP_SLOTS; i++) { setVal("lp-st-" + i, timerCfg.loop.list[i]); }
-    } else if (m === "mute") {
+    }
+    $("md-btn-mute").className = "btn" + (timerCfg.muteOn ? " btn-p" : "");
+    $("md-mute").style.display = timerCfg.muteOn ? "block" : "none";
+    if (timerCfg.muteOn) {
         setIfChanged("mu-days", daysHtml(timerCfg.mute.days, "toggleMuteDay"));
         setVal("mu-hfrom", timerCfg.mute.hfrom); setVal("mu-hto", timerCfg.mute.hto);
         for (i = 0; i < MUTE_WINS; i++) {
@@ -2819,8 +2822,7 @@ function renderTimer(message) {
     if (m === "onoff" || m === "switch") {
         st = (timerCfg.act >= 0 ? "ตอนนี้อยู่ในช่วง " + (timerCfg.act + 1) + " · " : "") + (nextSlotEvent(now) ? "ครั้งถัดไป: " + nextSlotEvent(now) : "ยังไม่ได้ตั้งเวลา");
     } else if (m === "loop") { st = loopStatusText(); }
-    else if (m === "mute") { st = muteStatusText(); }
-    else { st = "ไม่ได้เลือกโหมด — เล่นปกติ ไม่มีการเปิด-ปิด เปลี่ยนคลื่น หรือปิดเสียงอัตโนมัติ"; }
+    else { st = timerCfg.muteOn ? muteStatusText() : "ไม่ได้เลือกโหมด — เล่นปกติ ไม่มีการเปิด-ปิด เปลี่ยนคลื่น หรือปิดเสียงอัตโนมัติ"; }
     if (timerCfg.sleepAt) { st = sleepLabel() + " · " + st; }
     setText("tm-status", tmMsg || st);
     var badge = next ? " \u00a0|\u00a0 \u23F0 " + next : "";
@@ -2838,7 +2840,12 @@ function timerChanged(k) {
     timerTick(true);
 }
 /* กดปุ่มโหมด: กดโหมดที่เลือกอยู่ซ้ำ = ยกเลิก (กลับเป็นเล่นปกติ) */
-function onModeButton(m) { setRadioMode(m === timerCfg.mode ? "normal" : m); }
+function onModeButton(m) {
+    if (m === "mute") { toggleMuteOn(); return; }
+    setRadioMode(m === timerCfg.mode ? "normal" : m);
+}
+/* mute dj เป็นสวิตช์อิสระ: เปิด/ปิดได้ในทุกโหมด ไม่ยกเลิกโหมดที่เลือกอยู่ */
+function toggleMuteOn() { timerCfg.muteOn = !timerCfg.muteOn; tmMsg = ""; saveTimer(); timerTick(true); }
 function setRadioMode(m) {
     var i, ok = false;
     for (i = 0; i < RADIO_MODES.length; i++) { if (RADIO_MODES[i] === m) { ok = true; } }
@@ -3042,6 +3049,7 @@ function initTimer() {
             if (c.mode) {
                 for (i = 0; i < RADIO_MODES.length; i++) { if (RADIO_MODES[i] === c.mode) { timerCfg.mode = c.mode; } }
             }
+            if (c.muteOn === true || c.mode === "mute") { timerCfg.muteOn = true; migrated = c.mode === "mute" ? true : migrated; }   /* รุ่นก่อนเก็บ mute เป็นโหมด */
             if (c.oo && c.oo.length) { loadTimeRows(timerCfg.oo, c.oo, false); }
             lp = c.loop;
             if (lp && typeof lp === "object") {
