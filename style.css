@@ -389,6 +389,9 @@ body.narrow .slot.rainslot { width: 99%; }
 /* โหมดวิทยุอัตโนมัติ: ปุ่มเลือกโหมด 3 แบบ + รายการวนลูป */
 .md-btns { overflow: hidden; }
 .md-btns .btn { float: left; width: 48%; margin: 0 2% 6px 0; text-align: center; }
+/* mute dj เป็นสวิตช์แยกจาก 3 โหมด: อยู่แถวของตัวเอง เปิดแล้วเป็นสีส้ม */
+.md-btns #md-btn-mute { clear: both; width: 98%; }
+.md-btns #md-btn-mute.mute-on { background: #ef6c00 !important; color: #fff !important; border-color: #e65100 !important; }
 .lp-row { padding: 4px 0; overflow: hidden; }
 .lp-row b { display: block; font-size: 13px; }
 .lp-row select { margin-top: 2px; }

@@ -233,7 +233,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 53;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 54;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -2808,7 +2808,8 @@ function renderTimer(message) {
         setVal("lp-min", String(timerCfg.loop.min));
         for (i = 0; i < LOOP_SLOTS; i++) { setVal("lp-st-" + i, timerCfg.loop.list[i]); }
     }
-    $("md-btn-mute").className = "btn" + (timerCfg.muteOn ? " btn-p" : "");
+    $("md-btn-mute").className = "btn" + (timerCfg.muteOn ? " mute-on" : "");
+    setText("md-btn-mute", timerCfg.muteOn ? "🔇 mute dj: เปิด" : "mute dj: ปิด");
     $("md-mute").style.display = timerCfg.muteOn ? "block" : "none";
     if (timerCfg.muteOn) {
         setIfChanged("mu-days", daysHtml(timerCfg.mute.days, "toggleMuteDay"));
@@ -2823,6 +2824,7 @@ function renderTimer(message) {
         st = (timerCfg.act >= 0 ? "ตอนนี้อยู่ในช่วง " + (timerCfg.act + 1) + " · " : "") + (nextSlotEvent(now) ? "ครั้งถัดไป: " + nextSlotEvent(now) : "ยังไม่ได้ตั้งเวลา");
     } else if (m === "loop") { st = loopStatusText(); }
     else { st = timerCfg.muteOn ? muteStatusText() : "ไม่ได้เลือกโหมด — เล่นปกติ ไม่มีการเปิด-ปิด เปลี่ยนคลื่น หรือปิดเสียงอัตโนมัติ"; }
+    if (timerCfg.muteOn && m !== "normal") { st += " · " + muteStatusText(); }
     if (timerCfg.sleepAt) { st = sleepLabel() + " · " + st; }
     setText("tm-status", tmMsg || st);
     var badge = next ? " \u00a0|\u00a0 \u23F0 " + next : "";
