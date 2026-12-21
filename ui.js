@@ -94,6 +94,16 @@ function cfgApplied() {
     startWeatherTimer();
     if ($("cfg-pop").style.display === "block") { cfgRender(); }
 }
+/* หน้าต่างจากเมนู: เปิดทับหน้าเดิม กด ✕ แล้วกลับที่เดิม */
+function openPop(id) {
+    if (id === "pop-info") { updateDeviceInfo(); }
+    $(id).style.display = "block";
+    $(id).scrollTop = 0;
+}
+function closePop(id) {
+    if (document.activeElement && document.activeElement.blur) { try { document.activeElement.blur(); } catch (e) {} }
+    $(id).style.display = "none";
+}
 function openSettings() { $("cfg-pop").style.display = "block"; cfgRender(); $("cfg-pop").scrollTop = 0; }
 function closeSettings() { $("cfg-pop").style.display = "none"; }
 var weatherTimer = null, weatherEvery = 0;
@@ -223,7 +233,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 52;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 53;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -674,7 +684,7 @@ function layoutBigCal() {
 
 /* ===================== Pages: Full Clock · Home · Calendar · Menu ===================== */
 /* Normal mode: Home + (news) + (football) + 4 menu pages (last: 9 = วิทยุ, 3, 4, 5). Full Clock mode: Full Clock + Full calendar first. */
-function activePages() { return (appState.fullClock ? [0, 2] : [1]).concat(appState.newsOn ? [8] : [], appState.fbOn ? [6] : [], [9, 3, 4, 5]); }
+function activePages() { return (appState.fullClock ? [0, 2] : [1]).concat(appState.newsOn ? [8] : [], appState.fbOn ? [6] : [], [5]); }
 /* ตอนเปิด/ปิดข่าวหรือบอล ลำดับหน้าเลื่อน: ให้อยู่หน้าเดิมต่อ */
 function stayOnPage(change) {
     var cur = activePages()[appState.page], n;
@@ -742,7 +752,7 @@ function goPage(n, instant) {
     updateDots();
     if (onNewsPage()) { showNewsPage(false); }
 }
-function goMenu() { goPage(activePages().indexOf(9)); }
+function goMenu() { goPage(activePages().indexOf(5)); }
 function toggleFullClock() {
     appState.fullClock = !appState.fullClock;
     savePref(STORAGE_KEYS.fullClock, appState.fullClock ? "1" : "0");
@@ -2328,7 +2338,8 @@ function applyBrightnessInput() {
     if (!isNaN(v)) { setBrightness(v); inp.value = ""; inp.blur(); }
 }
 function clearSavedData() {
-    if (!window.confirm("ล้างค่าที่บันทึกไว้ทั้งหมดในเครื่องนี้?")) { return; }
+    var typed = window.prompt("ล้างค่าที่บันทึกไว้ทั้งหมดในเครื่องนี้\nพิมพ์ 1 เพื่อยืนยัน", "");
+    if (typed === null || String(typed).replace(/\s/g, "") !== "1") { return; }
     try {
         var ls = window.localStorage, keys = [], i, k;
         for (i = 0; i < ls.length; i++) { k = ls.key(i); if (k && (k.indexOf(KEY_PREFIX) === 0 || k.indexOf("ipad2_dash_") === 0)) { keys.push(k); } }
@@ -2406,7 +2417,7 @@ function chooseLocation(id) {
 }
 function locPopGps() {
     closeLocPop();
-    goPage(activePages().indexOf(3));
+    openPop("pop-loc");
     useCurrentPosition();
 }
 

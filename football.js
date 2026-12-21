@@ -1569,7 +1569,7 @@ function toggleFootball() {
     layoutPager(window.innerWidth, window.innerHeight);
     sportsSync();
 }
-/* หน้าต่างเลือกกีฬา: เปิดจากเมนู 4/4 และหน้าผลบอล · ปิดแล้วอยู่หน้าเดิม */
+/* หน้าต่างเลือกกีฬา: เปิดจากเมนูและหน้าผลบอล · ปิดแล้วอยู่หน้าเดิม */
 function sportsSync() {
     $("sw-sports").className = "sw" + (fbCfg.on ? " on" : "");
     $("sports-body").style.display = fbCfg.on ? "block" : "none";

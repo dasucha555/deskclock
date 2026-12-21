@@ -13,7 +13,7 @@
   District data: OpenGISData-Thailand (CC BY 4.0). Weather: Open-Meteo. Photos: Picsum.
   Holidays (2025-2040) pre-computed from python-holidays (MIT); lunar dates computed in the browser.
 -->
-<link rel="stylesheet" href="style.css?v=52">
+<link rel="stylesheet" href="style.css?v=53">
 </head>
 <body class="theme-light">
 <div id="bgphoto"></div>
@@ -26,8 +26,33 @@
 </div>
 <div id="cfg-pop" style="display:none;">
   <div id="cfg-head"><h2>⚙ ตั้งค่า</h2><button type="button" class="btn" onclick="cfgResetAll()">↺ คืนค่าเดิมทั้งหมด</button><button type="button" class="btn btn-red" onclick="closeSettings()">✕ ปิด</button></div>
-  <div class="mu">ค่าที่แก้จำไว้เฉพาะเครื่องนี้</div>
+  <div class="mu">ค่าที่แก้จำไว้เฉพาะเครื่องนี้ · "คืนค่าเดิมทั้งหมด" ไม่รวมเสียงแจ้งทุกชั่วโมง (อยู่ท้ายหน้า)</div>
   <div id="cfg-list"></div>
+  <div class="panel card">
+    <div class="panel-title">🔔 เสียงแจ้งทุกชั่วโมง</div>
+    <div class="sw-row"><div class="sw-text">เปิดเสียงแจ้ง</div><div id="sw-chime" class="sw" onclick="toggleChime()"></div></div>
+    <div class="tm-row" style="margin-top:8px;"><b>เปิดเสียง</b> <input type="text" id="ch-from" inputmode="numeric" placeholder="06:00" autocomplete="off"></div>
+    <div class="tm-row"><b>ปิดเสียง</b> <input type="text" id="ch-to" inputmode="numeric" placeholder="22:00" autocomplete="off"></div>
+    <div class="field">
+      <label for="ch-tone">เสียง</label>
+      <select id="ch-tone" onchange="onChimeTone()">
+        <option value="ding">ติ๊ง</option>
+        <option value="dingdong">ติ๊งต่อง</option>
+        <option value="bell">ระฆัง</option>
+        <option value="beep">บี๊บคู่</option>
+      </select>
+    </div>
+    <label>ระดับเสียง (แยกจากเสียงบอล)</label>
+    <div class="bright-row">
+      <button type="button" class="btn" onclick="stepChimeVol(-10)">− 10</button>
+      <span id="ch-vol">60%</span>
+      <button type="button" class="btn" onclick="stepChimeVol(10)">+ 10</button>
+      <button type="button" class="btn" onclick="testChime()">▶ ลองฟัง</button>
+    </div>
+    <div class="sw-row"><div class="sw-text">ใช้ช่วงเวลานี้กับเสียงบอลด้วย<small class="mu">นอกช่วงเวลา เสียงนกหวีดและประตูจะเงียบ</small></div><div id="sw-chime-fb" class="sw" onclick="toggleChimeFb()"></div></div>
+    <div id="ch-status" class="status-box"></div>
+    <div class="mu" style="font-size:12px;margin-top:6px;">ต้องเปิดหน้านี้ค้างไว้และจอไม่ดับ · หลังหน้ารีโหลด (รวมรอบ <span id="reload-time">04:30</span>) ให้แตะจอ 1 ครั้ง เสียงจึงจะดัง</div>
+  </div>
 </div>
 <div id="sports-pop" style="display:none;">
   <div id="sports-head"><h2>⚽ เลือกกีฬาที่ติดตาม</h2><button type="button" class="btn btn-red" onclick="closeSports()">✕ ปิด</button></div>
@@ -35,117 +60,74 @@
   <div id="sports-body">
 <div class="panel card"><div id="fb-leagues"></div>
 <div class="mu" style="font-size:12px;margin-top:8px;">ข้อมูลจาก ESPN (ช่องทางไม่เป็นทางการ อาจเปลี่ยนหรือหยุดได้) · ผลอาจช้ากว่าสนามจริง · แจ้งเตือนเฉพาะตอนเปิดหน้านี้ค้างไว้</div></div>
+<div class="panel card"><div class="sw-row"><div class="sw-text"><button type="button" class="btn" onclick="fbUpdateTeams()">อัปเดตรายชื่อทีม</button> <span id="fb-teams-status" class="mu"></span><small class="mu">รายชื่อทีมสำหรับเลือกทีมโปรด (ปกติอัปเดตเองทุกสัปดาห์)</small></div></div></div>
   </div>
 </div>
-<div id="pager"><div id="track">
-<div class="pg" id="pg0">
-<div id="fullclock">
-  <div id="fc-top">
-    <button type="button" id="fc-btn" class="btn" onclick="toggleFullClock()">▦ หน้ารวม</button>
-    <button type="button" id="fc-net" class="btn net-on" onclick="toggleNet()">Net On</button>
-    <span id="fc-rg" class="rg"><span id="fc-nav" style="display:none;"><button type="button" class="btn" onclick="stepStation(0)" aria-label="คลื่นแรกสุด">⏮</button><button type="button" class="btn" onclick="stepStation(-1)" aria-label="คลื่นก่อนหน้า">‹</button></span><button type="button" id="fc-radio" class="btn" onclick="toggleRadioPlay()">♪ วิทยุ: ปิด</button><span id="fc-nav2" style="display:none;"><button type="button" class="btn" onclick="stepStation(1)" aria-label="คลื่นถัดไป">›</button></span></span>
-    <div id="fc-date"><div id="fc-dl"><span><span id="fc-dot"></span><span id="fc-date-text"></span></span><span id="fc-sunwrap"><table id="fc-suntab"><tr><td id="fc-sun-left" class="mu"></td><td id="fc-sun-mid"><div id="fc-sunbar"><div id="fc-sunfill"></div></div></td><td id="fc-sun-right" class="mu"></td></tr></table></span></div></div>
-    <div id="fc-lunar" class="mu"></div>
-  </div>
-  <div id="fc-mid"><div id="fc-box"><div id="fc-clock">00:00</div></div></div>
-  <div id="fc-extra"></div>
-  <div id="fc-wx" class="card"></div>
-  <a id="fc-news" class="card news-line" style="display:none;" target="_blank" rel="noopener"></a>
-  <div id="fc-slots-wrap"><div id="fc-big" style="display:none;"></div><div id="fc-slots"></div></div>
-  <div id="fc-sync" class="mu"></div>
-  <div id="fc-hint" class="mu">&nbsp;</div>
-</div>
-</div>
-
-<div class="pg" id="pg1">
-<div id="screen">
-  <div id="topbar">
-    <div id="date-area">
-      <div id="date-line"><span id="dl-date"><span id="day-circle"></span><span id="thai-date">กำลังโหลด...</span></span><span id="sunwrap"><table id="suntab"><tr><td id="sun-left" class="mu">☀ --:--</td><td id="sun-mid"><div id="sunbar"><div id="sunfill"></div></div></td><td id="sun-right" class="mu">🌙 --:--</td></tr></table></span></div>
-      <div id="lunar-line" class="mu"><span id="lunar-text"></span><span id="lunar-tags"></span><span id="sub-info"><span id="station-label">♪ COOLfahrenheit</span> &nbsp;|&nbsp; <span id="location-label" class="loc-btn" onclick="openLocPop()" title="เปลี่ยน อ./จ.">📍 --</span><span id="sched-badge"></span></span></div>
-    </div>
-    <div id="corner">
-      <span class="rg"><span id="radio-nav" style="display:none;"><button type="button" class="btn" onclick="stepStation(0)" aria-label="คลื่นแรกสุด">⏮</button><button type="button" class="btn" onclick="stepStation(-1)" aria-label="คลื่นก่อนหน้า">‹</button></span><button type="button" id="btn-play" class="btn btn-p" onclick="toggleRadioPlay()">เล่นวิทยุ</button><span id="radio-nav2" style="display:none;"><button type="button" class="btn" onclick="stepStation(1)" aria-label="คลื่นถัดไป">›</button></span></span><button type="button" id="btn-net" class="btn net-on" onclick="toggleNet()">Net On</button><button
-        type="button" id="btn-check" class="btn" onclick="checkCurrentStream()">เช็กคลื่น</button><button
-        type="button" id="btn-full-top" class="btn" onclick="toggleFullClock()">⛶ Full</button><button
-        type="button" class="btn" onclick="goMenu()">☰ เมนู</button>
-      <span id="radio-mini" class="mu"><span id="status-dot"></span><span id="mini-status">พร้อม</span></span>
-    </div>
-    <div class="clear"></div>
-  </div>
-
-  <div id="main">
-    <div id="left">
-      <div id="chips"></div>
-      <div id="clock-wrap">
-        <div id="clock">00:00</div>
-      </div>
-      <div id="left-bottom">
-        <div id="rain-alert" class="alert warn" style="display:none;"></div>
-      </div>
-    </div>
-    <div id="right">
-      <div id="cal-head"><span id="cal-title">--</span><span class="cal-nav btn" onclick="calMove(1)">›</span><span class="cal-nav btn" onclick="calMove(-1)">‹</span></div>
-      <table id="cal"></table>
-      <div id="cal-info" class="mu"></div>
-    </div>
-  </div>
-
-  <div id="bottom">
-    <div id="now-line" class="card">
-      <span id="now-icon"></span><span id="now-temp" class="big">--°C</span> <span id="now-cond">กำลังโหลดอากาศ...</span><span
-        class="sep mu">|</span><span class="mu">ฝน</span> <span id="now-rain" class="val">--%</span><span
-        class="sep mu">|</span><span class="mu">PM2.5</span> <span id="now-pm" class="val">--</span> <span id="now-pm-badge" class="pm">--</span><span
-        class="sep mu">|</span><span class="mu">สูงสุด <b id="tmax" class="val">--°</b> <span id="tmax-t"></span></span><span
-        class="sep mu">|</span><span class="mu">UV <b id="uv-max" class="val">--</b> <span id="uv-level"></span> <span id="uv-t"></span></span>
-    </div>
-    <a id="news-line" class="card news-line" style="display:none;" target="_blank" rel="noopener"></a>
-    <div id="slots-wrap"><div id="big-panel" style="display:none;"></div><div id="slots"></div></div>
-    <div id="sync-row"><div id="sync" class="mu"><b id="strip-label"></b> · <span id="sync-text"></span></div></div>
-  </div>
-</div>
-</div>
-
-<div class="pg" id="pg2">
-<div id="calpage">
-  <div class="gh" id="gh2"></div>
-  <div id="bc-head">
-    <div id="bc-prev"><button type="button" class="btn" id="bc-prev-b" onclick="calMove(-1)">‹</button></div>
-    <div id="bc-th"></div>
-    <div id="bc-num" onclick="calToday()"></div>
-    <div id="bc-en"></div>
-    <div id="bc-next"><button type="button" class="btn" id="bc-next-b" onclick="calMove(1)">›</button></div>
-  </div>
-  <table id="bigcal"></table>
-  <div id="bc-tip" class="card" onclick="calClearPick()"></div>
-</div>
-</div>
-
-<div class="pg" id="pg8">
-<div class="fb-page">
-<div class="gh" id="gh8"></div>
-<div class="mh"><div class="mh-t"><h2>📰 ข่าว · <span id="np-place"></span></h2></div><div class="mh-b"><button type="button" class="btn" onclick="showNewsPage(true)">↻ โหลดใหม่</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
-<div id="np-tabs" class="fb-tabs"></div>
-<div id="np-note" class="mu np-note"></div>
-<div id="np-list"></div>
-</div>
-</div>
-<div class="pg" id="pg6">
-<div class="fb-page">
-<div class="gh" id="gh6"></div>
-<div class="mh"><div class="mh-t"><h2>⚽ ผลบอล</h2></div><div class="mh-b"><button type="button" class="btn" onclick="openSports()">⚙ เลือกกีฬา</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
-<div id="fb-page-alert" style="display:none;"></div>
-<div id="fb-tabs" class="fb-tabs"></div>
-<div id="fb-list"></div>
-</div>
-</div>
-
-<div class="pg" id="pg9">
-<div class="stg">
-<div class="mh"><div class="mh-t"><h2>เมนู 1/4 · วิทยุและโหมดอัตโนมัติ</h2></div><div class="mh-b"><button type="button" class="btn" onclick="goPage(appState.page+1)">ถัดไป ›</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
-<div class="mu" style="margin-bottom:16px;font-size:14px;">ปัดซ้าย-ขวาเพื่อเปลี่ยนหน้า · ค่าทั้งหมดบันทึกไว้ในเครื่องนี้ ครั้งหน้าเปิดมาจะใช้ค่าเดิม</div><div class="cols"><div class="colx">
+<div class="pop" id="pop-screen" style="display:none;">
+<div class="pop-head"><h2>🖥️ หน้าจอและการแสดงผล</h2><button type="button" class="btn btn-red" onclick="closePop('pop-screen')">✕ ปิด</button></div>
+<div class="cols"><div class="colx">
   <div class="panel card">
-    <div class="panel-title">1. วิทยุออนไลน์</div>
+    <div class="panel-title">หน้าจอ</div>
+    <div class="field">
+      <label for="theme-select">ธีม</label>
+      <select id="theme-select" onchange="onThemeChange()">
+        <option value="light">สว่าง</option>
+        <option value="cream">กระดาษอุ่น</option>
+        <option value="sky">ฟ้าใส</option>
+        <option value="dark">มืด</option>
+        <option value="black">ดำสนิท</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>ภาพวิวพื้นหลัง (0 = ปิด · เปลี่ยนทุกชั่วโมง)</label>
+      <div class="bright-row">
+        <button type="button" class="btn" onclick="stepBg(-5)">− 5</button>
+        <span id="bg-val">5%</span>
+        <button type="button" class="btn" onclick="stepBg(5)">+ 5</button>
+      </div>
+      <div class="actions">
+        <input type="text" id="bg-input" inputmode="numeric" placeholder="0-100" autocomplete="off">
+        <button type="button" class="btn btn-p" onclick="applyBgInput()">ใช้ค่านี้</button>
+        <button type="button" class="btn" onclick="setBg(0)">ปิด</button>
+        <button type="button" class="btn" onclick="setBg(10)">10%</button>
+        <button type="button" class="btn" onclick="setBg(25)">25%</button>
+        <button type="button" class="btn" onclick="setBg(50)">50%</button>
+      </div>
+    </div>
+    <div class="sw-row"><div class="sw-text">นาฬิกาสีตามวัน<small class="mu">ธีมสว่างใช้โทนเข้มมาก ธีมมืดใช้โทนสว่างมาก</small></div><div id="sw-daycolor" class="sw" onclick="toggleSetting('dayColor')"></div></div>
+    <div class="sw-row"><div class="sw-text">โหมด Full Clock<small class="mu">เปลี่ยนหน้าแรกเป็นนาฬิกาเต็มจอ + ปฏิทินเต็ม</small></div><div id="sw-full" class="sw" onclick="toggleFullClock()"></div></div>
+    <div class="sw-row"><div class="sw-text">ขยับนาฬิกาเล็กน้อย (กันจอค้าง)<small class="mu">ปกติปิดไว้ นาฬิกาอยู่กับที่</small></div><div id="sw-shift" class="sw" onclick="toggleSetting('shift')"></div></div>
+  </div>
+</div><div class="colx">
+  <div class="panel card">
+    <div class="panel-title">ความสว่างหน้าจอ</div>
+    <div class="bright-row">
+      <button type="button" class="btn" onclick="stepBrightness(-5)">− 5%</button>
+      <span id="bright-val">100%</span>
+      <button type="button" class="btn" onclick="stepBrightness(5)">+ 5%</button>
+    </div>
+    <div class="actions">
+      <input type="text" id="bright-input" inputmode="numeric" placeholder="10-100" autocomplete="off">
+      <button type="button" class="btn btn-p" onclick="applyBrightnessInput()">ใช้ค่านี้</button>
+      <button type="button" class="btn" onclick="setBrightness(100)">100%</button>
+      <button type="button" class="btn" onclick="setBrightness(70)">70%</button>
+      <button type="button" class="btn" onclick="setBrightness(50)">50%</button>
+      <button type="button" class="btn" onclick="setBrightness(30)">30%</button>
+    </div>
+    <div class="mu" style="font-size:12px;margin-top:4px;">หรี่เฉพาะหน้าเว็บนี้ (ต่ำสุด 10%) — หน้าเว็บปรับไฟจอของเครื่องจริงไม่ได้ ถ้าอยากมืดกว่านี้ให้ลดความสว่างของเครื่องร่วมด้วย</div>
+  </div>
+  <div class="panel card">
+    <div class="panel-title">ข่าวและกีฬา</div>
+    <div class="sw-row"><div class="sw-text">📰 แสดงข่าว<small class="mu">เปิดแล้วจะมีหน้าข่าว · ปิดแล้วไม่โหลด (แถบข่าวหน้าแรกยังแจ้งเหมือนเดิม)</small></div><div id="sw-news" class="sw" onclick="toggleNews()"></div></div>
+    <div class="sw-row"><div class="sw-text">⚽ แสดงกีฬา<small class="mu">เปิดแล้วจะมีแถบแจ้งเตือนและหน้าผลบอล</small></div><div id="sw-fb" class="sw" onclick="toggleFootball()"></div></div>
+  </div>
+</div></div>
+</div>
+<div class="pop" id="pop-radio" style="display:none;">
+<div class="pop-head"><h2>📻 วิทยุออนไลน์</h2><button type="button" class="btn btn-red" onclick="closePop('pop-radio')">✕ ปิด</button></div>
+<div class="cols"><div class="colx">
+  <div class="panel card">
+    <div class="panel-title">📻 วิทยุออนไลน์</div>
     <div class="field">
       <label for="radio-search">พิมพ์ชื่อคลื่น (เช่น cool, paradise, piano, sleep, classic)</label>
       <input type="text" id="radio-search" placeholder="พิมพ์เพื่อกรองรายชื่อ..." autocomplete="off" autocorrect="off" autocapitalize="off">
@@ -285,14 +267,10 @@
   </div>
 </div></div>
 </div>
-</div>
-
-<div class="pg" id="pg3">
-<div class="stg">
-<div class="mh"><div class="mh-t"><h2>เมนู 2/4 · ตำแหน่งและเสียงแจ้ง</h2></div><div class="mh-b"><button type="button" class="btn" onclick="goPage(appState.page+1)">ถัดไป ›</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
-<div class="cols"><div class="colx">
-  <div class="panel card">
-    <div class="panel-title">2. ตำแหน่ง (928 อำเภอ/เขต ทั่วไทย)</div>
+<div class="pop" id="pop-loc" style="display:none;">
+<div class="pop-head"><h2>📍 ตำแหน่ง</h2><button type="button" class="btn btn-red" onclick="closePop('pop-loc')">✕ ปิด</button></div>
+<div class="panel card">
+    <div class="panel-title">📍 ตำแหน่ง (928 อำเภอ/เขต ทั่วไทย)</div>
     <div class="actions" style="margin-top:0;">
       <button type="button" class="btn btn-p" onclick="useCurrentPosition()">📍 ใช้ตำแหน่งปัจจุบัน</button>
       <span id="gps-status" class="mu" style="font-size:13px;"></span>
@@ -306,119 +284,18 @@
     <div id="loc-result" class="mu" style="font-size:13px;"></div>
     <div id="loc-coord" class="mu" style="font-size:13px;"></div>
   </div>
-</div><div class="colx">
-  <div class="panel card">
-    <div class="panel-title">🔔 เสียงแจ้งทุกชั่วโมง</div>
-    <div class="sw-row"><div class="sw-text">เปิดเสียงแจ้ง</div><div id="sw-chime" class="sw" onclick="toggleChime()"></div></div>
-    <div class="tm-row" style="margin-top:8px;"><b>เปิดเสียง</b> <input type="text" id="ch-from" inputmode="numeric" placeholder="06:00" autocomplete="off"></div>
-    <div class="tm-row"><b>ปิดเสียง</b> <input type="text" id="ch-to" inputmode="numeric" placeholder="22:00" autocomplete="off"></div>
-    <div class="field">
-      <label for="ch-tone">เสียง</label>
-      <select id="ch-tone" onchange="onChimeTone()">
-        <option value="ding">ติ๊ง</option>
-        <option value="dingdong">ติ๊งต่อง</option>
-        <option value="bell">ระฆัง</option>
-        <option value="beep">บี๊บคู่</option>
-      </select>
-    </div>
-    <label>ระดับเสียง (แยกจากเสียงบอล)</label>
-    <div class="bright-row">
-      <button type="button" class="btn" onclick="stepChimeVol(-10)">− 10</button>
-      <span id="ch-vol">60%</span>
-      <button type="button" class="btn" onclick="stepChimeVol(10)">+ 10</button>
-      <button type="button" class="btn" onclick="testChime()">▶ ลองฟัง</button>
-    </div>
-    <div class="sw-row"><div class="sw-text">ใช้ช่วงเวลานี้กับเสียงบอลด้วย<small class="mu">นอกช่วงเวลา เสียงนกหวีดและประตูจะเงียบ</small></div><div id="sw-chime-fb" class="sw" onclick="toggleChimeFb()"></div></div>
-    <div id="ch-status" class="status-box"></div>
-    <div class="mu" style="font-size:12px;margin-top:6px;">ต้องเปิดหน้านี้ค้างไว้และจอไม่ดับ · หลังหน้ารีโหลด (รวมรอบ <span id="reload-time">04:30</span>) ให้แตะจอ 1 ครั้ง เสียงจึงจะดัง</div>
-  </div>
-</div></div>
 </div>
-</div>
-
-<div class="pg" id="pg4">
-<div class="stg">
-<div class="mh"><div class="mh-t"><h2>เมนู 3/4 · หน้าจอและความสว่าง</h2></div><div class="mh-b"><button type="button" class="btn" onclick="goPage(appState.page+1)">ถัดไป ›</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
+<div class="pop" id="pop-info" style="display:none;">
+<div class="pop-head"><h2>ℹ️ ข้อมูลเครื่อง</h2><button type="button" class="btn btn-red" onclick="closePop('pop-info')">✕ ปิด</button></div>
 <div class="cols"><div class="colx">
   <div class="panel card">
-    <div class="panel-title">3. หน้าจอ</div>
-    <div class="field">
-      <label for="theme-select">ธีม</label>
-      <select id="theme-select" onchange="onThemeChange()">
-        <option value="light">สว่าง</option>
-        <option value="cream">กระดาษอุ่น</option>
-        <option value="sky">ฟ้าใส</option>
-        <option value="dark">มืด</option>
-        <option value="black">ดำสนิท</option>
-      </select>
-    </div>
-    <div class="field">
-      <label>ภาพวิวพื้นหลัง (0 = ปิด · เปลี่ยนทุกชั่วโมง)</label>
-      <div class="bright-row">
-        <button type="button" class="btn" onclick="stepBg(-5)">− 5</button>
-        <span id="bg-val">5%</span>
-        <button type="button" class="btn" onclick="stepBg(5)">+ 5</button>
-      </div>
-      <div class="actions">
-        <input type="text" id="bg-input" inputmode="numeric" placeholder="0-100" autocomplete="off">
-        <button type="button" class="btn btn-p" onclick="applyBgInput()">ใช้ค่านี้</button>
-        <button type="button" class="btn" onclick="setBg(0)">ปิด</button>
-        <button type="button" class="btn" onclick="setBg(10)">10%</button>
-        <button type="button" class="btn" onclick="setBg(25)">25%</button>
-        <button type="button" class="btn" onclick="setBg(50)">50%</button>
-      </div>
-    </div>
-    <div class="sw-row"><div class="sw-text">นาฬิกาสีตามวัน<small class="mu">ธีมสว่างใช้โทนเข้มมาก ธีมมืดใช้โทนสว่างมาก</small></div><div id="sw-daycolor" class="sw" onclick="toggleSetting('dayColor')"></div></div>
-    <div class="sw-row"><div class="sw-text">โหมด Full Clock<small class="mu">ปิด = หน้ารวม + เมนู · เปิด = Full Clock + ปฏิทินเต็ม + เมนู</small></div><div id="sw-full" class="sw" onclick="toggleFullClock()"></div></div>
-    <div class="sw-row"><div class="sw-text">ขยับนาฬิกาเล็กน้อย (กันจอค้าง)<small class="mu">ปกติปิดไว้ นาฬิกาอยู่กับที่</small></div><div id="sw-shift" class="sw" onclick="toggleSetting('shift')"></div></div>
-  </div>
-</div><div class="colx">
-  <div class="panel card">
-    <div class="panel-title">4. ความสว่างหน้าจอ</div>
-    <div class="bright-row">
-      <button type="button" class="btn" onclick="stepBrightness(-5)">− 5%</button>
-      <span id="bright-val">100%</span>
-      <button type="button" class="btn" onclick="stepBrightness(5)">+ 5%</button>
-    </div>
-    <div class="actions">
-      <input type="text" id="bright-input" inputmode="numeric" placeholder="10-100" autocomplete="off">
-      <button type="button" class="btn btn-p" onclick="applyBrightnessInput()">ใช้ค่านี้</button>
-      <button type="button" class="btn" onclick="setBrightness(100)">100%</button>
-      <button type="button" class="btn" onclick="setBrightness(70)">70%</button>
-      <button type="button" class="btn" onclick="setBrightness(50)">50%</button>
-      <button type="button" class="btn" onclick="setBrightness(30)">30%</button>
-    </div>
-    <div class="mu" style="font-size:12px;margin-top:4px;">หรี่เฉพาะหน้าเว็บนี้ (ต่ำสุด 10%) — หน้าเว็บปรับไฟจอของเครื่องจริงไม่ได้ ถ้าอยากมืดกว่านี้ให้ลดความสว่างของเครื่องร่วมด้วย</div>
-  </div>
-  <div class="panel card">
-  <div class="sw-row"><div class="sw-text">5. ข่าว<small class="mu">เปิดแล้วจะมีหน้า นสพ. ก่อนหน้าเมนู · ปิดแล้วไม่โหลด (แถบข่าวหน้าแรกยังแจ้งเหมือนเดิม)</small></div><div id="sw-news" class="sw" onclick="toggleNews()"></div></div>
-  <div class="sw-row"><div class="sw-text">6. ผลบอล<small class="mu">เปิดแล้วจะมีแถบแจ้งเตือน และหน้าผลบอลเพิ่ม 1 หน้า ก่อนหน้าเมนู</small></div><div id="sw-fb" class="sw" onclick="toggleFootball()"></div>  </div>
-</div></div>
-  <div class="sw-row"><div class="sw-text"><button type="button" class="btn" onclick="fbUpdateTeams()">อัปเดตรายชื่อทีม</button> <span id="fb-teams-status" class="mu"></span><small class="mu">รายชื่อทีมสำหรับเลือกทีมโปรด (ปกติอัปเดตเองทุกสัปดาห์)</small></div></div>
-</div>
-</div>
-</div>
-
-<div class="pg" id="pg5">
-<div class="stg">
-<div class="mh"><div class="mh-t"><h2>เมนู 4/4 · ข้อมูลเครื่องและล้างข้อมูล</h2></div><div class="mh-b"><button type="button" class="btn" onclick="goPage(appState.page+1)">ถัดไป ›</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
-<div class="cols"><div class="colx">
-  <div class="panel card">
-    <div class="panel-title">7. ข้อมูลเครื่องและหน้าจอ</div>
+    <div class="panel-title">ข้อมูลเครื่องและหน้าจอ</div>
     <div id="dev-info" class="mu"></div>
   </div>
 </div><div class="colx">
   <div class="panel card">
-    <div class="panel-title">⏱️🔔 ตั้งค่าเวลาและการแจ้งเตือน</div>
-    <button type="button" class="btn btn-p" onclick="openSettings()">⚙️ ตั้งค่า</button>
-  </div>
-  <div class="panel card">
-    <div class="panel-title">⚽ เลือกกีฬาที่ติดตาม</div>
-    <button type="button" class="btn btn-p" onclick="openSports()">⚽ เลือกกีฬา</button>
-  </div>
-  <div class="panel card">
-    <div class="panel-title">8. ล้างข้อมูลที่บันทึกไว้</div>
-    <div class="mu" style="font-size:13px;margin-bottom:8px;">ลบค่าทั้งหมดในเครื่องนี้ (คลื่น ตำแหน่ง ธีม ข้อมูลอากาศที่จำไว้) แล้วโหลดหน้าใหม่</div>
+    <div class="panel-title">ล้างข้อมูลที่บันทึกไว้</div>
+    <div class="mu" style="font-size:13px;margin-bottom:8px;">ลบค่าทั้งหมดในเครื่องนี้ (คลื่น ตำแหน่ง ธีม ข้อมูลอากาศที่จำไว้) แล้วโหลดหน้าใหม่ · ต้องพิมพ์ 1 เพื่อยืนยัน</div>
     <button type="button" class="btn btn-red" onclick="clearSavedData()">ล้างข้อมูลทั้งหมด</button>
   </div>
 </div></div>
@@ -428,6 +305,122 @@
     วันหยุด: python-holidays (ถึงปี 2583) — วันหยุดพิเศษที่ ครม. ประกาศภายหลังอาจต้องเพิ่มเอง
   </div>
   <div id="ver-line" class="credit mu"></div>
+</div>
+<div id="pager"><div id="track">
+<div class="pg" id="pg0">
+<div id="fullclock">
+  <div id="fc-top">
+    <button type="button" id="fc-btn" class="btn" onclick="toggleFullClock()">▦ หน้ารวม</button>
+    <button type="button" id="fc-net" class="btn net-on" onclick="toggleNet()">Net On</button>
+    <button type="button" id="fc-menu" class="btn" onclick="goMenu()">☰ เมนู</button>
+    <span id="fc-rg" class="rg"><span id="fc-nav" style="display:none;"><button type="button" class="btn" onclick="stepStation(0)" aria-label="คลื่นแรกสุด">⏮</button><button type="button" class="btn" onclick="stepStation(-1)" aria-label="คลื่นก่อนหน้า">‹</button></span><button type="button" id="fc-radio" class="btn" onclick="toggleRadioPlay()">♪ วิทยุ: ปิด</button><span id="fc-nav2" style="display:none;"><button type="button" class="btn" onclick="stepStation(1)" aria-label="คลื่นถัดไป">›</button></span></span>
+    <div id="fc-date"><div id="fc-dl"><span><span id="fc-dot"></span><span id="fc-date-text"></span></span><span id="fc-sunwrap"><table id="fc-suntab"><tr><td id="fc-sun-left" class="mu"></td><td id="fc-sun-mid"><div id="fc-sunbar"><div id="fc-sunfill"></div></div></td><td id="fc-sun-right" class="mu"></td></tr></table></span></div></div>
+    <div id="fc-lunar" class="mu"></div>
+  </div>
+  <div id="fc-mid"><div id="fc-box"><div id="fc-clock">00:00</div></div></div>
+  <div id="fc-extra"></div>
+  <div id="fc-wx" class="card"></div>
+  <a id="fc-news" class="card news-line" style="display:none;" target="_blank" rel="noopener"></a>
+  <div id="fc-slots-wrap"><div id="fc-big" style="display:none;"></div><div id="fc-slots"></div></div>
+  <div id="fc-sync" class="mu"></div>
+  <div id="fc-hint" class="mu">&nbsp;</div>
+</div>
+</div>
+
+<div class="pg" id="pg1">
+<div id="screen">
+  <div id="topbar">
+    <div id="date-area">
+      <div id="date-line"><span id="dl-date"><span id="day-circle"></span><span id="thai-date">กำลังโหลด...</span></span><span id="sunwrap"><table id="suntab"><tr><td id="sun-left" class="mu">☀ --:--</td><td id="sun-mid"><div id="sunbar"><div id="sunfill"></div></div></td><td id="sun-right" class="mu">🌙 --:--</td></tr></table></span></div>
+      <div id="lunar-line" class="mu"><span id="lunar-text"></span><span id="lunar-tags"></span><span id="sub-info"><span id="station-label">♪ COOLfahrenheit</span> &nbsp;|&nbsp; <span id="location-label" class="loc-btn" onclick="openLocPop()" title="เปลี่ยน อ./จ.">📍 --</span><span id="sched-badge"></span></span></div>
+    </div>
+    <div id="corner">
+      <span class="rg"><span id="radio-nav" style="display:none;"><button type="button" class="btn" onclick="stepStation(0)" aria-label="คลื่นแรกสุด">⏮</button><button type="button" class="btn" onclick="stepStation(-1)" aria-label="คลื่นก่อนหน้า">‹</button></span><button type="button" id="btn-play" class="btn btn-p" onclick="toggleRadioPlay()">เล่นวิทยุ</button><span id="radio-nav2" style="display:none;"><button type="button" class="btn" onclick="stepStation(1)" aria-label="คลื่นถัดไป">›</button></span></span><button type="button" id="btn-net" class="btn net-on" onclick="toggleNet()">Net On</button><button
+        type="button" id="btn-check" class="btn" onclick="checkCurrentStream()">เช็กคลื่น</button><button
+        type="button" id="btn-full-top" class="btn" onclick="toggleFullClock()">⛶ Full</button><button
+        type="button" class="btn" onclick="goMenu()">☰ เมนู</button>
+      <span id="radio-mini" class="mu"><span id="status-dot"></span><span id="mini-status">พร้อม</span></span>
+    </div>
+    <div class="clear"></div>
+  </div>
+
+  <div id="main">
+    <div id="left">
+      <div id="chips"></div>
+      <div id="clock-wrap">
+        <div id="clock">00:00</div>
+      </div>
+      <div id="left-bottom">
+        <div id="rain-alert" class="alert warn" style="display:none;"></div>
+      </div>
+    </div>
+    <div id="right">
+      <div id="cal-head"><span id="cal-title">--</span><span class="cal-nav btn" onclick="calMove(1)">›</span><span class="cal-nav btn" onclick="calMove(-1)">‹</span></div>
+      <table id="cal"></table>
+      <div id="cal-info" class="mu"></div>
+    </div>
+  </div>
+
+  <div id="bottom">
+    <div id="now-line" class="card">
+      <span id="now-icon"></span><span id="now-temp" class="big">--°C</span> <span id="now-cond">กำลังโหลดอากาศ...</span><span
+        class="sep mu">|</span><span class="mu">ฝน</span> <span id="now-rain" class="val">--%</span><span
+        class="sep mu">|</span><span class="mu">PM2.5</span> <span id="now-pm" class="val">--</span> <span id="now-pm-badge" class="pm">--</span><span
+        class="sep mu">|</span><span class="mu">สูงสุด <b id="tmax" class="val">--°</b> <span id="tmax-t"></span></span><span
+        class="sep mu">|</span><span class="mu">UV <b id="uv-max" class="val">--</b> <span id="uv-level"></span> <span id="uv-t"></span></span>
+    </div>
+    <a id="news-line" class="card news-line" style="display:none;" target="_blank" rel="noopener"></a>
+    <div id="slots-wrap"><div id="big-panel" style="display:none;"></div><div id="slots"></div></div>
+    <div id="sync-row"><div id="sync" class="mu"><b id="strip-label"></b> · <span id="sync-text"></span></div></div>
+  </div>
+</div>
+</div>
+
+<div class="pg" id="pg2">
+<div id="calpage">
+  <div class="gh" id="gh2"></div>
+  <div id="bc-head">
+    <div id="bc-prev"><button type="button" class="btn" id="bc-prev-b" onclick="calMove(-1)">‹</button></div>
+    <div id="bc-th"></div>
+    <div id="bc-num" onclick="calToday()"></div>
+    <div id="bc-en"></div>
+    <div id="bc-next"><button type="button" class="btn" id="bc-next-b" onclick="calMove(1)">›</button></div>
+  </div>
+  <table id="bigcal"></table>
+  <div id="bc-tip" class="card" onclick="calClearPick()"></div>
+</div>
+</div>
+
+<div class="pg" id="pg8">
+<div class="fb-page">
+<div class="gh" id="gh8"></div>
+<div class="mh"><div class="mh-t"><h2>📰 ข่าว · <span id="np-place"></span></h2></div><div class="mh-b"><button type="button" class="btn" onclick="showNewsPage(true)">↻ โหลดใหม่</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
+<div id="np-tabs" class="fb-tabs"></div>
+<div id="np-note" class="mu np-note"></div>
+<div id="np-list"></div>
+</div>
+</div>
+<div class="pg" id="pg6">
+<div class="fb-page">
+<div class="gh" id="gh6"></div>
+<div class="mh"><div class="mh-t"><h2>⚽ ผลบอล</h2></div><div class="mh-b"><button type="button" class="btn" onclick="openSports()">⚙ เลือกกีฬา</button><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
+<div id="fb-page-alert" style="display:none;"></div>
+<div id="fb-tabs" class="fb-tabs"></div>
+<div id="fb-list"></div>
+</div>
+</div>
+
+<div class="pg" id="pg5">
+<div class="stg">
+<div class="mh"><div class="mh-t"><h2>☰ เมนู</h2></div><div class="mh-b"><button type="button" class="btn" onclick="goPage(0)">◀ หน้าแรก</button></div></div>
+<div class="menu-grid">
+<button type="button" class="card menu-btn" onclick="openPop('pop-screen')"><span class="menu-ic">🖥️</span><b>หน้าจอและการแสดงผล</b><small class="mu">ธีม · ความสว่าง · แสดงข่าว/กีฬา</small></button>
+<button type="button" class="card menu-btn" onclick="openPop('pop-radio')"><span class="menu-ic">📻</span><b>วิทยุออนไลน์</b><small class="mu">เลือกคลื่น · ตั้งเวลา · mute dj</small></button>
+<button type="button" class="card menu-btn" onclick="openPop('pop-loc')"><span class="menu-ic">📍</span><b>ตำแหน่ง</b><small class="mu">จังหวัด/อำเภอ · GPS</small></button>
+<button type="button" class="card menu-btn" onclick="openSettings()"><span class="menu-ic">⏱️🔔</span><b>ตั้งค่าเวลาและการแจ้งเตือน</b><small class="mu">เสียงทุกชั่วโมง · รอบดึงข้อมูล</small></button>
+<button type="button" class="card menu-btn" onclick="openSports()"><span class="menu-ic">⚽</span><b>เลือกกีฬาที่ติดตาม</b><small class="mu">ลีก · ทีมโปรด · เสียงบอล</small></button>
+<button type="button" class="card menu-btn" onclick="openPop('pop-info')"><span class="menu-ic">ℹ️</span><b>ข้อมูลเครื่อง</b><small class="mu">หน้าจอ · เวอร์ชัน · ล้างข้อมูล</small></button>
+</div>
 </div>
 </div>
 </div></div>
@@ -446,9 +439,9 @@
 <audio id="radio-audio" preload="none"></audio>
 <div id="resume-tip">▶ แตะที่ใดก็ได้บนจอ เพื่อเปิดวิทยุต่อ<small id="resume-name"></small></div>
 <!-- ลำดับห้ามสลับ · แก้ไฟล์แล้วให้เพิ่มเลข ?v= กันเครื่องจำไฟล์เก่า -->
-<script src="config.js?v=52"></script>
-<script src="data.js?v=52"></script>
-<script src="ui.js?v=52"></script>
-<script src="football.js?v=52"></script>
+<script src="config.js?v=53"></script>
+<script src="data.js?v=53"></script>
+<script src="ui.js?v=53"></script>
+<script src="football.js?v=53"></script>
 </body>
 </html>

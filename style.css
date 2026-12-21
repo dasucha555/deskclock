@@ -320,7 +320,7 @@ body.narrow .news-line { height: auto; white-space: normal; line-height: 1.9rem;
 .np-meta { font-size: 0.8rem; margin-top: 0.15rem; }
 
 /* Brightness (dim layer over the page) */
-#dimmer { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; opacity: 0; z-index: 40; pointer-events: none; display: none; }
+#dimmer { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; opacity: 0; z-index: 80; pointer-events: none; display: none; }
 .bright-row { overflow: hidden; }
 .bright-row .btn { min-width: 64px; }
 #bright-input { width: 90px; display: inline-block; text-align: center; vertical-align: middle; padding: 8px; }
@@ -669,7 +669,7 @@ body.narrow #fc-lunar { white-space: normal; line-height: 1.6; padding-left: 0; 
 #nav-next { right: 0.4rem; }
 #topbar { width: calc(100% - 8.4rem); margin: 0 2.8rem 0 5.6rem; }
 #fc-top { margin-left: 5.6rem; margin-right: 2.8rem; }
-#pg9 .mh, #pg3 .mh, #pg4 .mh, #pg5 .mh { width: calc(100% - 8.4rem); margin-left: 5.6rem; }
+#pg5 .mh { width: calc(100% - 8.4rem); margin-left: 5.6rem; }
 /* กลุ่มปุ่มวิทยุ: ⏮ ‹ [วิทยุ] › อยู่ในกรอบเดียวกัน */
 .rg { display: inline-block; white-space: nowrap; padding: 0.15rem 0.2rem; border-radius: 0.9rem; background: rgba(0,0,0,0.08); border: 1px solid rgba(0,0,0,0.12); vertical-align: middle; }
 .rg .btn { margin: 0 0.1rem; }
@@ -714,7 +714,7 @@ body.theme-cream #cfg-pop, body.theme-cream #sports-pop { background: #f6f0e3; }
 body.theme-sky #cfg-pop, body.theme-sky #sports-pop { background: #eaf4fc; }
 body.theme-dark #cfg-pop, body.theme-dark #sports-pop { background: #0e1116; }
 body.theme-black #cfg-pop, body.theme-black #sports-pop { background: #000; }
-#cfg-pop, #sports-pop > div { max-width: 40rem; margin-left: auto; margin-right: auto; }
+#cfg-pop > div, #sports-pop > div { max-width: 40rem; margin-left: auto; margin-right: auto; }
 #cfg-head h2, #sports-head h2 { font-size: 1.25rem; margin: 0 0 0.5rem 0; }
 #cfg-pop .btn { font-size: 1.05rem; padding: 0.55rem 0.8rem; margin: 0 0.35rem 0.35rem 0; }
 #cfg-pop .btn[disabled] { opacity: 0.3; }
@@ -727,3 +727,20 @@ body.theme-black #cfg-pop, body.theme-black #sports-pop { background: #000; }
 .cfg-ctl b { display: inline-block; min-width: 6.2rem; text-align: center; }
 .cfg-ctl .btn { min-width: 2.8rem; margin-bottom: 0; }
 #sports-head .btn { font-size: 1.05rem; padding: 0.55rem 0.8rem; margin-bottom: 0.5rem; }
+
+/* ===== หน้าเมนูรวม และหน้าต่างจากเมนู ===== */
+.menu-grid { overflow: hidden; max-width: 52rem; margin: 0 auto; }
+.menu-btn { float: left; width: 48%; margin: 1%; min-height: 8rem; padding: 0.8rem 0.5rem; text-align: center; font-family: inherit; color: inherit; cursor: pointer; }
+.menu-btn:nth-child(2n+1) { clear: left; }
+.menu-btn b, .menu-btn small { display: block; }
+.menu-btn b { font-size: 1.05rem; margin: 0.3rem 0 0.2rem 0; }
+.menu-ic { display: block; font-size: 2.1rem; line-height: 1.2; }
+.pop { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 70; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0.8rem; background: #eef1f5; font-size: 16px; }
+body.theme-cream .pop { background: #f6f0e3; }
+body.theme-sky .pop { background: #eaf4fc; }
+body.theme-dark .pop { background: #0e1116; }
+body.theme-black .pop { background: #000; }
+.pop-head { overflow: hidden; margin: 0 0.5rem 0.4rem 0.5rem; }
+.pop-head h2 { float: left; font-size: 1.25rem; margin: 0.5rem 0; }
+.pop-head .btn { float: right; font-size: 1.05rem; padding: 0.55rem 0.8rem; }
+#pop-loc > .panel { max-width: 40rem; margin-left: auto; margin-right: auto; }
