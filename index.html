@@ -9,11 +9,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Desk Clock</title>
 <!--
-  Desk dashboard: index.html, style.css, data.js, ui.js, football.js. ES5 only (iPad 2 / iOS 9, Android 4.2).
+  Desk dashboard: index.html, style.css, config.js, data.js, ui.js, football.js. ES5 only (iPad 2 / iOS 9, Android 4.2).
   District data: OpenGISData-Thailand (CC BY 4.0). Weather: Open-Meteo. Photos: Picsum.
   Holidays (2025-2040) pre-computed from python-holidays (MIT); lunar dates computed in the browser.
 -->
-<link rel="stylesheet" href="style.css?v=49">
+<link rel="stylesheet" href="style.css?v=50">
 </head>
 <body class="theme-light">
 <div id="bgphoto"></div>
@@ -23,6 +23,11 @@
   <div id="loc-pop-head"><h2 id="loc-pop-title"></h2>
     <button type="button" id="loc-pop-back" class="btn" onclick="showProvinceList()">‹ จังหวัด</button><button type="button" class="btn" onclick="locPopGps()">📍 GPS</button><button type="button" class="btn btn-red" onclick="closeLocPop()">✕ ปิด</button></div>
   <div id="loc-pop-list"></div>
+</div>
+<div id="cfg-pop" style="display:none;">
+  <div id="cfg-head"><h2>⚙ ตั้งค่า</h2><button type="button" class="btn" onclick="cfgResetAll()">↺ คืนค่าเดิมทั้งหมด</button><button type="button" class="btn btn-red" onclick="closeSettings()">✕ ปิด</button></div>
+  <div class="mu">ค่าที่แก้จำไว้เฉพาะเครื่องนี้</div>
+  <div id="cfg-list"></div>
 </div>
 <div id="pager"><div id="track">
 <div class="pg" id="pg0">
@@ -325,7 +330,7 @@
     </div>
     <div class="sw-row"><div class="sw-text">ใช้ช่วงเวลานี้กับเสียงบอลด้วย<small class="mu">นอกช่วงเวลา เสียงนกหวีดและประตูจะเงียบ</small></div><div id="sw-chime-fb" class="sw" onclick="toggleChimeFb()"></div></div>
     <div id="ch-status" class="status-box"></div>
-    <div class="mu" style="font-size:12px;margin-top:6px;">ต้องเปิดหน้านี้ค้างไว้และจอไม่ดับ · หลังหน้ารีโหลด (รวมรอบ 04:30) ให้แตะจอ 1 ครั้ง เสียงจึงจะดัง</div>
+    <div class="mu" style="font-size:12px;margin-top:6px;">ต้องเปิดหน้านี้ค้างไว้และจอไม่ดับ · หลังหน้ารีโหลด (รวมรอบ <span id="reload-time">04:30</span>) ให้แตะจอ 1 ครั้ง เสียงจึงจะดัง</div>
   </div>
 </div></div>
 </div>
@@ -404,6 +409,10 @@
   </div>
 </div><div class="colx">
   <div class="panel card">
+    <div class="panel-title">ตั้งค่าเวลาและการแจ้งเตือน</div>
+    <button type="button" class="btn btn-p" onclick="openSettings()">⚙ ตั้งค่า</button>
+  </div>
+  <div class="panel card">
     <div class="panel-title">8. ล้างข้อมูลที่บันทึกไว้</div>
     <div class="mu" style="font-size:13px;margin-bottom:8px;">ลบค่าทั้งหมดในเครื่องนี้ (คลื่น ตำแหน่ง ธีม ข้อมูลอากาศที่จำไว้) แล้วโหลดหน้าใหม่</div>
     <button type="button" class="btn btn-red" onclick="clearSavedData()">ล้างข้อมูลทั้งหมด</button>
@@ -433,8 +442,9 @@
 <audio id="radio-audio" preload="none"></audio>
 <div id="resume-tip">▶ แตะที่ใดก็ได้บนจอ เพื่อเปิดวิทยุต่อ<small id="resume-name"></small></div>
 <!-- ลำดับห้ามสลับ · แก้ไฟล์แล้วให้เพิ่มเลข ?v= กันเครื่องจำไฟล์เก่า -->
-<script src="data.js?v=49"></script>
-<script src="ui.js?v=49"></script>
-<script src="football.js?v=49"></script>
+<script src="config.js?v=50"></script>
+<script src="data.js?v=50"></script>
+<script src="ui.js?v=50"></script>
+<script src="football.js?v=50"></script>
 </body>
 </html>

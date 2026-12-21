@@ -37,6 +37,73 @@ function loadPref(key, fallback) {
     return fallback;
 }
 function savePref(key, value) { try { if (window.localStorage) { window.localStorage.setItem(key, String(value)); } } catch (e) {} }
+/* ===================== ค่าปรับได้ (config.js) ===================== */
+var CFG_KEY = KEY_PREFIX + "cfg";   /* เก็บเฉพาะค่าที่เครื่องนี้แก้ต่างจาก default */
+var CFG = {};
+function cfgItem(key) { var i; for (i = 0; i < CFG_ITEMS.length; i++) { if (CFG_ITEMS[i].key === key) { return CFG_ITEMS[i]; } } return null; }
+function cfgSaved() { try { var o = JSON.parse(loadPref(CFG_KEY, "{}")); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
+function cfgLoad() {
+    var saved = cfgSaved(), i, it;
+    for (i = 0; i < CFG_ITEMS.length; i++) {
+        it = CFG_ITEMS[i];
+        if (it.key) { CFG[it.key] = it.list.indexOf(saved[it.key]) !== -1 ? saved[it.key] : it.def; }
+    }
+}
+cfgLoad();
+function cfgSet(key, value) {
+    var saved = cfgSaved(), it = cfgItem(key);
+    if (value === it.def) { delete saved[key]; } else { saved[key] = value; }
+    savePref(CFG_KEY, JSON.stringify(saved));
+    CFG[key] = value;   /* ใช้ได้ทันทีแม้เครื่องบันทึกค่าไม่ได้ */
+    cfgApplied();
+}
+function cfgStep(key, dir) {
+    var it = cfgItem(key), i = it.list.indexOf(CFG[key]) + dir;
+    if (i >= 0 && i < it.list.length) { cfgSet(key, it.list[i]); }
+}
+function cfgReset(key) { cfgSet(key, cfgItem(key).def); }
+function cfgResetAll() {
+    var i;
+    if (!window.confirm("คืนค่าตั้งค่าทั้งหมดเป็นค่าเดิม?")) { return; }
+    savePref(CFG_KEY, "{}");
+    for (i = 0; i < CFG_ITEMS.length; i++) { if (CFG_ITEMS[i].key) { CFG[CFG_ITEMS[i].key] = CFG_ITEMS[i].def; } }
+    cfgApplied();
+}
+function cfgText(it, v) {
+    if (it.unit === "clock") { return padZero(Math.floor(v / 60)) + ":" + padZero(v % 60); }
+    return v + " " + it.unit;
+}
+function cfgRender() {
+    var html = "", i, it, v, at;
+    for (i = 0; i < CFG_ITEMS.length; i++) {
+        it = CFG_ITEMS[i];
+        if (!it.key) { html += '<div class="cfg-group">' + it.group + "</div>"; continue; }
+        v = CFG[it.key]; at = it.list.indexOf(v);
+        html += '<div class="card cfg-row' + (v !== it.def ? " changed" : "") + '"><div class="cfg-label">' + it.label +
+            '<small class="mu">ค่าเดิม ' + cfgText(it, it.def) + "</small></div>" +
+            '<div class="cfg-ctl"><button type="button" class="btn" onclick="cfgStep(\'' + it.key + '\',-1)"' + (at <= 0 ? " disabled" : "") + ">\u2212</button>" +
+            "<b>" + cfgText(it, v) + "</b>" +
+            '<button type="button" class="btn" onclick="cfgStep(\'' + it.key + '\',1)"' + (at >= it.list.length - 1 ? " disabled" : "") + ">+</button>" +
+            '<button type="button" class="btn" onclick="cfgReset(\'' + it.key + '\')"' + (v === it.def ? " disabled" : "") + ' aria-label="คืนค่าเดิม">\u21BA</button></div></div>';
+    }
+    setHtml("cfg-list", html);
+}
+/* เรียกหลังค่าเปลี่ยนและตอนเปิดเว็บ */
+function cfgApplied() {
+    setText("reload-time", cfgText(cfgItem("reloadAt"), CFG.reloadAt));
+    startWeatherTimer();
+    if ($("cfg-pop").style.display === "block") { cfgRender(); }
+}
+function openSettings() { $("cfg-pop").style.display = "block"; cfgRender(); $("cfg-pop").scrollTop = 0; }
+function closeSettings() { $("cfg-pop").style.display = "none"; }
+var weatherTimer = null, weatherEvery = 0;
+function startWeatherTimer() {
+    if (weatherEvery === CFG.weatherMin) { return; }   /* ไม่เริ่มนับใหม่ถ้าค่าอากาศไม่เปลี่ยน */
+    if (weatherTimer) { clearInterval(weatherTimer); }
+    weatherEvery = CFG.weatherMin;
+    weatherTimer = setInterval(fetchWeather, weatherEvery * 60 * 1000);
+}
+
 function padZero(n) { return n < 10 ? "0" + n : String(n); }
 function escHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 function $(id) { return document.getElementById(id); }
@@ -156,7 +223,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 49;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 50;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -391,11 +458,12 @@ function applyClockColor() {
     if (b) { b.style.color = c; }
 }
 
-/* Reload once a day at 04:30 (fresh photo, memory, newest version) — skipped while the radio is on
+/* Reload once a day at CFG.reloadAt, default 04:30 (fresh photo, memory, newest version) — skipped while the radio is on
    (ย้ายจาก 05:00 มา 04:30 ไม่ให้ชนกับช่วงวิทยุปลุกเช้า) */
 function checkDailyReload(now) {
     if (appState.netOff) { return; }
-    if (now.getHours() !== 4 || now.getMinutes() < 30 || now.getMinutes() > 40) { return; }   /* มี reloadDay กันรีโหลดซ้ำ */
+    var late = now.getHours() * 60 + now.getMinutes() - CFG.reloadAt;
+    if (late < 0 || late > 10) { return; }   /* มี reloadDay กันรีโหลดซ้ำ */
     if (new Date().getTime() - appState.loadedAt < 5 * 60 * 1000) { return; }
     if (appState.isPlaying || appState.radioMode !== "idle") { return; }
     if (timerBlocksReload()) { return; }   /* โหมดตั้งเวลาและมีช่วงที่เปิดอยู่: ไม่รีโหลด เพื่อให้เสียงปลุกไม่ต้องรอแตะจอ */
@@ -1294,9 +1362,8 @@ function newsParts(tier) {
     return parts;
 }
 
-/* ---------- แถบข่าวหน้าแรก: 5 นาทีแรกของทุกครึ่งชั่วโมง ข่าวละ 20 วินาที (สูงสุด 15 ข่าว) ----------
+/* ---------- แถบข่าวหน้าแรก: นาทีแรกของทุกครึ่งชั่วโมง (เวลาต่าง ๆ ปรับได้ใน config.js) ----------
    ลำดับ: ข่าว อ./จ. ที่ตั้งทั้งหมด → ผลสลากฯ → ราคาทอง → จังหวัดใกล้เคียง → ภูมิภาค → ทั้งหมด (ข่าวที่ซ้ำกับที่แสดงไปแล้วถูกตัดออก) */
-var NEWS_ALERT_HOURS = 4, NEWS_ALERT_MINUTES = 5, NEWS_SLOT_SECONDS = 20, NEWS_ALERT_MAX = NEWS_ALERT_MINUTES * 60 / NEWS_SLOT_SECONDS;
 function fetchNews() {
     var asked = appState.locationId, groups = [null, null, null, null], gold = null, lotto = null, tiers = ["local", "near", "region", "all"];
     function finish() {
@@ -1325,15 +1392,15 @@ function fetchNews() {
     }
     function area(n) {   /* ทีละกลุ่ม ไฟล์เดียวกันใช้แคชซ้ำ ไม่ดึงซ้ำ */
         if (n >= tiers.length) {
-            loadNews([{ file: "gold", words: ["ทอง"], tag: "" }], NEWS_ALERT_HOURS, false, function (list) {
+            loadNews([{ file: "gold", words: ["ทอง"], tag: "" }], CFG.newsAreaHours, false, function (list) {
                 gold = list;
-                loadNews([{ file: "lotto", words: ["รางวัลที่ 1"], tag: "" }], 18, false, function (l2) { lotto = l2; finish(); });
+                loadNews([{ file: "lotto", words: ["รางวัลที่ 1"], tag: "" }], CFG.newsLottoHours, false, function (l2) { lotto = l2; finish(); });
             });
             return;
         }
         var parts = newsParts(tiers[n]);
         if (!parts.length) { area(n + 1); return; }
-        loadNews(parts, NEWS_ALERT_HOURS, false, function (list) {
+        loadNews(parts, CFG.newsAreaHours, false, function (list) {
             var i, d = getLocationById(appState.locationId).district;
             if (list && tiers[n] === "local") {
                 for (i = 0; i < list.length; i++) { if (list[i].title.indexOf(d) !== -1) { list[i].tag = d; } }
@@ -1353,11 +1420,12 @@ function newsPick(now) {
         for (i = 0; list && i < list.length; i++) { if (now.getTime() - list[i].time.getTime() <= hours * 3600000) { out.push(list[i]); } }
         return out;
     }
-    var news = recent(pool.news, NEWS_ALERT_HOURS), gold = recent(pool.gold, NEWS_ALERT_HOURS), lotto = recent(pool.lotto, 18);
+    var news = recent(pool.news, CFG.newsAreaHours), gold = recent(pool.gold, CFG.newsAreaHours), lotto = recent(pool.lotto, CFG.newsLottoHours);
+    var max = CFG.newsWindowMin * 60 / CFG.newsSlotSec;
     if (lotto.length && dateKey(lotto[0].time) !== today) { lotto = []; }
     var extra = lotto.slice(0, 1).concat(gold.slice(0, 1)), own = [], rest = [], i;
     for (i = 0; i < news.length; i++) { (news[i].grp === 0 ? own : rest).push(news[i]); }
-    return own.slice(0, NEWS_ALERT_MAX - extra.length).concat(extra, rest).slice(0, NEWS_ALERT_MAX);
+    return own.slice(0, max - extra.length).concat(extra, rest).slice(0, max);
 }
 /* รูปแบบข้อความเดียวของแถบข่าว/แจ้งเตือน: [เวลา ไอคอน · แตะอ่าน] ป้าย **ข้อความ** (หน้าข่าวใช้ฟอนต์/มุม/ระยะเดียวกัน ดู .msg ใน style.css) */
 function msgHtml(m) {
@@ -1371,10 +1439,10 @@ function setNewsLine(el, base, html, link, areaCls) {
     setIfChanged(el.id, html);
     if (link) { el.setAttribute("href", link); } else { el.removeAttribute("href"); }
 }
-/* ข่าวละ 20 วินาที ช่วงนาทีที่ 0-4 ของทุกครึ่งชั่วโมง */
+/* เลขช่องข่าวในช่วงต้นของทุกครึ่งชั่วโมง · -1 = นอกช่วง */
 function newsSlotKey(now) {
     var m = now.getMinutes() % 30;
-    return m < NEWS_ALERT_MINUTES ? m * (60 / NEWS_SLOT_SECONDS) + Math.floor(now.getSeconds() / NEWS_SLOT_SECONDS) : -1;
+    return m < CFG.newsWindowMin ? m * (60 / CFG.newsSlotSec) + Math.floor(now.getSeconds() / CFG.newsSlotSec) : -1;
 }
 function updateNewsVisibility(now) {
     var slot = newsSlotKey(now), html = "", link = "", areaCls = "", picks = slot >= 0 ? newsPick(now) : [];
@@ -2886,17 +2954,16 @@ function timerTick(force) {
    เช็กทุกวินาที: ถ้าเวลาเล่น (currentTime) ไม่ขยับเกิน 15 วินาที ให้โหลดสตรีมใหม่เอง (เหมือนกด < >)
    ตอนเสียงปกติไม่ทำอะไร จึงไม่สะดุด (การปิดเสียงของ mute dj ไม่ทำให้ currentTime หยุดเดิน) */
 var radioWatch = { t: -1, at: 0 };
-var RADIO_SILENT_MS = 15000;
 function radioWatchReset() { radioWatch.t = -1; radioWatch.at = new Date().getTime(); }
 /* เน็ตเพิ่งกลับมา: ถ้าเสียงยังไม่ขยับ ให้ต่อใหม่เร็วขึ้น (ภายใน ~3 วินาที) */
-function radioWatchNudge() { radioWatch.at = Math.min(radioWatch.at, new Date().getTime() - (RADIO_SILENT_MS - 3000)); }
+function radioWatchNudge() { radioWatch.at = Math.min(radioWatch.at, new Date().getTime() - (CFG.radioSilentSec * 1000 - 3000)); }
 function radioWatchTick() {
     var audio = getAudio(), now = new Date().getTime(), ct;
     if (!audio || appState.netOff || appState.radioMode !== "playing" || !appState.isPlaying) { radioWatch.t = -1; radioWatch.at = now; return; }
     ct = audio.currentTime;
     if (typeof ct !== "number" || ct !== ct || ct === Infinity) { radioWatch.at = now; return; }   /* อ่านเวลาเล่นไม่ได้ = ตัดสินไม่ได้ */
     if (Math.abs(ct - radioWatch.t) > 0.05) { radioWatch.t = ct; radioWatch.at = now; return; }
-    if (now - radioWatch.at >= RADIO_SILENT_MS) { radioWatch.at = now; startStation(false); }
+    if (now - radioWatch.at >= CFG.radioSilentSec * 1000) { radioWatch.at = now; startStation(false); }
 }
 
 function buildSlotStationOptions() {
@@ -3148,7 +3215,7 @@ function initDashboard() {
     window.addEventListener("resize", onResize, false);
     window.addEventListener("orientationchange", function () { setTimeout(onResize, 300); }, false);
     setInterval(mainTick, 1000);   /* ตัวจับเวลา 1 วินาทีตัวเดียว: นาฬิกา + ตั้งเวลาวิทยุ + ออดชั่วโมง */
-    setInterval(fetchWeather, 20 * 60 * 1000);
+    cfgApplied();
     initUpdates();
 }
 /* รวมงานรายวินาที: ครอบ try แยก ถ้าตัวหนึ่งพังตัวอื่นยังทำงานต่อ */

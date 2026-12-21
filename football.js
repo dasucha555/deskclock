@@ -212,9 +212,9 @@ function fbAlertTick() {
     if (c) {
         var age = now - c.start;
         if (c.item.kind === "goal" && !c.steady) {
-            c.flip = age < 8000 && !c.flip;   /* team colour <-> white every half second for 8 s */
+            c.flip = age < CFG.alertEventSec * 1000 && !c.flip;   /* team colour <-> white every half second */
             fbPaint(c.item, c.flip);
-            if (age >= 8000) { c.steady = true; }
+            if (age >= CFG.alertEventSec * 1000) { c.steady = true; }
         }
         if (c.item.kind === "goal" && !c.assist && fbAssistOf(c.item.m, c.item.ev)) {   /* คนจ่ายมาทีหลัง: เติมบรรทัดที่สอง */
             c.assist = true;
@@ -222,7 +222,7 @@ function fbAlertTick() {
             $("fb-page-alert").innerHTML = h2; $("fbd-alert").innerHTML = h2;
             appState.bigHtml = ""; bigRender();
         }
-        if (age < (fbIsSplit(c.item.kind) ? 10000 : 8000)) { return; }
+        if (age < (fbIsSplit(c.item.kind) ? CFG.alertSplitSec : CFG.alertEventSec) * 1000) { return; }
     }
     if (!fb.queue.length) { if (c) { fbHideAlert(); } return; }
     var item = fb.queue.shift(), html = fbBarHtml(item);
@@ -265,12 +265,12 @@ function fbHasTopTeam(m, tops) {
     }
     return false;
 }
-/* every minute while a match is on or about to start, otherwise every 2 hours (waking just before kick-off) */
+/* CFG.footballLiveMin while a match is on or about to start, otherwise CFG.footballIdleHour (waking just before kick-off) */
 function fbInterval(slug) {
-    var id, m, now = fbNow(), wait = 2 * 3600000;
+    var id, m, now = fbNow(), wait = CFG.footballIdleHour * 3600000;
     for (id in fb.matches) {
         m = fb.matches[id];
-        if (m.slug === slug && (m.state === "in" || (m.state === "pre" && m.time - now <= 2 * 60000 && now - m.time < 3 * 3600000))) { return 60000; }
+        if (m.slug === slug && (m.state === "in" || (m.state === "pre" && m.time - now <= 2 * 60000 && now - m.time < 3 * 3600000))) { return CFG.footballLiveMin * 60000; }
         if (m.slug === slug && m.state === "pre" && m.time > now) { wait = Math.min(wait, Math.max(60000, m.time - now - 2 * 60000)); }
     }
     return wait;
@@ -302,7 +302,7 @@ function fbBoardGet(slug, live, ok, fail) {
 function fbLoadBoard(source) {
     var gen = fb.gen, s = fb.src[source.slug] || (fb.src[source.slug] = { next: 0, text: "" });
     fb.busy = true;
-    fbBoardGet(source.slug, fbInterval(source.slug) <= 60000, function (data) {
+    fbBoardGet(source.slug, fbInterval(source.slug) <= CFG.footballLiveMin * 60000, function (data) {
         fb.busy = false;
         if (gen !== fb.gen) { return; }
         var list = (data && data.events) || [], i, m, t, n = 0, old;
@@ -464,13 +464,13 @@ function tnRead(data, tour) {
     }
     for (id in fb.tn.m) { if (fb.tn.m[id].slug === tour && !found[id]) { delete fb.tn.m[id]; } }
 }
-/* กำลังแข่งหรือถึงเวลาแข่ง: ทุก 30 นาที · ไม่มี: ทุก 2 ชม. แต่ตื่นตามเวลาเริ่ม */
+/* กำลังแข่งหรือถึงเวลาแข่ง: ทุก CFG.sportLiveMin นาที · ไม่มี: ทุก 2 ชม. แต่ตื่นตามเวลาเริ่ม */
 function tnInterval(tour) {
     var id, m, now = fbNow(), wait = 2 * 3600000;
     for (id in fb.tn.m) {
         m = fb.tn.m[id];
         if (m.slug !== tour || m.state === "post") { continue; }
-        if (m.state === "in" || m.time <= now) { return 30 * 60000; }
+        if (m.state === "in" || m.time <= now) { return CFG.sportLiveMin * 60000; }
         wait = Math.min(wait, Math.max(60000, m.time - now));
     }
     return wait;
@@ -490,7 +490,7 @@ function tnLoad(tour) {
         fb.tn.failed[tour] = false;
         tnRead(data, tour);
         fb.tn.next[tour] = fbNow() + tnInterval(tour);
-    }, function () { fb.tn.failed[tour] = true; fbRender(); }, "tn/" + tour + ".json", tnInterval(tour) <= 30 * 60000);
+    }, function () { fb.tn.failed[tour] = true; fbRender(); }, "tn/" + tour + ".json", tnInterval(tour) <= CFG.sportLiveMin * 60000);
 }
 function tnBarHtml(item) {
     var m = item.m, e = item.ev, s = e.side, i, score = [], end = item.kind === "tfull";
@@ -1626,18 +1626,18 @@ function fbMomentumHtml(m) {
 /* ---------- big panel where the forecast strip is: football alert > rain > live score ---------- */
 function bigLive() {
     var d = new Date(), id, m, g, list = [];
-    if (!appState.fbOn || d.getMinutes() % 5 !== 3 || d.getSeconds() >= 10) { return ""; }
+    if (!appState.fbOn || d.getMinutes() % CFG.liveScoreEveryMin !== 3 % CFG.liveScoreEveryMin || d.getSeconds() >= 10) { return ""; }
     for (id in fb.matches) { m = fb.matches[id]; g = fbGroupOf(m.slug); if (m.state === "in" && g && fbCfg.groups[g.id]) { list.push(m); } }
     if (!list.length) { return ""; }
     list.sort(function (a, b) { return a.id < b.id ? -1 : 1; });
-    m = list[Math.floor(d.getMinutes() / 5) % list.length];
+    m = list[Math.floor(d.getMinutes() / CFG.liveScoreEveryMin) % list.length];
     fb.liveColors = [m.home.color, m.away.color];
     return fbRow([fbCell("fb-lg", fbLogoRank(m, m.home, false)), fbCell("fb-mid", '<span class="fb-num">' + fbScore(m) + '</span> <span class="fb-clk">' +
            escHtml(m.status === "STATUS_HALFTIME" ? "พักครึ่ง" : m.clock) + "</span>"), fbCell("fb-lg", fbLogoRank(m, m.away, true))], false) + fbMomentumHtml(m);
 }
 function bigLiveDue() {
     var d = new Date();
-    return appState.fbOn && d.getMinutes() % 5 === 3 && d.getSeconds() < 10;
+    return appState.fbOn && d.getMinutes() % CFG.liveScoreEveryMin === 3 % CFG.liveScoreEveryMin && d.getSeconds() < 10;
 }
 function bigRender() {
     var html = "", kind = "", live;

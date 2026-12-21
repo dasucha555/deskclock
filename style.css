@@ -707,3 +707,22 @@ body.theme-cream #loc-pop { background: #f6f0e3; }
 body.theme-sky #loc-pop { background: #eaf4fc; }
 body.theme-dark #loc-pop { background: #11151b; color: #e8eaed; }
 body.theme-black #loc-pop { background: #000; color: #e8eaed; }
+
+/* ===== หน้าตั้งค่า (config.js) ===== */
+#cfg-pop { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 70; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0.8rem; background: #eef1f5; }
+body.theme-cream #cfg-pop { background: #f6f0e3; }
+body.theme-sky #cfg-pop { background: #eaf4fc; }
+body.theme-dark #cfg-pop { background: #0e1116; }
+body.theme-black #cfg-pop { background: #000; }
+#cfg-pop > div { max-width: 40rem; margin-left: auto; margin-right: auto; }
+#cfg-head h2 { font-size: 1.25rem; margin: 0 0 0.5rem 0; }
+#cfg-pop .btn { font-size: 1.05rem; padding: 0.55rem 0.8rem; margin: 0 0.35rem 0.35rem 0; }
+#cfg-pop .btn[disabled] { opacity: 0.3; }
+.cfg-group { font-weight: 700; margin: 0.9rem 0 0.35rem 0; }
+.cfg-row { padding: 0.5rem 0.7rem; margin-bottom: 0.4rem; overflow: hidden; border-left: 5px solid transparent; }
+.cfg-row.changed { border-left-color: #FB8C00; }
+.cfg-label { float: left; padding-top: 0.2rem; }
+.cfg-label small { display: block; font-size: 0.75rem; }
+.cfg-ctl { float: right; white-space: nowrap; }
+.cfg-ctl b { display: inline-block; min-width: 6.2rem; text-align: center; }
+.cfg-ctl .btn { min-width: 2.8rem; margin-bottom: 0; }
