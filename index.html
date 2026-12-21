@@ -13,12 +13,17 @@
   District data: OpenGISData-Thailand (CC BY 4.0). Weather: Open-Meteo. Photos: Picsum.
   Holidays (2025-2040) pre-computed from python-holidays (MIT); lunar dates computed in the browser.
 -->
-<link rel="stylesheet" href="style.css?v=45">
+<link rel="stylesheet" href="style.css?v=49">
 </head>
 <body class="theme-light">
 <div id="bgphoto"></div>
 
 <button type="button" id="nav-home" class="pgnav" onclick="goPage(0)" aria-label="หน้าแรก">&#8962;</button><button type="button" id="nav-prev" class="pgnav" onclick="goPage(appState.page-1)" aria-label="หน้าก่อนหน้า">&#9664;&#65038;</button><button type="button" id="nav-next" class="pgnav" onclick="goPage(appState.page+1)" aria-label="หน้าถัดไป">&#9654;&#65038;</button>
+<div id="loc-pop" style="display:none;">
+  <div id="loc-pop-head"><h2 id="loc-pop-title"></h2>
+    <button type="button" id="loc-pop-back" class="btn" onclick="showProvinceList()">‹ จังหวัด</button><button type="button" class="btn" onclick="locPopGps()">📍 GPS</button><button type="button" class="btn btn-red" onclick="closeLocPop()">✕ ปิด</button></div>
+  <div id="loc-pop-list"></div>
+</div>
 <div id="pager"><div id="track">
 <div class="pg" id="pg0">
 <div id="fullclock">
@@ -44,7 +49,7 @@
   <div id="topbar">
     <div id="date-area">
       <div id="date-line"><span id="dl-date"><span id="day-circle"></span><span id="thai-date">กำลังโหลด...</span></span><span id="sunwrap"><table id="suntab"><tr><td id="sun-left" class="mu">☀ --:--</td><td id="sun-mid"><div id="sunbar"><div id="sunfill"></div></div></td><td id="sun-right" class="mu">🌙 --:--</td></tr></table></span></div>
-      <div id="lunar-line" class="mu"><span id="lunar-text"></span><span id="lunar-tags"></span><span id="sub-info"><span id="station-label">♪ COOLfahrenheit</span> &nbsp;|&nbsp; <span id="location-label">📍 --</span><span id="sched-badge"></span></span></div>
+      <div id="lunar-line" class="mu"><span id="lunar-text"></span><span id="lunar-tags"></span><span id="sub-info"><span id="station-label">♪ COOLfahrenheit</span> &nbsp;|&nbsp; <span id="location-label" class="loc-btn" onclick="openLocPop()" title="เปลี่ยน อ./จ.">📍 --</span><span id="sched-badge"></span></span></div>
     </div>
     <div id="corner">
       <span class="rg"><span id="radio-nav" style="display:none;"><button type="button" class="btn" onclick="stepStation(0)" aria-label="คลื่นแรกสุด">⏮</button><button type="button" class="btn" onclick="stepStation(-1)" aria-label="คลื่นก่อนหน้า">‹</button></span><button type="button" id="btn-play" class="btn btn-p" onclick="toggleRadioPlay()">เล่นวิทยุ</button><span id="radio-nav2" style="display:none;"><button type="button" class="btn" onclick="stepStation(1)" aria-label="คลื่นถัดไป">›</button></span></span><button type="button" id="btn-net" class="btn net-on" onclick="toggleNet()">Net On</button><button
@@ -428,8 +433,8 @@
 <audio id="radio-audio" preload="none"></audio>
 <div id="resume-tip">▶ แตะที่ใดก็ได้บนจอ เพื่อเปิดวิทยุต่อ<small id="resume-name"></small></div>
 <!-- ลำดับห้ามสลับ · แก้ไฟล์แล้วให้เพิ่มเลข ?v= กันเครื่องจำไฟล์เก่า -->
-<script src="data.js?v=45"></script>
-<script src="ui.js?v=45"></script>
-<script src="football.js?v=45"></script>
+<script src="data.js?v=49"></script>
+<script src="ui.js?v=49"></script>
+<script src="football.js?v=49"></script>
 </body>
 </html>

@@ -156,7 +156,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 43;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 49;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -1308,6 +1308,15 @@ function fetchNews() {
             for (j = 0; j < groups[i].length; j++) { groups[i][j].grp = i; groups[i][j].kind = "news"; seq.push(groups[i][j]); }
         }
         if (!got) { scheduleNewsRetry(); return; }
+        var d = getLocationById(appState.locationId).district, it;
+        for (k = 0; k < seq.length; k++) {   /* พื้นที่ของข่าว (สีเดียวกับหน้าข่าว): 0 อ. · 1 จ. · 2 ใกล้เคียง · 3 ภูมิภาค · -1 ทั่วไป */
+            it = seq[k];
+            if (it.grp === 0) {
+                it.area = d && it.title.indexOf(d) !== -1 ? 0 : 1;
+                it.tag = (it.area === 0 ? districtPrefix(it.tag === d ? getLocationById(appState.locationId).province : it.tag) + d : "จ." + it.tag);
+            } else if (it.grp === 1) { it.area = 2; it.tag = "ใกล้เคียง · " + it.tag; }
+            else { it.area = it.grp === 2 ? 3 : -1; }
+        }
         seq = dedupeNews(seq);   /* เรียงตามกลุ่มแล้ว: ข่าวซ้ำเก็บตัวแรก (กลุ่มที่ใกล้กว่า) */
         for (k = 0; gold && k < gold.length; k++) { gold[k].kind = "gold"; }
         for (k = 0; lotto && k < lotto.length; k++) { lotto[k].kind = "lotto"; }
@@ -1335,6 +1344,7 @@ function fetchNews() {
     }
     area(0);
 }
+function districtPrefix(province) { return province === "กรุงเทพมหานคร" ? "เขต" : "อ."; }
 function newsTimeLabel(d) { return padZero(d.getHours()) + ":" + padZero(d.getMinutes()) + " น."; }
 function newsPick(now) {
     var today = dateKey(now), pool = appState.newsPool;
@@ -1354,7 +1364,8 @@ function msgHtml(m) {
     return '<span class="news-meta mu">' + escHtml(m.time + (m.icons ? " " + m.icons : "") + (m.link ? " \u00B7 แตะอ่าน \u203A" : "")) + '</span><span class="news-tag' + (m.cls || "") + '">' +
            escHtml(m.tag) + "</span> <b>" + (m.pri ? m.pri + " " : "") + escHtml(m.text) + "</b>";
 }
-function setNewsLine(el, base, html, link) {
+function setNewsLine(el, base, html, link, areaCls) {
+    el.className = "card news-line" + (areaCls || "");
     el.style.display = html ? "block" : "none";
     base.style.display = html ? "none" : "";
     setIfChanged(el.id, html);
@@ -1366,18 +1377,19 @@ function newsSlotKey(now) {
     return m < NEWS_ALERT_MINUTES ? m * (60 / NEWS_SLOT_SECONDS) + Math.floor(now.getSeconds() / NEWS_SLOT_SECONDS) : -1;
 }
 function updateNewsVisibility(now) {
-    var slot = newsSlotKey(now), html = "", link = "", picks = slot >= 0 ? newsPick(now) : [];
+    var slot = newsSlotKey(now), html = "", link = "", areaCls = "", picks = slot >= 0 ? newsPick(now) : [];
     appState.newsSlot = slot + ":" + now.getHours();
     if (picks.length) {
         var i = slot % picks.length, it = picks[i];
         var tag = it.kind === "gold" ? "ราคาทอง" : (it.kind === "lotto" ? "ผลสลากฯ" : "ข่าว • " + it.tag);
         var cls = it.kind === "gold" ? " news-gold" : (it.kind === "lotto" ? " news-lotto" : "");
         link = it.link;
+        if (it.kind === "news" && it.area >= 0) { areaCls = " np-g" + it.area; }
         html = msgHtml({ time: newsTimeLabel(it.time), icons: newsIcons(it.title, 5), link: link, tag: tag, cls: cls, pri: newsPriority(it.title), text: it.title });
     }
     var wasShown = $("fc-news").style.display !== "none";
-    setNewsLine($("news-line"), $("now-line"), html, link);
-    setNewsLine($("fc-news"), $("fc-wx"), html, link);
+    setNewsLine($("news-line"), $("now-line"), html, link, areaCls);
+    setNewsLine($("fc-news"), $("fc-wx"), html, link, areaCls);
     if (wasShown !== !!html) { layoutPage(); layoutFullClock(); }
 }
 function resetNews() {
@@ -2181,6 +2193,7 @@ function populateLocationSelect(query) {
 function onLocationDropdownChange() {
     var sel = $("loc-select");
     if (!sel || !sel.value || sel.value === appState.locationId) { return; }
+    rememberLocation(appState.locationId, sel.value);
     appState.locationId = sel.value; savePref(STORAGE_KEYS.locationId, appState.locationId);
     resetNews();
     fetchWeather(); fetchNews();
@@ -2255,6 +2268,79 @@ function clearSavedData() {
     window.location.reload();
 }
 
+/* ===================== หน้าต่างเลือก จ. → อ. (แตะ 📍 บนหน้าแรก) ===================== */
+var LOC_RECENT_KEY = KEY_PREFIX + "loc_recent";
+function recentLocations() {
+    var ids = loadPref(LOC_RECENT_KEY, "").split(","), out = [], i, loc;
+    for (i = 0; i < ids.length; i++) {
+        loc = ids[i] ? getLocationById(ids[i]) : null;
+        if (loc && loc.id === ids[i] && loc.id !== "gps") { out.push(loc); }
+    }
+    return out;
+}
+function rememberLocation(oldId, newId) {
+    var ids = [newId, oldId].concat(loadPref(LOC_RECENT_KEY, "").split(",")), out = [], seen = {}, i;
+    for (i = 0; i < ids.length && out.length < 4; i++) {
+        if (ids[i] && ids[i] !== "gps" && !seen[ids[i]]) { seen[ids[i]] = 1; out.push(ids[i]); }
+    }
+    savePref(LOC_RECENT_KEY, out.join(","));
+}
+/* เรียงตามพยัญชนะ: ย้ายสระหน้า (เ แ โ ใ ไ) ไปหลังพยัญชนะก่อนเทียบ */
+function thaiSortKey(s) { return String(s).replace(/([\u0E40-\u0E44])(.)/g, "$2$1"); }
+function thaiSort(a, b) { var x = thaiSortKey(a), y = thaiSortKey(b); return x < y ? -1 : (x > y ? 1 : 0); }
+function locButton(action, text, on) {
+    return '<button type="button" class="btn' + (on ? " btn-p" : "") + '" onclick="' + action + '">' + escHtml(text) + "</button>";
+}
+function openLocPop() {
+    showProvinceList();
+    $("loc-pop").style.display = "block";
+}
+function closeLocPop() { $("loc-pop").style.display = "none"; }
+function showProvinceList() {
+    var cur = getLocationById(appState.locationId), recent = recentLocations(), names = [], html = "", i, n = 0;
+    for (i = 0; i < recent.length && n < 3; i++) {
+        if (recent[i].id === appState.locationId) { continue; }
+        html += locButton("chooseLocation('" + recent[i].id + "')", recent[i].shortLabel); n++;
+    }
+    if (html) { html = '<div class="mu loc-h">ใช้ล่าสุด</div>' + html; }
+    html += '<div class="mu loc-h">เลือกจังหวัด</div>';
+    for (i = 0; i < PROVINCES.length; i++) { names.push(PROVINCES[i][0]); }
+    names.sort(thaiSort);
+    for (i = 0; i < names.length; i++) {
+        html += locButton("showDistrictList(" + provinceIndex(names[i]) + ")", names[i], names[i] === cur.province);
+    }
+    setText("loc-pop-title", "📍 " + cur.shortLabel);
+    $("loc-pop-back").style.display = "none";
+    setHtml("loc-pop-list", html);
+    $("loc-pop").scrollTop = 0;
+}
+function showDistrictList(index) {
+    var province = PROVINCES[index][0], list = [], html = "", i, loc, name;
+    for (i = 0; i < THAI_LOCATIONS.length; i++) {
+        loc = THAI_LOCATIONS[i];
+        if (loc.province !== province) { continue; }
+        name = loc.id.indexOf("amp_") === 0 ? loc.district : loc.shortLabel;
+        list.push({ id: loc.id, name: name });
+    }
+    list.sort(function (a, b) { return thaiSort(a.name, b.name); });
+    for (i = 0; i < list.length; i++) {
+        html += locButton("chooseLocation('" + list[i].id + "')", list[i].name, list[i].id === appState.locationId);
+    }
+    setText("loc-pop-title", (province === "กรุงเทพมหานคร" ? "" : "จ.") + province + " · เลือกอำเภอ/เขต");
+    $("loc-pop-back").style.display = "";
+    setHtml("loc-pop-list", html);
+    $("loc-pop").scrollTop = 0;
+}
+function chooseLocation(id) {
+    closeLocPop();
+    if (id !== appState.locationId) { pickDistrict(id); }
+}
+function locPopGps() {
+    closeLocPop();
+    goPage(activePages().indexOf(3));
+    useCurrentPosition();
+}
+
 /* ===================== GPS ===================== */
 function findNearestDistrict(lat, lon) {
     var best = null, bestDist = 1e9, cosLat = Math.cos(lat * Math.PI / 180), i, loc, dx, dy, dist;
@@ -2289,6 +2375,7 @@ function showNearDistricts(lat, lon) {
     box.style.display = "block";
 }
 function pickDistrict(id) {
+    rememberLocation(appState.locationId, id);
     appState.locationId = id; savePref(STORAGE_KEYS.locationId, id);
     setText("gps-status", "เลือกแล้ว: " + getLocationById(id).label);
     $("loc-search").value = "";
