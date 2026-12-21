@@ -1522,12 +1522,6 @@ function fbRenderSettings() {
     if (fb.setHtml !== html) { fb.setHtml = html; setHtml("fb-leagues", html); }
 }
 function fbSave() { savePref(FB_KEY, JSON.stringify(fbCfg)); }
-/* ปุ่ม "ลีกที่ติดตาม" ใต้หน้าผลบอล: แสดง/ซ่อนส่วนเลือกลีก (เริ่มต้นซ่อน) */
-function fbTogglePicker() {
-    var box = $("fb-picker"), btn = $("fb-picker-btn"), show = box.style.display === "none";
-    box.style.display = show ? "block" : "none";
-    btn.innerHTML = show ? "✕ ซ่อนลีกที่ติดตาม" : "⚙ ลีกที่ติดตาม";
-}
 function fbToggleGroup(id) {
     fbCfg.groups[id] = !fbCfg.groups[id]; fbSave();
     var i, q = [];
