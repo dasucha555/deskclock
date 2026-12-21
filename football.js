@@ -1567,15 +1567,20 @@ function toggleFootball() {
     $("sw-fb").className = "sw" + (fbCfg.on ? " on" : "");
     if (fbCfg.on) { fbStart(); fbRender(); } else { fbStop(); }
     layoutPager(window.innerWidth, window.innerHeight);
+    sportsSync();
 }
-/* ปุ่มในเมนู 4/4: ไปหน้าเลือกกีฬา (หน้า 7) · ถ้าปิดผลบอลอยู่ ถามก่อนเปิด */
+/* หน้าต่างเลือกกีฬา: เปิดจากเมนู 4/4 และหน้าผลบอล · ปิดแล้วอยู่หน้าเดิม */
+function sportsSync() {
+    $("sw-sports").className = "sw" + (fbCfg.on ? " on" : "");
+    $("sports-body").style.display = fbCfg.on ? "block" : "none";
+}
 function openSports() {
-    if (!fbCfg.on) {
-        if (!window.confirm("ผลบอลปิดอยู่ เปิดผลบอลเลยไหม?")) { return; }
-        toggleFootball();
-    }
-    goPage(activePages().indexOf(7));
+    sportsSync();
+    fbRender();
+    $("sports-pop").style.display = "block";
+    $("sports-pop").scrollTop = 0;
 }
+function closeSports() { $("sports-pop").style.display = "none"; }
 function initFootball() {
     try {
         var c = JSON.parse(loadPref(FB_KEY, "null")), k;
