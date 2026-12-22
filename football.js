@@ -587,7 +587,7 @@ function fbRender() {
 function fbRenderAll() {
     var all = [], id, m, g, i, j, html = "", tabs = "", cols = fb.cols = fbCols();
     for (id in fb.matches) { m = fb.matches[id]; g = fbGroupOf(m.slug); if (g && fbCfg.groups[g.id]) { all.push(m); } }
-    var T = [["all", "ทั้งหมด"], ["in", "สด"], ["pre", "โปรแกรม"], ["post", "ผล"]];
+    var T = [["all", "ทั้งหมด"], ["in", "สด"], ["pre", "โปรแกรม"], ["post", "ผล"], ["tv", "\uD83D\uDCFA ถ่ายทอดสด"]];
     for (i = 0; i < T.length; i++) { tabs += '<button type="button" class="btn' + (fb.filter === T[i][0] ? " btn-p" : "") + '" onclick="fbSetFilter(\'' + T[i][0] + '\')">' + T[i][1] + "</button>"; }
     tabs += '<span class="fb-colbtns">คอลัมน์ ';
     for (i = 1; i <= 3; i++) { tabs += '<button type="button" class="btn' + (cols === i ? " btn-p" : "") + '" onclick="fbSetCols(' + i + ')">' + i + "</button>"; }
@@ -622,6 +622,7 @@ function fbRenderAll() {
     else if (html) { html += '<div class="fb-legend mu">เลขหลังโลโก้ = อันดับสด (กดดูตาราง) · <b class="z1">แชมเปียนส์ลีก</b> <b class="z2">ยูโรปา/คอนเฟอเรนซ์</b> <b class="z0">ไม่มีผล</b> <b class="z3">ตกชั้น</b> · \u25B2\u25BC เปลี่ยนจากผลที่กำลังแข่ง</div>'; }
     html = tennis + html;
     if (fb.tabsHtml !== tabs) { fb.tabsHtml = tabs; setHtml("fb-tabs", tabs); }
+    if (fb.filter === "tv") { fbRenderTv(); return; }   /* ตารางถ่ายทอดสด: ใช้ข้อมูลเดียวกับหน้าข่าว */
     $("fb-list").className = "fb-c" + cols;
     if (fb.listHtml !== html) { fb.listHtml = html; setHtml("fb-list", html); }   /* avoid reloading logos */
     fbRenderSettings();
@@ -629,6 +630,17 @@ function fbRenderAll() {
     if (fb.view) { fbPaintDetail(); }
 }
 function fbSetFilter(f) { fb.filter = f; fbRender(); }
+function fbRenderTv() {
+    fb.listHtml = "";
+    $("fb-list").className = "fb-c1";
+    setHtml("fb-list", '<div class="card fb-match mu">กำลังโหลดตารางถ่ายทอดสด...</div>');
+    loadNewsTv(false, function (list) {
+        if (fb.filter !== "tv") { return; }
+        var html = tvLinksHtml(), i;
+        for (i = 0; list && i < list.length && i < 80; i++) { html += newsItemHtml(list[i], ""); }
+        setHtml("fb-list", html || '<div class="card fb-match mu">ยังไม่มีตารางถ่ายทอดสดวันนี้</div>');
+    });
+}
 /* จำนวนคอลัมน์ของรายการ: เลือกเอง 1-3 · ยังไม่เลือก = จอกว้างแนวนอน 2 คอลัมน์ นอกนั้น 1 */
 function fbCols() { return fbCfg.cols >= 1 && fbCfg.cols <= 3 ? fbCfg.cols : (!appState.narrow && window.innerWidth >= 900 ? 2 : 1); }
 function fbSetCols(n) { fbCfg.cols = n; fbSave(); fb.listHtml = ""; fbRender(); }

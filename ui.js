@@ -1478,7 +1478,7 @@ function resetNews() {
 
 /* ===================== หน้า นสพ. (เมนูข้อ 8) โหลดเฉพาะตอนเปิดหน้านี้ ===================== */
 var NEWS_ON_KEY = KEY_PREFIX + "news_on";
-var NEWS_TABS = [["area", "\uD83D\uDCCD อ./จ./ใกล้เคียง/ภาค"], ["all", "ทั้งหมด"], ["sport", "\u26BD กีฬา"], ["tech", "\uD83D\uDCBB เทคโนโลยี"], ["ent", "\uD83C\uDFAC บันเทิง"], ["tv", "\uD83D\uDCFA ถ่ายทอดสด"]];
+var NEWS_TABS = [["area", "\uD83D\uDCCD อ./จ./ใกล้เคียง/ภาค"], ["all", "ทั้งหมด"], ["sport", "\u26BD กีฬา"], ["tech", "\uD83D\uDCBB เทคโนโลยี"], ["ent", "\uD83C\uDFAC บันเทิง"]];
 /* หมวดข่าวที่คัดจากคำในหัวข้อ (ฟีดกีฬามาจาก Google อยู่แล้ว) · ป้ายสีและไอคอนแยกตามหมวด */
 var NEWS_TOPICS = {
     sport: { icon: "\u26BD", label: "กีฬา" },
