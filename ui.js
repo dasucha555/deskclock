@@ -233,7 +233,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 54;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 55;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -2573,7 +2573,7 @@ function rainNotice(now) {
    switch = ตั้งเวลา 5 ช่วง แต่ละช่วงมี เวลาเริ่ม–จบ + คลื่นของช่วง · ข้ามเที่ยงคืนได้ · เวลาทับกัน ใช้ช่วงบนก่อน
             (onoff กับ switch ทำงานแบบ "ตอนนี้อยู่ในช่วงไหน" ไม่ใช่จับเวลาเปิด/ปิดแยกกัน จึงไม่ชนกันเมื่อช่วงต่อกันพอดี)
    loop   = ขณะวิทยุกำลังเล่น สลับคลื่นไปตามรายการ (10 ช่อง ว่างได้) ทุก N นาที (ขั้นต่ำ 30) · ไม่เปิดวิทยุเอง
-   mute   = mute dj: ปิดเสียง (mute) ตามช่วงนาทีของทุกชั่วโมง 3 ช่วง ภายในชั่วโมงและวันที่เลือก · สตรีมยังวิ่งอยู่ คืนเสียงแล้วเป็นเพลงสดทันที
+   mute   = mute dj: ปิดเสียง (mute) ตามช่วงนาทีของทุกชั่วโมง 3 ช่วง ภายในวันที่เลือก · สตรีมยังวิ่งอยู่ คืนเสียงแล้วเป็นเพลงสดทันที
    ปุ่ม "ปิดวิทยุในอีก X นาที" ใช้ได้ทุกโหมด · ค่าของโหมดที่ไม่ได้เลือกยังเก็บไว้ */
 var TIMER_KEY = KEY_PREFIX + "timer";
 var TIMER_DAY_NAMES = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
@@ -2589,7 +2589,7 @@ var MUTE_DEFAULT_WINS = [[0, 5, true], [30, 32, false], [55, 58, false]];   /* [
 var timerCfg = {
     mode: "normal", muteOn: false, slots: [], oo: [], days: "1111111", sleepAt: 0, act: -1,
     loop: { min: 60, list: [] },
-    mute: { win: [], hfrom: "08:00", hto: "22:00", days: "1111111" }
+    mute: { win: [], days: "1111111" }
 };
 var tmMsg = "";
 var tmLoopAt = 0;     /* เวลา (ms) ที่เริ่มนับรอบวนลูปล่าสุด — ไม่บันทึก */
@@ -2632,7 +2632,7 @@ function timerHasEnabledSlot() {
 /* โหมดตั้งเวลา (on/off หรือ switch) และมีช่วงที่เปิดอยู่: ไม่รีโหลดหน้ารายวัน เพื่อไม่ให้เสียงปลุกต้องรอแตะจอใหม่ */
 function timerBlocksReload() { return timerHasEnabledSlot(); }
 
-/* ---------- ช่วงเวลา (ใช้ร่วมกันของ on/off, switch และชั่วโมงใช้งานของ mute) ---------- */
+/* ---------- ช่วงเวลา (ใช้ร่วมกันของ on/off, และ switch) ---------- */
 /* now อยู่ในช่วง from–to ในวันที่ days เปิดอยู่ไหม: ช่วงข้ามเที่ยงคืน ส่วนหลังเที่ยงคืนนับเป็นของวันที่เริ่ม (วันก่อนหน้า) */
 function inTimeRange(from, to, days, now) {
     var cur = now.getHours() * 60 + now.getMinutes(), f = toMinutes(from), t = toMinutes(to), day = now.getDay();
@@ -2725,12 +2725,10 @@ function muteHasEnabledWin() {
     for (i = 0; i < W.length; i++) { if (W[i].en && W[i].from !== W[i].to) { return true; } }
     return false;
 }
-/* เวลา d ควรปิดเสียงไหม: อยู่ในชั่วโมงและวันที่ใช้งาน และนาทีตรงช่วงใดช่วงหนึ่ง (นาทีจบไม่รวม · เริ่ม > จบ = ข้ามชั่วโมง เช่น 55–05) */
+/* เวลา d ควรปิดเสียงไหม: อยู่ในวันที่ใช้งาน และนาทีตรงช่วงใดช่วงหนึ่ง (นาทีจบไม่รวม · เริ่ม > จบ = ข้ามชั่วโมง เช่น 55–05) */
 function muteShouldAt(d) {
-    var m = timerCfg.mute, W = m.win, mi = d.getMinutes(), i, a, b, hoursOk;
-    if (m.hfrom === m.hto) { hoursOk = m.days.charAt(d.getDay()) === "1"; }   /* เวลาเริ่ม = เวลาจบ หมายถึงทั้งวัน */
-    else { hoursOk = inTimeRange(m.hfrom, m.hto, m.days, d); }
-    if (!hoursOk) { return false; }
+    var m = timerCfg.mute, W = m.win, mi = d.getMinutes(), i, a, b;
+    if (m.days.charAt(d.getDay()) !== "1") { return false; }
     for (i = 0; i < W.length; i++) {
         if (!W[i].en) { continue; }
         a = W[i].from; b = W[i].to;
@@ -2752,7 +2750,7 @@ function muteStatusText() {
     var now = new Date(), ch, cur, label, days;
     if (!muteHasEnabledWin()) { return "mute dj: ยังไม่ได้เปิดช่วงนาทีใดเลย"; }
     ch = muteNextChange(now);
-    if (!ch) { return "mute dj: ไม่มีช่วงที่ตรงกับชั่วโมงและวันที่เลือก"; }
+    if (!ch) { return "mute dj: ไม่มีช่วงที่ตรงกับวันที่เลือก"; }
     cur = muteShouldAt(now);
     days = Math.round((new Date(ch.getFullYear(), ch.getMonth(), ch.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000);
     label = padZero(ch.getHours()) + ":" + padZero(ch.getMinutes()) + (days === 0 ? "" : (days === 1 ? " พรุ่งนี้" : " " + TIMER_DAY_NAMES[ch.getDay()]));
@@ -2813,7 +2811,6 @@ function renderTimer(message) {
     $("md-mute").style.display = timerCfg.muteOn ? "block" : "none";
     if (timerCfg.muteOn) {
         setIfChanged("mu-days", daysHtml(timerCfg.mute.days, "toggleMuteDay"));
-        setVal("mu-hfrom", timerCfg.mute.hfrom); setVal("mu-hto", timerCfg.mute.hto);
         for (i = 0; i < MUTE_WINS; i++) {
             w = timerCfg.mute.win[i];
             $("sw-mu" + i).className = "sw" + (w.en ? " on" : "");
@@ -2897,7 +2894,7 @@ function onLoopStation(k) {
     saveTimer();
     timerTick(true);
 }
-/* mute dj: แก้ช่วงนาที / ชั่วโมงใช้งาน / วัน */
+/* mute dj: แก้ช่วงนาที / วัน */
 function muteChanged(k) {
     var w = k >= 0 ? timerCfg.mute.win[k] : null;
     tmMsg = (w && w.en && w.from === w.to) ? "ช่วง " + (k + 1) + ": นาทีเริ่มกับนาทีจบเท่ากัน ช่วงนี้จึงยังไม่ทำงาน" : "";
@@ -2912,13 +2909,6 @@ function onMuteWin(k, field) {
     muteChanged(k);
 }
 function toggleMuteWin(k) { timerCfg.mute.win[k].en = !timerCfg.mute.win[k].en; muteChanged(k); }
-function onMuteHours(field) {
-    var id = "mu-h" + field, v = parseTime($(id).value), key = "h" + field;
-    if (!v) { $(id).value = timerCfg.mute[key]; renderTimer("เวลาไม่ถูกต้อง — พิมพ์เช่น 08:00"); return; }
-    timerCfg.mute[key] = v;
-    $(id).value = v;
-    muteChanged(-1);
-}
 function setMuteDays(days) { timerCfg.mute.days = days; muteChanged(-1); }
 function toggleMuteDay(i) {
     var d = timerCfg.mute.days;
@@ -3062,8 +3052,6 @@ function initTimer() {
             }
             mu = c.mute;
             if (mu && typeof mu === "object") {
-                if (parseTime(mu.hfrom)) { timerCfg.mute.hfrom = parseTime(mu.hfrom); }
-                if (parseTime(mu.hto)) { timerCfg.mute.hto = parseTime(mu.hto); }
                 if (typeof mu.days === "string" && /^[01]{7}$/.test(mu.days)) { timerCfg.mute.days = mu.days; }
                 if (mu.win && mu.win.length) {
                     for (i = 0; i < MUTE_WINS; i++) {
@@ -3080,8 +3068,6 @@ function initTimer() {
     for (i = 0; i < TIMER_SLOTS; i++) { wireSlot(i); }
     for (i = 0; i < MUTE_WINS; i++) { wireMute(i); }
     $("lp-min").addEventListener("change", onLoopMinutes, false);
-    $("mu-hfrom").addEventListener("change", function () { onMuteHours("from"); }, false);
-    $("mu-hto").addEventListener("change", function () { onMuteHours("to"); }, false);
     tmLoopAt = new Date().getTime();
     if (migrated) { saveTimer(); }   /* บันทึกเป็นรูปแบบใหม่ ค่าเก่าหายไปเอง */
     /* a sleep timer that ran out while the page was closed: keep the radio off */
