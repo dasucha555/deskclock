@@ -233,7 +233,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 55;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 56;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -2548,8 +2548,10 @@ function sunMoonIcon(now) {
 function refreshClockIcons() {
     var now = new Date(), temp = $("now-temp") ? $("now-temp").innerHTML : "--", haveWx = temp.indexOf("--") === -1;
     var top = haveWx && $("now-icon") ? $("now-icon").innerHTML : clockIcon(now);
+    var tv = parseFloat(temp), wcls = "";
+    if (haveWx && !isNaN(tv)) { wcls = tv < 20 ? "wx-cold" : (tv > 32 ? "wx-hot" : "wx-cool"); }
     var tp = haveWx ? escHtml(temp.replace(/&amp;/g, "&").replace("C", "")) : "--°";
-    var html = padZero(now.getHours()) + '<span class="ci"><i>' + top + '</i><b>' + tp + "</b><i>" + sunMoonIcon(now) + "</i></span>" + padZero(now.getMinutes());
+    var html = padZero(now.getHours()) + '<span class="ci"><i>' + top + '</i><b class="' + wcls + '">' + tp + "</b><i>" + sunMoonIcon(now) + "</i></span>" + padZero(now.getMinutes());
     if (html === appState.clockHtml && $("clock").innerHTML.indexOf("ci") !== -1) { return; }
     appState.clockHtml = html;
     setHtml("clock", html);
