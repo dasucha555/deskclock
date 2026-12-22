@@ -747,3 +747,14 @@ body.theme-black .pop { background: #000; }
 .pop-head h2 { float: left; font-size: 1.25rem; margin: 0.5rem 0; }
 .pop-head .btn { float: right; font-size: 1.05rem; padding: 0.55rem 0.8rem; }
 #pop-loc > .panel { max-width: 40rem; margin-left: auto; margin-right: auto; }
+
+/* ป้ายสีแยกหมวดในหน้าข่าว: กีฬา / เทคโนโลยี / บันเทิง (ไม่ใช้สีพื้นที่ np-g) */
+.np-t-sport { background: #e0f2f1 !important; border-color: #80cbc4 !important; }
+.np-t-tech { background: #e8eaf6 !important; border-color: #9fa8da !important; }
+.np-t-ent { background: #fce4ec !important; border-color: #f48fb1 !important; }
+.np-item.np-t { color: #111; }
+.np-t .np-meta { color: #444; }
+.np-topic { display: inline-block; padding: 0 0.35rem; border-radius: 0.25rem; font-size: 0.75rem; font-weight: 700; color: #fff; margin-right: 0.2rem; }
+.np-topic-sport { background: #00796b; }
+.np-topic-tech { background: #3949ab; }
+.np-topic-ent { background: #c2185b; }
