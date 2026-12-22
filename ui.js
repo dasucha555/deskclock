@@ -1395,7 +1395,7 @@ function fetchNews() {
             } else if (it.grp === 1) { it.area = 2; it.tag = "ใกล้เคียง · " + it.tag; }
             else { it.area = it.grp === 2 ? 3 : -1; }
         }
-        seq = dedupeNews(seq);   /* เรียงตามกลุ่มแล้ว: ข่าวซ้ำเก็บตัวแรก (กลุ่มที่ใกล้กว่า) */
+        seq = dedupeNews(notSport(seq));   /* เรียงตามกลุ่มแล้ว: ข่าวซ้ำเก็บตัวแรก (กลุ่มที่ใกล้กว่า) */
         for (k = 0; gold && k < gold.length; k++) { gold[k].kind = "gold"; }
         for (k = 0; lotto && k < lotto.length; k++) { lotto[k].kind = "lotto"; }
         appState.newsPool = { news: seq, gold: gold || [], lotto: lotto || [] };
@@ -1486,8 +1486,17 @@ var NEWS_TOPICS = {
     ent: { icon: "\uD83C\uDFAC", label: "บันเทิง", re: /ศิลปิน|นักแสดง|ซีรีส์|ละคร|เพลง|ภาพยนตร์|คอนเสิร์ต|ดารา|ไอดอล|อัลบั้ม|\bMV\b|ยูทูบ|YouTuber|ซุปตาร์|นางแบบ|เคานต์ดาวน์|เคาท์ดาวน์|แหวนแต่งงาน|เดบิวต์|ยศวรรธน์|สรรวัชญ์|กรรชัย|ผังรายการ/i }
 };
 /* หัวข้อ 150 ตัวแรกเท่านั้น (บางข่าวมีเนื้อหาต่อท้ายที่ไม่เกี่ยว) */
+/* ข่าวกีฬา = หัวข้อที่มีไอคอนกีฬา (SPORT_ICONS) หรือคำไทยของกีฬา · ใช้ตัดออกจากข่าวทั่วไป และจัดเข้าแท็บกีฬา */
+function isSportTitle(title) {
+    var t = String(title).slice(0, 150), d = sportData(), i;
+    if (d.thai.test(t)) { return true; }
+    for (i = 0; i < d.icons.length; i++) { if (d.icons[i][0].test(t)) { return true; } }
+    return false;
+}
+function notSport(list) { return list ? list.filter(function (it) { return !isSportTitle(it.title); }) : list; }
 function topicOf(title) {
     var t = String(title).slice(0, 150);
+    if (isSportTitle(t)) { return "sport"; }
     if (NEWS_TOPICS.tech.re.test(t)) { return "tech"; }
     if (NEWS_TOPICS.ent.re.test(t)) { return "ent"; }
     return "";
@@ -1680,7 +1689,7 @@ function loadNewsAreas(hours, force, done) {
         for (i = 0; got[1] && i < got[1].length; i++) { got[1][i].grp = 2; byGrp[2].push(got[1][i]); }
         for (i = 0; got[2] && i < got[2].length; i++) { got[2][i].grp = 3; byGrp[3].push(got[2][i]); }
         for (g = 0; g < 4; g++) { seq = seq.concat(byGrp[g]); }
-        done(any ? dedupeNews(seq) : null, updated);
+        done(any ? dedupeNews(notSport(seq)) : null, updated);
     }
     function step(n) {
         if (n >= tiers.length) { finish(); return; }
@@ -1705,7 +1714,7 @@ function showNewsPage(force) {
     renderNewsHead();
     var pre = tier === "tv" ? tvLinksHtml() : "";
     setHtml("np-list", '<div class="card np-item mu">กำลังโหลดข่าว...</div>');
-    var loader = tier === "area" ? function (cb) { loadNewsAreas(hours, force, cb); } : tier === "sport" ? function (cb) { loadNewsSport(hours, force, cb); } : tier === "tv" ? function (cb) { loadNewsTv(force, cb); } : tier === "tech" || tier === "ent" ? function (cb) { loadNews(newsParts("all"), hours, force, function (list, updated) { cb(list ? list.filter(function (it) { return topicOf(it.title) === tier; }) : null, updated); }); } : function (cb) { loadNews(newsParts(tier), hours, force, cb); };
+    var loader = tier === "area" ? function (cb) { loadNewsAreas(hours, force, cb); } : tier === "sport" ? function (cb) { loadNewsSport(hours, force, cb); } : tier === "tv" ? function (cb) { loadNewsTv(force, cb); } : tier === "tech" || tier === "ent" ? function (cb) { loadNews(newsParts("all"), hours, force, function (list, updated) { cb(list ? list.filter(function (it) { return topicOf(it.title) === tier; }) : null, updated); }); } : tier === "all" ? function (cb) { loadNews(newsParts(tier), hours, force, function (list, updated) { cb(notSport(list), updated); }); } : function (cb) { loadNews(newsParts(tier), hours, force, cb); };
     loader(function (list, updated) {
         if (seq !== newsView.seq) { return; }
         if (list === null) { setHtml("np-list", (tier === "tv" ? tvLinksHtml() : "") + '<div class="card np-item mu">ดึงไฟล์ข่าวไม่ได้ กด ↻ เพื่อลองใหม่ (ถ้าเพิ่งเพิ่มหมวดนี้ รอตัวดึงข่าวรอบถัดไป)</div>'); return; }
