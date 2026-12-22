@@ -1431,7 +1431,7 @@ function newsPick(now) {
         for (i = 0; list && i < list.length; i++) { if (now.getTime() - list[i].time.getTime() <= hours * 3600000) { out.push(list[i]); } }
         return out;
     }
-    var news = recent(pool.news, CFG.newsAreaHours), gold = recent(pool.gold, CFG.newsAreaHours), lotto = recent(pool.lotto, CFG.newsLottoHours);
+    var news = recent(pool.news, CFG.newsAreaHours).filter(function (n) { return n.area >= 0; }), gold = recent(pool.gold, CFG.newsAreaHours), lotto = recent(pool.lotto, CFG.newsLottoHours);
     var max = CFG.newsWindowMin * 60 / CFG.newsSlotSec;
     if (lotto.length && dateKey(lotto[0].time) !== today) { lotto = []; }
     var extra = lotto.slice(0, 1).concat(gold.slice(0, 1)), own = [], rest = [], i;
@@ -1478,7 +1478,20 @@ function resetNews() {
 
 /* ===================== หน้า นสพ. (เมนูข้อ 8) โหลดเฉพาะตอนเปิดหน้านี้ ===================== */
 var NEWS_ON_KEY = KEY_PREFIX + "news_on";
-var NEWS_TABS = [["area", "\uD83D\uDCCD อ./จ./ใกล้เคียง/ภาค"], ["all", "ทั้งหมด"], ["sport", "กีฬา"], ["tv", "\uD83D\uDCFA ถ่ายทอดสด"]];
+var NEWS_TABS = [["area", "\uD83D\uDCCD อ./จ./ใกล้เคียง/ภาค"], ["all", "ทั้งหมด"], ["sport", "\u26BD กีฬา"], ["tech", "\uD83D\uDCBB เทคโนโลยี"], ["ent", "\uD83C\uDFAC บันเทิง"], ["tv", "\uD83D\uDCFA ถ่ายทอดสด"]];
+/* หมวดข่าวที่คัดจากคำในหัวข้อ (ฟีดกีฬามาจาก Google อยู่แล้ว) · ป้ายสีและไอคอนแยกตามหมวด */
+var NEWS_TOPICS = {
+    sport: { icon: "\u26BD", label: "กีฬา" },
+    tech: { icon: "\uD83D\uDCBB", label: "เทคโนโลยี", re: /\bAI\b|เอไอ|ปัญญาประดิษฐ์|ชิป|NVIDIA|ไอโฟน|iPhone|มือถือ|สมาร์ทโฟน|แอปพลิเคชัน|ซอฟต์แวร์|โน้ตบุ๊ก|แล็ปท็อป|OLED|Intel|AMD|Google|Microsoft|Samsung|OPPO|vivo|UGREEN|Xiaomi|กล้องดิจิทัล|Camp Snap|Micro|แฮก|ไซเบอร์|ดิจิทัล|smartwatch|แท็บเล็ต|Anthropic|OpenAI|ChatGPT|Claude|เกม|Epic|Steam|PlayStation|Nintendo|เทคโนโลยี/i },
+    ent: { icon: "\uD83C\uDFAC", label: "บันเทิง", re: /ศิลปิน|นักแสดง|ซีรีส์|ละคร|เพลง|ภาพยนตร์|คอนเสิร์ต|ดารา|ไอดอล|อัลบั้ม|\bMV\b|ยูทูบ|YouTuber|ซุปตาร์|นางแบบ|เคานต์ดาวน์|เคาท์ดาวน์|แหวนแต่งงาน|เดบิวต์|ยศวรรธน์|สรรวัชญ์|กรรชัย|ผังรายการ/i }
+};
+/* หัวข้อ 150 ตัวแรกเท่านั้น (บางข่าวมีเนื้อหาต่อท้ายที่ไม่เกี่ยว) */
+function topicOf(title) {
+    var t = String(title).slice(0, 150);
+    if (NEWS_TOPICS.tech.re.test(t)) { return "tech"; }
+    if (NEWS_TOPICS.ent.re.test(t)) { return "ent"; }
+    return "";
+}
 var newsView = { tier: "area", hours: 12, seq: 0, icon: "" };
 function onNewsPage() { return !!appState.newsOn && activePages()[appState.page] === 8; }
 function toggleNews() {
@@ -1546,14 +1559,15 @@ function setNewsIcon(el, ev) {
     $("pg8").scrollTop = 0;
     return false;
 }
-function newsItemHtml(it) {
+function newsItemHtml(it, topic) {
     var day = dateKey(it.time) === dateKey(new Date()) ? "" : "เมื่อวาน ";
     var list = newsIconList(it.title, 12), i, icons = it.logo || "", pri = newsPriority(it.title), ic;
     for (i = 0; i < list.length; i++) { icons += '<span class="np-i" data-e="' + list[i] + '" onclick="return setNewsIcon(this,event)">' + list[i] + "</span>"; }
     ic = icons ? ' <span class="np-ic">' + icons + "</span>" : "";
-    var cls = "card np-item" + (it.grp !== undefined && it.grp !== null ? " np-g" + it.grp : "");
+    var cls = "card np-item" + (topic ? " np-t np-t-" + topic : (it.grp !== undefined && it.grp !== null ? " np-g" + it.grp : ""));
+    var badge = topic ? '<span class="np-topic np-topic-' + topic + '">' + NEWS_TOPICS[topic].icon + " " + NEWS_TOPICS[topic].label + "</span> " : "";
     return (it.link ? '<a class="' + cls + '" target="_blank" rel="noopener" href="' + escHtml(it.link) + '">' : '<div class="' + cls + '">') +
-           '<div class="np-title">' + (pri ? '<span class="np-pri">' + pri + "</span> " : "") + escHtml(it.title) + '</div><div class="np-meta mu">' + (it.src ? escHtml(it.src) + " · " : "") + day + newsTimeLabel(it.time) + ic +
+           '<div class="np-title">' + badge + (pri ? '<span class="np-pri">' + pri + "</span> " : "") + escHtml(it.title) + '</div><div class="np-meta mu">' + (it.src ? escHtml(it.src) + " · " : "") + day + newsTimeLabel(it.time) + ic +
            ' · <span class="news-tag">' + escHtml(it.tag) + "</span>" + (it.link ? " แตะอ่าน ›" : "") + "</div>" + (it.link ? "</a>" : "</div>");
 }
 function renderNewsHead() {
@@ -1691,7 +1705,7 @@ function showNewsPage(force) {
     renderNewsHead();
     var pre = tier === "tv" ? tvLinksHtml() : "";
     setHtml("np-list", '<div class="card np-item mu">กำลังโหลดข่าว...</div>');
-    var loader = tier === "area" ? function (cb) { loadNewsAreas(hours, force, cb); } : tier === "sport" ? function (cb) { loadNewsSport(hours, force, cb); } : tier === "tv" ? function (cb) { loadNewsTv(force, cb); } : function (cb) { loadNews(newsParts(tier), hours, force, cb); };
+    var loader = tier === "area" ? function (cb) { loadNewsAreas(hours, force, cb); } : tier === "sport" ? function (cb) { loadNewsSport(hours, force, cb); } : tier === "tv" ? function (cb) { loadNewsTv(force, cb); } : tier === "tech" || tier === "ent" ? function (cb) { loadNews(newsParts("all"), hours, force, function (list, updated) { cb(list ? list.filter(function (it) { return topicOf(it.title) === tier; }) : null, updated); }); } : function (cb) { loadNews(newsParts(tier), hours, force, cb); };
     loader(function (list, updated) {
         if (seq !== newsView.seq) { return; }
         if (list === null) { setHtml("np-list", (tier === "tv" ? tvLinksHtml() : "") + '<div class="card np-item mu">ดึงไฟล์ข่าวไม่ได้ กด ↻ เพื่อลองใหม่ (ถ้าเพิ่งเพิ่มหมวดนี้ รอตัวดึงข่าวรอบถัดไป)</div>'); return; }
@@ -1708,7 +1722,7 @@ function showNewsPage(force) {
         html = pre;
         for (i = 0; i < list.length && i < 80; i++) {
             if ((tier === "area" || tier === "sport") && list[i].grp !== lastGrp) { lastGrp = list[i].grp; html += newsAreaHead(lastGrp, tier); }
-            html += newsItemHtml(list[i]);
+            html += newsItemHtml(list[i], tier === "sport" ? "sport" : (tier === "tech" || tier === "ent" ? tier : ""));
         }
         setHtml("np-list", html && html !== pre ? html : pre + '<div class="card np-item mu">ไม่มีข่าว' + (newsView.icon ? " " + newsView.icon : "") + "ในช่วง " + hours + " ชม. ลองกด 48 ชม. ขยายพื้นที่ หรือยกเลิกตัวกรอง</div>");
     });
