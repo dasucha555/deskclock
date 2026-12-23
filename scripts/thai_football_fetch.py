@@ -93,7 +93,7 @@ def check(date):
 def record(m, group):
     s = st["matches"].setdefault(str(m["id"]), {"sent": []})
     s.update(id=m["id"], group=group, date=m["date"], league=m["league"]["name"], home=m["homeTeam"]["name"],
-             away=m["awayTeam"]["name"], league_id=m["league"].get("id"), season=m["league"].get("season"), home_logo=m["homeTeam"].get("logo"), away_logo=m["awayTeam"].get("logo"),
+             away=m["awayTeam"]["name"], league_id=m["league"].get("id"), season=m["league"].get("season"), league_logo=m["league"].get("logo"), home_logo=m["homeTeam"].get("logo"), away_logo=m["awayTeam"].get("logo"),
              status=m["state"]["description"],
              score=m["state"]["score"].get("current") or "0 - 0", clock=m["state"].get("clock"))
 
@@ -125,12 +125,15 @@ def due(s):
 def main():
     alerts = load("alerts.json", [])
 
-    def alert(mid, s, key, text):
+    def alert(mid, s, key, text, kind, side=None):
         if key in s["sent"]:
             return
         s["sent"].append(key)
         alerts.append({"id": f"{mid}|{key}", "at": now.isoformat(),
-                       "text": f"{text} · {s['home']} {s['score']} {s['away']} ({s['league']})"})
+                       "text": f"{text} · {s['home']} {s['score']} {s['away']} ({s['league']})",
+                       "kind": kind, "side": side, "home": s["home"], "away": s["away"], "score": s["score"],
+                       "league": s["league"], "league_logo": s.get("league_logo"),
+                       "home_logo": s.get("home_logo"), "away_logo": s.get("away_logo")})
 
     today = str(now.astimezone(TH).date())
     if st.get("planned") != today:
@@ -164,19 +167,26 @@ def main():
             continue
         changed = s.get("last") != [status, s["score"]]
         if status in LIVE:
-            alert(mid, s, "kickoff", "🟢 เริ่มแข่ง")
+            alert(mid, s, "kickoff", "🟢 เริ่มแข่ง", "kickoff")
         if status == "Half time":
-            alert(mid, s, "half", "⏸️ พักครึ่ง")
+            alert(mid, s, "half", "⏸️ พักครึ่ง", "half")
         # ไม่เรียก /events แล้ว: แจ้งเฉพาะเมื่อสกอร์เปลี่ยนจากรอบก่อน (ชื่อคนยิงไม่แสดง)
         last = s.get("last")
         if last and last[1] != s["score"] and started:
-            alert(mid, s, f"score|{s['score']}", "⚽ สกอร์")
+            side = None   # ฝั่งที่ทำประตู = ฝั่งที่สกอร์เพิ่มขึ้น
+            try:
+                ph, pa = [int(x) for x in str(last[1]).split("-")]
+                nh, na = [int(x) for x in str(s["score"]).split("-")]
+                side = "home" if nh > ph else ("away" if na > pa else None)
+            except ValueError:
+                side = None
+            alert(mid, s, f"score|{s['score']}", "⚽ สกอร์", "score", side)
         if status.startswith("Finished"):
-            alert(mid, s, "full", "🏁 หมดเวลา")
+            alert(mid, s, "full", "🏁 หมดเวลา", "full")
         s["last"] = [status, s["score"]]
 
     save("alerts.json", alerts[-200:])
-    public = [{k: (int(mid) if k == "id" else v.get(k)) for k in ("id", "date", "league", "home", "away", "home_logo", "away_logo", "status", "score", "clock")}
+    public = [{k: (int(mid) if k == "id" else v.get(k)) for k in ("id", "date", "league", "league_logo", "home", "away", "home_logo", "away_logo", "status", "score", "clock")}
               for mid, v in st["matches"].items()]
     save("live.json", {"updated_at": now.isoformat(), "matches": sorted(public, key=lambda x: x["date"]),
                        "alerts": alerts[-50:]})

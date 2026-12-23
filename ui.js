@@ -233,7 +233,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 61;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 62;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -1480,11 +1480,12 @@ function resetNews() {
 var NEWS_ON_KEY = KEY_PREFIX + "news_on";
 /* หน้าผลบอลไทย (pg9): ฝัง thai-sport.html ใน iframe โหลดเฉพาะตอนเปิดสวิตช์ */
 var THFB_ON_KEY = KEY_PREFIX + "thfb_on";
+var thaiFbMounted = false;
 function thaiFbFrame() {
-    var f = $("thai-fb-frame");
-    if (!f) { return; }
-    if (appState.thfbOn) { if (!f.getAttribute("src")) { f.setAttribute("src", "thai-sport.html"); } }
-    else { f.removeAttribute("src"); }
+    var root = $("thai-sport-root");
+    if (!root || typeof thaiSportMount !== "function") { return; }
+    if (appState.thfbOn && !thaiFbMounted) { thaiSportMount(root); thaiFbMounted = true; }
+    else if (!appState.thfbOn && thaiFbMounted) { thaiSportStop(); thaiFbMounted = false; }
 }
 function toggleThaiFb() {
     stayOnPage(function () { appState.thfbOn = !appState.thfbOn; });

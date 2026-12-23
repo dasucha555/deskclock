@@ -4,26 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ผลบอลไทย</title>
-<!-- หน้าแยกจาก Desk Clock: ES5 เท่านั้น ไม่แก้ไฟล์เดิม -->
-<style>
-body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;max-width:720px;margin:auto;padding:16px}
-.card{background:#1e293b;border-radius:10px;padding:12px;margin-bottom:8px}
-h3{margin:14px 0 6px}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{padding:5px 4px;text-align:right}
-th:first-child,td:first-child{text-align:left}
-td.t{text-align:left}
-img.lg{width:18px;height:18px;vertical-align:middle;margin-right:4px}
-small{color:#94a3b8}
-.ev{font-size:14px;margin:2px 0}
-.tg{font-size:14px;padding:4px 10px;border:0;border-radius:8px;background:#16a34a;color:#fff;margin-left:8px}
-.tg.off{background:#64748b}
-</style></head>
+<!-- หน้าผลบอลไทยแบบเปิดตรง · ใช้ style.css และ thai-sport.js ชุดเดียวกับหน้าหลัก (ES5) -->
+<link rel="stylesheet" href="style.css?v=62">
+</head>
 <body>
-<h2>ผลบอลไทย <button type="button" id="toggle" class="tg">เปิดแจ้งเตือน</button></h2><small id="meta">กำลังโหลด...</small>
-<h3>แข่งวันนี้</h3><div id="matches"></div>
-<h3>ตารางคะแนน</h3><div class="card" id="table">กำลังโหลด...</div>
-<script src="thai-sport.js"></script>
-<script src="thai-alert.js"></script>
+<div id="thai-sport-root" class="fb-page"></div>
+<script src="thai-sport.js?v=62"></script>
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem('deskclock_theme');
+    if (t) { document.body.className = 'theme-' + t; }
+  } catch (e) {}
+  thaiSportMount(document.getElementById('thai-sport-root'));
+})();
+</script>
 </body>
 </html>

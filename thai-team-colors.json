@@ -1,0 +1,283 @@
+{
+ "_หมายเหตุ": "h = ชุดเหย้า, w = ชุดเยือน แต่ละชุด [สีหลัก, สีรอง] hex ไม่มี # · 607d8b = ยังไม่ทราบ · ค่าที่ใส่มาจากชื่อสีในเว็บ (โดยประมาณ) ควรตรวจอีกครั้ง",
+ "Ayutthaya United": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "BG Pathum United": {
+  "h": [
+   "1565c0",
+   "ffffff"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "Bangkok United": {
+  "h": [
+   "d32f2f",
+   "ffffff"
+  ],
+  "w": [
+   "1565c0",
+   "ffffff"
+  ]
+ },
+ "Buriram United": {
+  "h": [
+   "1a2a5c",
+   "ffffff"
+  ],
+  "w": [
+   "f5f0e1",
+   "6d4c41"
+  ]
+ },
+ "Chiangrai United": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "Chonburi FC": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "ffffff",
+   "1565c0"
+  ]
+ },
+ "Kanchanaburi Power FC": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "4fc3f7",
+   "1565c0"
+  ]
+ },
+ "Lamphun Warriors": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "Muangthong United": {
+  "h": [
+   "ef4937",
+   "000000"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "Nakhon Ratchasima FC": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "PT Prachuap FC": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "Port FC": {
+  "h": [
+   "ff7a00",
+   "1565c0"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "Ratchaburi FC": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "Rayong FC": {
+  "h": [
+   "1565c0",
+   "ffc107"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "Sukhothai FC": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "Uthai Thani FC": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "f48fb1",
+   "ffffff"
+  ]
+ },
+ "Ayutthaya FC": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "Lamphun Warrior": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "Prachuap": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "Ratchaburi": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "Uthai Thani": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "f48fb1",
+   "ffffff"
+  ]
+ },
+ "Kanchanaburi": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "4fc3f7",
+   "1565c0"
+  ]
+ },
+ "Nakhon Ratchasima": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "Sukhothai": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "Rasi Salai United": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "Sisaket United": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "Pattani": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ },
+ "Bangkok Glass": {
+  "h": [
+   "607d8b",
+   "ffffff"
+  ],
+  "w": [
+   "607d8b",
+   "ffffff"
+  ]
+ }
+}
