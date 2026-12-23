@@ -1,0 +1,65 @@
+// แจ้งเตือนบอลไทยบนหน้าแรก (ES5) ทำงานแยกจากระบบเดิม อ่าน live.json ทุก 60 วินาที
+// ปิดได้จากหน้า บอลไทย (ปุ่มเปิด/ปิด) ค่า thaiFootballOn = "0" คือปิด
+(function () {
+  var DATA_URL = 'https://raw.githubusercontent.com/dasucha555/deskclock/thai-football-data/live.json';
+  var REFRESH_MS = 60000;
+  var ALERT_TTL_MIN = 30;
+  var BANNER_MS = 20000;
+  var MAX_BANNERS = 3;
+  var seen = {};
+  var seenList = [];
+  var box = null;
+
+  try {
+    seenList = JSON.parse(localStorage.getItem('thaiHomeAlertSeen') || '[]');
+    for (var i = 0; i < seenList.length; i++) { seen[seenList[i]] = true; }
+  } catch (e) {}
+
+  function isOn() {
+    try { return localStorage.getItem('thaiFootballOn') !== '0'; } catch (e) { return true; }
+  }
+
+  function getBox() {
+    if (box) { return box; }
+    box = document.createElement('div');
+    box.setAttribute('style', 'position:fixed;left:8px;right:8px;bottom:8px;z-index:50;max-width:720px;margin:auto');
+    document.body.appendChild(box);
+    return box;
+  }
+
+  function show(text) {
+    var b = document.createElement('div');
+    b.textContent = text;
+    b.setAttribute('style', 'background:#16a34a;color:#fff;font-weight:700;border-radius:10px;padding:10px 12px;margin-top:6px;box-shadow:0 4px 12px #0008;cursor:pointer;font-size:15px');
+    var host = getBox();
+    host.appendChild(b);
+    b.onclick = function () { if (b.parentNode) { b.parentNode.removeChild(b); } };
+    setTimeout(function () { if (b.parentNode) { b.parentNode.removeChild(b); } }, BANNER_MS);
+    while (host.children.length > MAX_BANNERS) { host.removeChild(host.firstChild); }
+  }
+
+  function load() {
+    if (!isOn()) { return; }
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', DATA_URL + '?t=' + new Date().getTime(), true);
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4 || xhr.status !== 200) { return; }
+      var d;
+      try { d = JSON.parse(xhr.responseText); } catch (e) { return; }
+      var alerts = d.alerts || [];
+      for (var j = 0; j < alerts.length; j++) {
+        var a = alerts[j];
+        if (seen[a.id]) { continue; }
+        seen[a.id] = true;
+        seenList.push(a.id);
+        if (new Date().getTime() - Date.parse(a.at) > ALERT_TTL_MIN * 60000) { continue; }
+        show(a.text);
+      }
+      try { localStorage.setItem('thaiHomeAlertSeen', JSON.stringify(seenList.slice(-300))); } catch (e) {}
+    };
+    xhr.send();
+  }
+
+  load();
+  setInterval(load, REFRESH_MS);
+})();
