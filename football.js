@@ -291,12 +291,22 @@ function fbDaysGet(slug, days, ok, fail) {
     }
     next();
 }
+/* เพิ่มผลย้อนหลัง 3 วันจากไฟล์ hist/ (สะสมจากตัวดึงผลทุกรอบ) รวมกับไฟล์ของรอบนี้ ไม่มีไฟล์ hist ก็ใช้ไฟล์หลักอย่างเดียว */
+function fbWithHist(path, data, ok, now) {
+    xhrGet(SCORES_BASE + "hist/" + path + "?t=" + Math.floor(now / 300000), 15000, function (h) {
+        var seen = {}, out = { events: [] }, k, i, list;
+        function add(arr) { for (i = 0; i < arr.length; i++) { if (arr[i] && !seen[arr[i].id]) { seen[arr[i].id] = 1; out.events.push(arr[i]); } } }
+        add((data && data.events) || []);
+        if (h && h.days) { for (k in h.days) { list = h.days[k] || []; add(list); } }
+        ok(out);
+    }, function () { ok(data); });
+}
 function fbBoardGet(slug, live, ok, fail) {
     var now = fbNow(), days = live ? [fbDayStr(now)] : [fbDayStr(now), fbDayStr(now - 86400000), fbDayStr(now + 86400000), fbDayStr(now + 2 * 86400000), fbDayStr(now + 3 * 86400000)];
     function direct() { fbDaysGet(slug, days, ok, fail); }
     if (live) { direct(); return; }
     xhrGet(SCORES_BASE + "sb/" + slug + ".json?t=" + Math.floor(now / 300000), 15000, function (data) {
-        if (data && data.mirroredAt && now - data.mirroredAt * 1000 < 45 * 60000) { ok(data); } else { direct(); }
+        if (data && data.mirroredAt && now - data.mirroredAt * 1000 < 45 * 60000) { fbWithHist("sb/" + slug + ".json", data, ok, now); } else { direct(); }
     }, direct);
 }
 function fbLoadBoard(source) {
@@ -456,7 +466,7 @@ function tnRead(data, tour) {
                 m = tnParse(comps[k], events[i], tour);
                 if (!m) { continue; }
                 /* ข้อมูลมาทั้งสายการแข่ง: เก็บที่กำลังแข่ง, จะแข่งใน 7 วัน, จบไม่เกิน 2 วัน */
-                if (m.state !== "in" && (m.state === "pre" ? (m.time - now > 7 * 86400000 || now - m.time > 86400000) : now - m.time > 2 * 86400000)) { continue; }
+                if (m.state !== "in" && (m.state === "pre" ? (m.time - now > 7 * 86400000 || now - m.time > 86400000) : now - m.time > 3 * 86400000)) { continue; }
                 tnCompare(m, fb.tn.m[m.id]);
                 fb.tn.m[m.id] = m; found[m.id] = 1;
             }
@@ -529,12 +539,12 @@ function fbToggleTennis() {
     tnReset(); fbRender();
 }
 
-/* ---------- cache: keeps results for 2 days ---------- */
+/* ---------- cache: keeps results for 3 days ---------- */
 function fbSaveCache() {
     var id, m, now = fbNow();
     for (id in fb.matches) {
         m = fb.matches[id];
-        if ((m.state === "post" && now - m.time > 48 * 3600000) || (m.state !== "post" && now - m.at > 24 * 3600000) ||
+        if ((m.state === "post" && now - m.time > 72 * 3600000) || (m.state !== "post" && now - m.at > 24 * 3600000) ||
             (m.state === "in" && now - m.at > 3 * 3600000)) { delete fb.matches[id]; delete fb.seen[id]; delete fb.sum[id]; delete fb.extra[id]; }
     }
     savePref(FB_CACHE_KEY, JSON.stringify(fb.matches));
@@ -828,7 +838,7 @@ function fbMirrorGet(path, url, live, ok, fail) {
     function direct() { xhrGet(url, 20000, ok, fail); }
     if (live || !path) { direct(); return; }
     xhrGet(SCORES_BASE + path + "?t=" + Math.floor(fbNow() / 300000), 15000, function (data) {
-        if (data && data.mirroredAt && fbNow() - data.mirroredAt * 1000 < 45 * 60000) { ok(data); } else { direct(); }
+        if (data && data.mirroredAt && fbNow() - data.mirroredAt * 1000 < 45 * 60000) { fbWithHist(path, data, ok, fbNow()); } else { direct(); }
     }, direct);
 }
 function fbGet(url, ok, fail, mirrorPath, live) {

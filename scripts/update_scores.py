@@ -17,6 +17,39 @@ TENNIS = "https://site.api.espn.com/apis/site/v2/sports/tennis/%s/scoreboard"
 TABLE = "https://site.api.espn.com/apis/v2/sports/soccer/%s/standings"
 TOURS = ["atp", "wta"]
 KEEP_SECONDS = 24 * 3600
+HIST_DAYS = 3   # เก็บผลย้อนหลังกี่วัน (รวมวันนี้) ไม่เรียก ESPN เพิ่ม: ใช้ผลที่ดึงอยู่แล้วและเก็บสะสมทุกรอบ
+TH = timezone(timedelta(hours=7))
+
+
+def local_day(date_str):
+    """วันของแมตช์ตามเวลาไทย (ESPN ส่งเป็น UTC เช่น 2026-12-24T14:00Z)"""
+    try:
+        dt = datetime.strptime(date_str, "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
+        return dt.astimezone(TH).date().isoformat()
+    except Exception:
+        return None
+
+
+def archive(rel, data, prev):
+    """เก็บผลแยกตามวันไว้ที่ hist/<sb|tn>/<ชื่อ>.json ให้หน้าเว็บดูย้อนหลังได้ 3 วัน
+    วันที่อยู่ในช่วงที่ดึงรอบนี้จะถูกเขียนทับด้วยข้อมูลใหม่ วันเก่ากว่านั้นใช้ของรอบก่อน"""
+    today = datetime.now(TH).date()
+    keep = {(today - timedelta(days=k)).isoformat() for k in range(HIST_DAYS + 1)}
+    old = {}
+    if prev:
+        try:
+            old = json.load(open(os.path.join(prev, "hist", rel), encoding="utf-8"))
+        except Exception:
+            old = {}
+    days = {d: v for d, v in (old.get("days") or {}).items() if d in keep}
+    fresh = {}
+    for ev in data.get("events", []):
+        d = local_day(ev.get("date", ""))
+        if d in keep:
+            fresh.setdefault(d, {})[str(ev.get("id"))] = ev
+    for d, m in fresh.items():
+        days[d] = list(m.values())
+    return {"mirroredAt": int(time.time()), "days": days}
 
 
 def read_slugs():
@@ -119,6 +152,12 @@ def main():
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+        if rel.startswith(("sb/", "tn/")):
+            hist = archive(rel, data, args.prev)
+            hpath = os.path.join(args.out, "hist", rel)
+            os.makedirs(os.path.dirname(hpath), exist_ok=True)
+            with open(hpath, "w", encoding="utf-8") as f:
+                json.dump(hist, f, ensure_ascii=False, separators=(",", ":"))
         time.sleep(0.15)
     print("ดึงได้ %d/%d ไฟล์ (ใช้ไฟล์เดิม %d)" % (ok, len(jobs), old))
     if ok == 0:

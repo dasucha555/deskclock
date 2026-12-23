@@ -10,7 +10,7 @@ var TS_FLASH_MS = 8000;
 var TS_MAX_BANNERS = 4;
 var TS_LIVE = { 'First half': 1, 'Second half': 1, 'Half time': 1, 'Extra time': 1, 'Break time': 1, 'Penalties': 1, 'In progress': 1 };
 var TS_KIND = { kickoff: '🟢 เริ่มแข่ง', half: '⏸️ พักครึ่ง', score: '⚽ สกอร์', full: '🏁 หมดเวลา' };
-var TS = { root: null, timer: null, colors: null, seen: {}, seenList: [], alertBox: null, body: null, meta: null, btn: null, tabBox: null, tableBox: null, tblBtn: null, tab: 'all', cols: 1, tblHide: false, live: null, standings: null };
+var TS = { root: null, timer: null, colors: null, seen: {}, seenList: [], alertBox: null, body: null, meta: null, btn: null, tabBox: null, tableBox: null, tblBtn: null, tab: 'all', cols: 1, tblHide: false, live: null, standings: null, hist: {} };
 var TS_TABS = [['all', 'ทั้งหมด'], ['in', 'สด'], ['pre', 'โปรแกรม'], ['post', 'ผล'], ['tv', '📺 ถ่ายทอดสด']];
 var TS_TV_LINKS = [['📺 ตารางถ่ายทอดสดฟุตบอล · Goal Thailand', 'https://www.goal.com/th/ข่าว/โปรแกรมถ่ายทอดสดฟุตบอล-พรีเมียร์ลีก-ไทยลีก-ลาลีกา-บุนเดสลีกา-แชมเปี้ยนส์ลีก-ฯลฯ/1avl5byctg48z1tjl9y0cu9ro2'], ['🔎 ค้นโปรแกรมกีฬา/ถ่ายทอดสดวันนี้ (Google)', 'https://www.google.com/search?q=' + encodeURIComponent('โปรแกรมถ่ายทอดสดกีฬาวันนี้')]];
 
@@ -294,7 +294,9 @@ function tsPaintBody() {
     if (TS.tab === 'post' && (TS_LIVE[list[i].status] || list[i].status === 'Not started')) { continue; }
     shown.push(list[i]);
   }
-  if (!shown.length) { tsEl(body, 'div', list.length ? 'ไม่มีคู่ในหมวดนี้' : 'ไม่มีคู่วันนี้', 'card'); return; }
+  var hkeys = tsHistKeys(), hcount = 0, hk;
+  for (i = 0; i < hkeys.length; i++) { hcount += (TS.hist[hkeys[i]] || []).length; }
+  if (!shown.length && !(hcount && (TS.tab === 'all' || TS.tab === 'post'))) { tsEl(body, 'div', list.length ? 'ไม่มีคู่ในหมวดนี้' : 'ไม่มีคู่วันนี้', 'card'); return; }
   for (i = 0; i < shown.length; i++) {
     if (TS_LIVE[shown[i].status]) { live.push(shown[i]); }
     else if (shown[i].status === 'Not started') { soon.push(shown[i]); }
@@ -315,6 +317,33 @@ function tsPaintBody() {
       card.style.boxSizing = 'border-box';
     }
   }
+  /* ผลย้อนหลัง 3 วัน (วันนี้ไม่รวม) แสดงในแท็บทั้งหมดและผล */
+  if (TS.tab === 'all' || TS.tab === 'post') {
+    for (g = 0; g < hkeys.length; g++) {
+      hk = TS.hist[hkeys[g]] || [];
+      if (!hk.length) { continue; }
+      tsHead(body, '🗓️ ย้อนหลัง · ' + hkeys[g], 2);
+      grid = tsEl(body, 'div', '');
+      for (i = 0; i < hk.length; i++) {
+        card = tsMatchCard(grid, hk[i]);
+        card.style.display = 'inline-block';
+        card.style.verticalAlign = 'top';
+        card.style.width = width;
+        card.style.margin = '0 1% 0.4rem 0';
+        card.style.boxSizing = 'border-box';
+      }
+    }
+  }
+}
+/* วันย้อนหลัง 3 วัน ตามเวลาไทย (ไม่รวมวันนี้) ใกล้สุดก่อน */
+function tsHistKeys() {
+  var out = [], k, d, p;
+  for (k = 1; k <= 3; k++) {
+    d = new Date(Date.now() + 7 * 3600000 - k * 86400000);
+    p = function (n) { return (n < 10 ? '0' : '') + n; };
+    out.push(d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()));
+  }
+  return out;
 }
 function tsRenderTable(d) {
   var box = TS.tableBox, t, row, c, i, j, r, vals, cols = ['ทีม', 'แข่ง', 'ชนะ', 'เสมอ', 'แพ้', 'ได้-เสีย', 'แต้ม'];
@@ -358,6 +387,16 @@ function tsLoadAll() {
     TS.standings = d;
     tsRenderTable(d);
   });
+  var keys = tsHistKeys(), j;
+  for (j = 0; j < keys.length; j++) {
+    (function (key) {
+      tsGet(TS_BASE + 'days/' + key + '.json', function (d) {
+        if (!TS.root) { return; }
+        TS.hist[key] = d || [];
+        tsPaintBody();
+      });
+    })(keys[j]);
+  }
 }
 
 /* เรียกตอนเปิดหน้า (pg9 หรือ thai-sport.html) */
