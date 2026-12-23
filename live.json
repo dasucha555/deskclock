@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-23T12:02:00.074300+00:00",
+ "updated_at": "2026-12-23T12:38:37.168058+00:00",
  "matches": [
   {
    "date": "2026-12-23T11:00:00.000Z",
@@ -7,17 +7,17 @@
    "home": "Rasi Salai United",
    "away": "Prachuap",
    "status": "Second half",
-   "score": "0 - 0",
-   "clock": 47
+   "score": "1 - 1",
+   "clock": 83
   },
   {
    "date": "2026-12-23T11:30:00.000Z",
    "league": "Thai League 1",
    "home": "Sukhothai FC",
    "away": "Bangkok Glass",
-   "status": "First half",
-   "score": "0 - 0",
-   "clock": 32
+   "status": "Second half",
+   "score": "0 - 1",
+   "clock": 50
   },
   {
    "date": "2026-12-23T12:00:00.000Z",
@@ -25,8 +25,8 @@
    "home": "Uthai Thani",
    "away": "Buriram United",
    "status": "First half",
-   "score": "0 - 0",
-   "clock": 2
+   "score": "1 - 1",
+   "clock": 38
   }
  ],
  "alerts": [
@@ -44,6 +44,51 @@
    "id": "1360000053|kickoff",
    "at": "2026-12-23T12:00:59.854645+00:00",
    "text": "🟢 เริ่มแข่ง · Rasi Salai United 0 - 0 Prachuap (Thai League 1)"
+  },
+  {
+   "id": "1360001755|Goal|10|William Gabriel Weidersjö|1",
+   "at": "2026-12-23T12:38:37.168058+00:00",
+   "text": "⚽ ประตู 10' William Gabriel Weidersjö (Uthai Thani) · Uthai Thani 1 - 1 Buriram United (Thai League 1)"
+  },
+  {
+   "id": "1360001755|Goal|29|Stefan Schimmer|1",
+   "at": "2026-12-23T12:38:37.168058+00:00",
+   "text": "⚽ ประตู 29' Stefan Schimmer (Buriram United) · Uthai Thani 1 - 1 Buriram United (Thai League 1)"
+  },
+  {
+   "id": "1360000904|Yellow Card|33|Gustavo Apis Pascoal De Farias|1",
+   "at": "2026-12-23T12:38:37.168058+00:00",
+   "text": "🟨 ใบเหลือง 33' Gustavo Apis Pascoal De Farias (Sukhothai FC) · Sukhothai FC 0 - 1 Bangkok Glass (Thai League 1)"
+  },
+  {
+   "id": "1360000904|Goal|42|Anthony Belmonte|1",
+   "at": "2026-12-23T12:38:37.168058+00:00",
+   "text": "⚽ ประตู 42' Anthony Belmonte (Bangkok Glass) · Sukhothai FC 0 - 1 Bangkok Glass (Thai League 1)"
+  },
+  {
+   "id": "1360000904|Yellow Card|45+1|Saharat Pongsuwan|1",
+   "at": "2026-12-23T12:38:37.168058+00:00",
+   "text": "🟨 ใบเหลือง 45+1' Saharat Pongsuwan (Bangkok Glass) · Sukhothai FC 0 - 1 Bangkok Glass (Thai League 1)"
+  },
+  {
+   "id": "1360000053|Goal|48|Ricardo Gué Rosa Cardoso|1",
+   "at": "2026-12-23T12:38:37.168058+00:00",
+   "text": "⚽ ประตู 48' Ricardo Gué Rosa Cardoso (Rasi Salai United) · Rasi Salai United 1 - 1 Prachuap (Thai League 1)"
+  },
+  {
+   "id": "1360000053|Yellow Card|75|Kannarin Thawornsak|1",
+   "at": "2026-12-23T12:38:37.168058+00:00",
+   "text": "🟨 ใบเหลือง 75' Kannarin Thawornsak (Prachuap) · Rasi Salai United 1 - 1 Prachuap (Thai League 1)"
+  },
+  {
+   "id": "1360000053|Yellow Card|77|Gabriel Bernard|1",
+   "at": "2026-12-23T12:38:37.168058+00:00",
+   "text": "🟨 ใบเหลือง 77' Gabriel Bernard (Rasi Salai United) · Rasi Salai United 1 - 1 Prachuap (Thai League 1)"
+  },
+  {
+   "id": "1360000053|Goal|80|Andros Townsend|1",
+   "at": "2026-12-23T12:38:37.168058+00:00",
+   "text": "⚽ ประตู 80' Andros Townsend (Prachuap) · Rasi Salai United 1 - 1 Prachuap (Thai League 1)"
   }
  ]
 }

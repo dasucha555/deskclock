@@ -1,10 +1,12 @@
 {
  "utc_day": "2026-12-23",
- "calls": 17,
+ "calls": 21,
  "matches": {
   "1360001755": {
    "sent": [
-    "kickoff"
+    "kickoff",
+    "Goal|10|William Gabriel Weidersjö|1",
+    "Goal|29|Stefan Schimmer|1"
    ],
    "group": "TH",
    "date": "2026-12-23T12:00:00.000Z",
@@ -12,33 +14,40 @@
    "home": "Uthai Thani",
    "away": "Buriram United",
    "status": "First half",
-   "score": "0 - 0",
-   "clock": 2,
+   "score": "1 - 1",
+   "clock": 38,
    "last": [
     "First half",
-    "0 - 0"
+    "1 - 1"
    ]
   },
   "1360000904": {
    "sent": [
-    "kickoff"
+    "kickoff",
+    "Yellow Card|33|Gustavo Apis Pascoal De Farias|1",
+    "Goal|42|Anthony Belmonte|1",
+    "Yellow Card|45+1|Saharat Pongsuwan|1"
    ],
    "group": "TH",
    "date": "2026-12-23T11:30:00.000Z",
    "league": "Thai League 1",
    "home": "Sukhothai FC",
    "away": "Bangkok Glass",
-   "status": "First half",
-   "score": "0 - 0",
-   "clock": 32,
+   "status": "Second half",
+   "score": "0 - 1",
+   "clock": 50,
    "last": [
-    "First half",
-    "0 - 0"
+    "Second half",
+    "0 - 1"
    ]
   },
   "1360000053": {
    "sent": [
-    "kickoff"
+    "kickoff",
+    "Goal|48|Ricardo Gué Rosa Cardoso|1",
+    "Yellow Card|75|Kannarin Thawornsak|1",
+    "Yellow Card|77|Gabriel Bernard|1",
+    "Goal|80|Andros Townsend|1"
    ],
    "group": "TH",
    "date": "2026-12-23T11:00:00.000Z",
@@ -46,11 +55,11 @@
    "home": "Rasi Salai United",
    "away": "Prachuap",
    "status": "Second half",
-   "score": "0 - 0",
-   "clock": 47,
+   "score": "1 - 1",
+   "clock": 83,
    "last": [
     "Second half",
-    "0 - 0"
+    "1 - 1"
    ]
   }
  },
