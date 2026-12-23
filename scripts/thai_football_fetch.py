@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 # ==== ตั้งค่า (แก้ตรงนี้) ====
 # API key ไม่ได้อยู่ในไฟล์นี้ ตั้งเป็น secret ชื่อ HIGHLIGHTLY_API_KEY ใน GitHub (Settings > Secrets and variables > Actions)
-# ตัวดึงนี้รันทุก 10 นาที (ดูเวลาใน .github/workflows/thai-football.yml)
+# ตัวดึงนี้รันทุก 5 นาที (ดูเวลาใน .github/workflows/thai-football.yml)
 # ==========================
 
 BASE = os.environ.get("API_BASE", "https://soccer.highlightly.net")
@@ -144,18 +144,10 @@ def main():
             alert(mid, s, "kickoff", "🟢 เริ่มแข่ง")
         if status == "Half time":
             alert(mid, s, "half", "⏸️ พักครึ่ง")
-        if changed:  # เรียกเหตุการณ์เฉพาะตอนสกอร์หรือสถานะเปลี่ยน
-            seen = {}
-            for e in api(f"/events/{mid}"):
-                icon = {"Goal": "⚽ ประตู", "Penalty": "⚽ จุดโทษเข้", "Own Goal": "⚽ เข้าประตูตัวเอง",
-                        "Yellow Card": "🟨 ใบเหลือง", "Red Card": "🟥 ใบแดง"}.get(e["type"])
-                if not icon:
-                    continue
-                base = f"{e['type']}|{e['time']}|{e.get('player')}"
-                seen[base] = seen.get(base, 0) + 1
-                alert(mid, s, f"{base}|{seen[base]}", f"{icon} {e['time']}' {e.get('player') or ''} ({e['team']['name']})")
-        if s.get("last") != [status, s["score"]]:
-            log(f"{s['home']} {s['score']} {s['away']} [{status}]")
+        # ไม่เรียก /events แล้ว: แจ้งเฉพาะเมื่อสกอร์เปลี่ยนจากรอบก่อน (ชื่อคนยิงไม่แสดง)
+        last = s.get("last")
+        if last and last[1] != s["score"] and started:
+            alert(mid, s, f"score|{s['score']}", "⚽ สกอร์")
         if status.startswith("Finished"):
             alert(mid, s, "full", "🏁 หมดเวลา")
         s["last"] = [status, s["score"]]
