@@ -6,6 +6,20 @@ var ALERT_TTL_MIN = 30;      // แจ้งเตือนที่เก่า
 var BANNER_MS = 20000;       // แถบแจ้งเตือนค้างกี่มิลลิวินาที
 var MAX_BANNERS = 4;         // แสดงแถบแจ้งเตือนพร้อมกันสูงสุด
 // ==========================
+var toggleBtn = document.getElementById('toggle');
+var enabled = true;
+try { enabled = localStorage.getItem('thaiFootballOn') !== '0'; } catch (e) {}
+function paintToggle() {
+  toggleBtn.textContent = enabled ? 'เปิดอยู่' : 'ปิดอยู่';
+  toggleBtn.className = enabled ? 'tg' : 'tg off';
+}
+toggleBtn.onclick = function () {
+  enabled = !enabled;
+  try { localStorage.setItem('thaiFootballOn', enabled ? '1' : '0'); } catch (e) {}
+  paintToggle();
+  if (enabled) load(); else meta.textContent = 'ปิดแจ้งเตือนอยู่';
+};
+paintToggle();
 var seen = {};
 var seenList = [];
 var meta = document.getElementById('meta');
@@ -63,6 +77,7 @@ function render(d) {
 }
 
 function load() {
+  if (!enabled) return;
   var xhr = new XMLHttpRequest();
   xhr.open('GET', DATA_URL + '?t=' + new Date().getTime(), true);
   xhr.onreadystatechange = function () {

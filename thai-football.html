@@ -11,9 +11,11 @@ body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;max-width
 #banners{position:fixed;top:8px;left:8px;right:8px;max-width:720px;margin:auto}
 .banner{background:#38bdf8;color:#0f172a;font-weight:700;box-shadow:0 4px 12px #0008;cursor:pointer}
 small{color:#94a3b8}
+.tg{font-size:14px;padding:4px 10px;border:0;border-radius:8px;background:#16a34a;color:#fff;margin-left:8px}
+.tg.off{background:#64748b}
 </style></head>
 <body>
-<h2>บอลไทยวันนี้</h2><small id="meta">กำลังโหลด...</small><div id="list"></div><div id="banners"></div>
+<h2>บอลไทยวันนี้ <button type="button" id="toggle" class="tg">เปิดอยู่</button></h2><small id="meta">กำลังโหลด...</small><div id="list"></div><div id="banners"></div>
 <script src="thai-football.js"></script>
 </body>
 </html>

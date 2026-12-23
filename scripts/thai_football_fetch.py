@@ -18,6 +18,23 @@ LIVE = {"First half", "Second half", "Half time", "Extra time", "Break time", "P
 DONE = {"Finished", "Finished after penalties", "Finished after extra time", "Awarded", "Cancelled", "Postponed"}
 
 
+LOG_LINES = 200  # เก็บ log ล่าสุดไว้ไม่เกินกี่บรรทัด (ไฟล์ log.txt ในบรานช์ข้อมูล)
+API_CALLS_RUN = [0]
+
+
+def log(msg):
+    line = datetime.now(TH).strftime("%d %H:%M") + " " + msg
+    print(line)
+    try:
+        with open(path("log.txt"), encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except FileNotFoundError:
+        lines = []
+    lines.append(line)
+    with open(path("log.txt"), "w", encoding="utf-8") as f:
+        f.write("\n".join(lines[-LOG_LINES:]) + "\n")
+
+
 def path(name):
     return os.path.join(DATA, name)
 
@@ -46,6 +63,7 @@ def api(p, **params):
     if st["calls"] >= CAP:
         raise RuntimeError("ถึงเพดานโควตาวันนี้")
     st["calls"] += 1
+    API_CALLS_RUN[0] += 1
     url = BASE + p + ("?" + urllib.parse.urlencode(params) if params else "")
     req = urllib.request.Request(url, headers={"x-rapidapi-key": os.environ["HIGHLIGHTLY_API_KEY"],
                                                "User-Agent": "thai-alert"})
@@ -100,6 +118,7 @@ def main():
             for m in matches(g, today):
                 record(m, g)
         st["planned"] = today
+        log(f"วางแผนวัน {today}: {len(st['matches'])} คู่")
 
     active = {k: v for k, v in st["matches"].items() if due(v)}
     days = {(v["group"], str(datetime.fromisoformat(v["date"].replace("Z", "+00:00")).astimezone(TH).date()))
@@ -110,6 +129,7 @@ def main():
                 record(m, g)
 
     if not active:
+        log("ไม่มีคู่ในช่วงแข่ง")
         save("alerts.json", alerts[-200:])
         save("live.json", {"updated_at": now.isoformat(), "matches": [], "alerts": alerts[-50:]})
         return
@@ -134,6 +154,8 @@ def main():
                 base = f"{e['type']}|{e['time']}|{e.get('player')}"
                 seen[base] = seen.get(base, 0) + 1
                 alert(mid, s, f"{base}|{seen[base]}", f"{icon} {e['time']}' {e.get('player') or ''} ({e['team']['name']})")
+        if s.get("last") != [status, s["score"]]:
+            log(f"{s['home']} {s['score']} {s['away']} [{status}]")
         if status.startswith("Finished"):
             alert(mid, s, "full", "🏁 หมดเวลา")
         s["last"] = [status, s["score"]]
@@ -152,6 +174,9 @@ try:
         check(sys.argv[2])
     else:
         main()
+except Exception as e:
+    log(f"ERROR {type(e).__name__}: {e}")
+    raise
 finally:
     save("state.json", st)
-    print("เรียก API รอบนี้", st["calls"] - before, "ครั้ง / วันนี้", st["calls"])
+    log(f"รอบนี้ใช้ API {st['calls'] - before} ครั้ง / วันนี้ {st['calls']}")
