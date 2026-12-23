@@ -3,6 +3,19 @@ var BASE = 'https://raw.githubusercontent.com/dasucha555/deskclock/thai-football
 var meta = document.getElementById('meta');
 var tableBox = document.getElementById('table');
 var matchesBox = document.getElementById('matches');
+var toggleBtn = document.getElementById('toggle');
+var alertsOn = true;
+try { alertsOn = localStorage.getItem('thaiFootballOn') !== '0'; } catch (e) {}
+function paintToggle() {
+  toggleBtn.textContent = alertsOn ? 'แจ้งเตือนเปิดอยู่' : 'แจ้งเตือนปิดอยู่';
+  toggleBtn.className = alertsOn ? 'tg' : 'tg off';
+}
+toggleBtn.onclick = function () {
+  alertsOn = !alertsOn;
+  try { localStorage.setItem('thaiFootballOn', alertsOn ? '1' : '0'); } catch (e) {}
+  paintToggle();
+};
+paintToggle();
 
 function getJson(url, cb) {
   var xhr = new XMLHttpRequest();
