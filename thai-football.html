@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>แจ้งเตือนบอลไทย</title>
+<!-- หน้าแยกจาก Desk Clock: ES5 เท่านั้น (iPad 2 / iOS 9, Android 4.2) ไม่แก้ไฟล์เดิมของ Desk Clock -->
+<style>
+body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;max-width:720px;margin:auto;padding:16px}
+.card,.banner{background:#1e293b;border-radius:10px;padding:12px;margin-bottom:8px}
+#banners{position:fixed;top:8px;left:8px;right:8px;max-width:720px;margin:auto}
+.banner{background:#38bdf8;color:#0f172a;font-weight:700;box-shadow:0 4px 12px #0008;cursor:pointer}
+small{color:#94a3b8}
+</style></head>
+<body>
+<h2>บอลไทยวันนี้</h2><small id="meta">กำลังโหลด...</small><div id="list"></div><div id="banners"></div>
+<script src="thai-football.js"></script>
+</body>
+</html>

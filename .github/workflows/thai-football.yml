@@ -1,0 +1,48 @@
+name: Thai football alerts
+# ดึงผลบอลไทยจาก Highlightly ทุก 10 นาที เก็บผลใน branch thai-football-data
+# ==== ตั้งค่า (แก้ตรงนี้) ====
+# ความถี่: แก้บรรทัด cron ด้านล่าง (ค่า */10 = ทุก 10 นาที)
+# ก่อนใช้งาน: สร้าง branch thai-football-data (ว่างๆ) และตั้ง secret HIGHLIGHTLY_API_KEY
+# ==========================
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      check_date:
+        description: "ตรวจความครอบคลุม (YYYY-MM-DD) เว้นว่าง = ทำงานปกติ"
+        required: false
+permissions:
+  contents: write
+concurrency:
+  group: thai-football
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Previous data
+        uses: actions/checkout@v4
+        with:
+          ref: thai-football-data
+          path: data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch
+        env:
+          HIGHLIGHTLY_API_KEY: ${{ secrets.HIGHLIGHTLY_API_KEY }}
+          CHECK_DATE: ${{ inputs.check_date }}
+        run: |
+          if [ -n "$CHECK_DATE" ]; then python scripts/thai_football_fetch.py --check "$CHECK_DATE"
+          else python scripts/thai_football_fetch.py; fi
+      - name: Commit data
+        run: |
+          cd data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --staged --quiet; then
+            git commit -m "update thai football data" && git push
+          fi
