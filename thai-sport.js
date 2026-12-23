@@ -71,7 +71,10 @@ function renderMatches(live) {
   for (var i = 0; i < list.length; i++) {
     (function (m) {
       var card = el(matchesBox, 'div', '', 'card');
-      var head = el(card, 'div', m.home + ' ' + (m.status === 'Not started' ? 'vs' : m.score) + ' ' + m.away);
+      var head = el(card, 'div', '');
+      logo(head, m.home_logo);
+      head.appendChild(document.createTextNode(' ' + m.home + ' ' + (m.status === 'Not started' ? 'vs' : m.score) + ' ' + m.away + ' '));
+      logo(head, m.away_logo);
       el(card, 'small', m.league + ' · ' + m.status);
       var box = el(card, 'div', '');
       if (m.status && m.status.indexOf('Finished') === 0 && m.id) {
