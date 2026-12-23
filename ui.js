@@ -233,7 +233,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 60;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 61;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -684,7 +684,7 @@ function layoutBigCal() {
 
 /* ===================== Pages: Full Clock · Home · Calendar · Menu ===================== */
 /* Normal mode: Home + (news) + (football) + 4 menu pages (last: 9 = วิทยุ, 3, 4, 5). Full Clock mode: Full Clock + Full calendar first. */
-function activePages() { return (appState.fullClock ? [0, 2] : [1]).concat(appState.newsOn ? [8] : [], appState.fbOn ? [6] : [], [5]); }
+function activePages() { return (appState.fullClock ? [0, 2] : [1]).concat(appState.newsOn ? [8] : [], appState.fbOn ? [6] : [], appState.thfbOn ? [9] : [], [5]); }
 /* ตอนเปิด/ปิดข่าวหรือบอล ลำดับหน้าเลื่อน: ให้อยู่หน้าเดิมต่อ */
 function stayOnPage(change) {
     var cur = activePages()[appState.page], n;
@@ -1478,6 +1478,21 @@ function resetNews() {
 
 /* ===================== หน้า นสพ. (เมนูข้อ 8) โหลดเฉพาะตอนเปิดหน้านี้ ===================== */
 var NEWS_ON_KEY = KEY_PREFIX + "news_on";
+/* หน้าผลบอลไทย (pg9): ฝัง thai-sport.html ใน iframe โหลดเฉพาะตอนเปิดสวิตช์ */
+var THFB_ON_KEY = KEY_PREFIX + "thfb_on";
+function thaiFbFrame() {
+    var f = $("thai-fb-frame");
+    if (!f) { return; }
+    if (appState.thfbOn) { if (!f.getAttribute("src")) { f.setAttribute("src", "thai-sport.html"); } }
+    else { f.removeAttribute("src"); }
+}
+function toggleThaiFb() {
+    stayOnPage(function () { appState.thfbOn = !appState.thfbOn; });
+    savePref(THFB_ON_KEY, appState.thfbOn ? "1" : "0");
+    $("sw-thfb").className = "sw" + (appState.thfbOn ? " on" : "");
+    thaiFbFrame();
+    layoutPager(window.innerWidth, window.innerHeight);
+}
 var NEWS_TABS = [["area", "\uD83D\uDCCD อ./จ./ใกล้เคียง/ภาค"], ["all", "ทั้งหมด"], ["sport", "\u26BD กีฬา"], ["tech", "\uD83D\uDCBB เทคโนโลยี"], ["ent", "\uD83C\uDFAC บันเทิง"]];
 /* หมวดข่าวที่คัดจากคำในหัวข้อ (ฟีดกีฬามาจาก Google อยู่แล้ว) · ป้ายสีและไอคอนแยกตามหมวด */
 var NEWS_TOPICS = {
@@ -3236,6 +3251,9 @@ function initDashboard() {
     setText("location-label", "📍 " + getLocationById(appState.locationId).shortLabel);
     appState.newsOn = loadPref(NEWS_ON_KEY, "0") === "1";
     $("sw-news").className = "sw" + (appState.newsOn ? " on" : "");
+    appState.thfbOn = loadPref(THFB_ON_KEY, "0") === "1";
+    $("sw-thfb").className = "sw" + (appState.thfbOn ? " on" : "");
+    thaiFbFrame();
     initFootball();
     initPager();
     layoutPage();
