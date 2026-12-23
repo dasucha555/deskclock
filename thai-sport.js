@@ -225,6 +225,29 @@ function tsPaintTableToggle() {
   TS.tblBtn.textContent = TS.tblHide ? 'แสดงตารางคะแนน' : 'ซ่อนตารางคะแนน';
   TS.tblBtn.style.cssText = 'font-size:0.9rem;padding:0.35rem 0.7rem;margin:0.3rem 0;border:1px solid #64748b;border-radius:0.6rem;background:transparent;color:inherit;';
 }
+/* แถวเหตุการณ์แบบเดียวกับหน้ากีฬา: ฝั่งเหย้าชิดซ้าย เยือนชิดขวา สีขอบตามทีม ไอคอนประตู/การ์ด และบรรทัดผู้จ่ายบอล (ใช้ข้อมูลที่มีอยู่แล้ว ไม่ดึงเพิ่ม) */
+function tsEvRow(parent, e, m) {
+  var type = String(e.type || '').toLowerCase(), isAway = !!(e.team && m.away && e.team === m.away),
+      side = isAway ? tsTeam(m.away, true) : tsTeam(m.home, false), row, who, icon, txt, assist;
+  row = tsEl(parent, 'div', '', 'fb-ev ' + (isAway ? 'ev-away' : 'ev-home'));
+  row.style.borderColor = '#' + tsHex(side[0]);
+  if (type === 'goal' || type.indexOf('goal') === 0) { icon = '\u26BD'; }
+  else if (type.indexOf('yellow') !== -1) { icon = '<span class="fb-card y"></span>'; }
+  else if (type.indexOf('red') !== -1) { icon = '<span class="fb-card r"></span>'; }
+  else if (type.indexOf('substitution') !== -1) { icon = '\uD83D\uDD01'; }
+  else { icon = '\u2022'; }
+  txt = (e.time ? e.time + "' " : '') + (e.player || '');
+  who = document.createElement('span');
+  who.className = 'ev-who';
+  if (!isAway) { who.innerHTML = icon + ' '; }
+  who.appendChild(document.createTextNode(txt));
+  if (isAway) { who.appendChild(document.createTextNode(' ')); who.insertAdjacentHTML('beforeend', icon); }
+  row.appendChild(who);
+  assist = (type === 'goal' || type.indexOf('goal') === 0) && e.assist ? e.assist : '';
+  if (assist) {
+    tsEl(row, 'div', '\u2190 ' + assist, 'ev-assist');
+  }
+}
 function tsMatchCard(parent, m) {
   var hc = tsTeam(m.home, false), ac = tsTeam(m.away, true), card, t, tr, c, live = !!TS_LIVE[m.status], card2 = null;
   card = tsEl(parent, 'div', '', 'card np-item');
@@ -261,8 +284,7 @@ function tsMatchCard(parent, m) {
         if (!d || !d.events) { tsEl(card2, 'div', 'ไม่มีข้อมูลเหตุการณ์', 'mu'); return; }
         if (!d.events.length) { tsEl(card2, 'div', 'ไม่มีเหตุการณ์', 'mu'); return; }
         for (var j = 0; j < d.events.length; j++) {
-          var e = d.events[j];
-          tsEl(card2, 'div', e.time + "' " + e.type + ' ' + (e.player || '') + ' (' + (e.team || '') + ')', 'ev');
+          tsEvRow(card2, d.events[j], m);
         }
       });
     };
