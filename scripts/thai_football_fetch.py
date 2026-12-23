@@ -155,10 +155,7 @@ def main():
                 record(m, g)
 
     if not active:
-        log("ไม่มีคู่ในช่วงแข่ง")
-        save("alerts.json", alerts[-200:])
-        save("live.json", {"updated_at": now.isoformat(), "matches": [], "alerts": alerts[-50:]})
-        return
+        log("ไม่มีคู่ในช่วงแข่ง")  # ยังคงเขียนรายการวันนี้ (รวมคู่ที่จบแล้ว) เพื่อให้หน้าเว็บเห็นผลและดึงรายละเอียด
 
     for mid, s in active.items():
         status = s["status"]
