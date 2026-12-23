@@ -1,0 +1,24 @@
+name: Thai football API probe
+# ทดสอบ endpoint ด้วยมือเท่านั้น ไม่ตั้งเวลา ไม่เขียนข้อมูล
+on:
+  workflow_dispatch:
+    inputs:
+      check_date:
+        description: "วันที่ที่มีแมตช์ไทย (YYYY-MM-DD) เว้นว่าง = วันนี้"
+        required: false
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Probe
+        env:
+          HIGHLIGHTLY_API_KEY: ${{ secrets.HIGHLIGHTLY_API_KEY }}
+          CHECK_DATE: ${{ inputs.check_date }}
+        run: python scripts/thai_football_probe.py "$CHECK_DATE"
