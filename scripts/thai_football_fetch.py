@@ -92,7 +92,7 @@ def check(date):
 def record(m, group):
     s = st["matches"].setdefault(str(m["id"]), {"sent": []})
     s.update(group=group, date=m["date"], league=m["league"]["name"], home=m["homeTeam"]["name"],
-             away=m["awayTeam"]["name"], home_logo=m["homeTeam"].get("logo"), away_logo=m["awayTeam"].get("logo"),
+             away=m["awayTeam"]["name"], league_id=m["league"].get("id"), season=m["league"].get("season"), home_logo=m["homeTeam"].get("logo"), away_logo=m["awayTeam"].get("logo"),
              status=m["state"]["description"],
              score=m["state"]["score"].get("current") or "0 - 0", clock=m["state"].get("clock"))
 
@@ -178,10 +178,53 @@ def main():
         s["last"] = [status, s["score"]]
 
     save("alerts.json", alerts[-200:])
-    public = [{k: v.get(k) for k in ("date", "league", "home", "away", "home_logo", "away_logo", "status", "score", "clock")}
+    public = [{k: v.get(k) for k in ("id", "date", "league", "home", "away", "home_logo", "away_logo", "status", "score", "clock")}
               for v in st["matches"].values()]
     save("live.json", {"updated_at": now.isoformat(), "matches": sorted(public, key=lambda x: x["date"]),
                        "alerts": alerts[-50:]})
+    try:
+        extras()
+    except Exception as e:
+        log(f"extras ERROR {type(e).__name__}: {e}")
+
+
+def extras():
+    # ตารางคะแนนวันละครั้ง และรายละเอียดคู่ที่จบแล้ว (ประตู ไลน์อัพ) เก็บเป็นไฟล์แยก
+    # ห่อด้วย try ใน main เพื่อไม่ให้กระทบการแจ้งเตือนเดิม
+    td = str(now.astimezone(TH).date())
+    league = next((v for v in st["matches"].values() if v.get("league_id")), None)
+    if league and st.get("standings_day") != td:
+        lid, season = league["league_id"], league.get("season")
+        data = api("/standings", leagueId=lid, season=season)
+        rows = []
+        for g in data.get("groups", []):
+            for r in g.get("standings", []):
+                h, a = r.get("home", {}), r.get("away", {})
+                w = h.get("wins", 0) + a.get("wins", 0)
+                d = h.get("draws", 0) + a.get("draws", 0)
+                gf = h.get("scoredGoals", 0) + a.get("scoredGoals", 0)
+                ga = h.get("receivedGoals", 0) + a.get("receivedGoals", 0)
+                rows.append({"team": r["team"]["name"], "logo": r["team"].get("logo"),
+                             "played": h.get("games", 0) + a.get("games", 0), "won": w, "drawn": d,
+                             "lost": h.get("loses", 0) + a.get("loses", 0), "gf": gf, "ga": ga,
+                             "gd": gf - ga, "points": 3 * w + d})
+        rows.sort(key=lambda x: (-x["points"], -x["gd"], -x["gf"]))
+        save("standings.json", {"updated_at": now.isoformat(), "table": rows})
+        st["standings_day"] = td
+    os.makedirs(path("detail"), exist_ok=True)
+    for mid, v in st["matches"].items():
+        if not v["status"].startswith("Finished"):
+            continue
+        fp = os.path.join("detail", mid + ".json")
+        if os.path.exists(path(fp)):
+            continue
+        md = api("/matches/" + mid)
+        md = md[0] if isinstance(md, list) and md else (md if isinstance(md, dict) else {})
+        events = [{"time": e.get("time"), "type": e.get("type"), "player": e.get("player"),
+                   "assist": e.get("assist"), "team": (e.get("team") or {}).get("name")}
+                  for e in md.get("events", []) if e.get("type")]
+        lineups = api("/lineups/" + mid)
+        save(fp, {"id": mid, "events": events, "lineups": lineups})
 
 
 os.makedirs(DATA, exist_ok=True)
