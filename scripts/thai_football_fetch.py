@@ -109,6 +109,11 @@ def main():
             if str(m["id"]) in active:
                 record(m, g)
 
+    if not active:
+        save("alerts.json", alerts[-200:])
+        save("live.json", {"updated_at": now.isoformat(), "matches": [], "alerts": alerts[-50:]})
+        return
+
     for mid, s in active.items():
         status = s["status"]
         started = status in LIVE or (status in DONE and status not in ("Cancelled", "Postponed"))
@@ -119,8 +124,7 @@ def main():
             alert(mid, s, "kickoff", "🟢 เริ่มแข่ง")
         if status == "Half time":
             alert(mid, s, "half", "⏸️ พักครึ่ง")
-        # ประหยัดโควตา: ถ้าใช้ไปมากแล้ว ดึงเหตุการณ์เฉพาะตอนสกอร์หรือสถานะเปลี่ยน
-        if changed or st["calls"] < 70:
+        if changed:  # เรียกเหตุการณ์เฉพาะตอนสกอร์หรือสถานะเปลี่ยน
             seen = {}
             for e in api(f"/events/{mid}"):
                 icon = {"Goal": "⚽ ประตู", "Penalty": "⚽ จุดโทษเข้", "Own Goal": "⚽ เข้าประตูตัวเอง",

@@ -1,12 +1,13 @@
 name: Thai football alerts
-# ดึงผลบอลไทยจาก Highlightly ทุก 10 นาที เก็บผลใน branch thai-football-data
+# ดึงผลบอลไทยจาก Highlightly ทุก 15 นาที เก็บผลใน branch thai-football-data
 # ==== ตั้งค่า (แก้ตรงนี้) ====
-# ความถี่: แก้บรรทัด cron ด้านล่าง (ค่า */10 = ทุก 10 นาที)
+# ความถี่: แก้บรรทัด cron ด้านล่าง (ค่า */15 = ทุก 15 นาที)
+# ตอนเช้า (รอบแรกของวัน) ดึงตารางวันนี้ 1 ครั้ง ช่วงแข่งดึงรายการทุกรอบ เหตุการณ์ดึงเฉพาะตอนสกอร์เปลี่ยน
 # ก่อนใช้งาน: สร้าง branch thai-football-data (ว่างๆ) และตั้ง secret HIGHLIGHTLY_API_KEY
 # ==========================
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       check_date:
