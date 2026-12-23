@@ -1,0 +1,426 @@
+{
+ "id": "1360000904",
+ "events": [
+  {
+   "time": "33",
+   "type": "Yellow Card",
+   "player": "Gustavo Apis Pascoal De Farias",
+   "assist": null,
+   "team": "Sukhothai FC"
+  },
+  {
+   "time": "42",
+   "type": "Goal",
+   "player": "Anthony Belmonte",
+   "assist": "Waris Choolthong",
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "45+1",
+   "type": "Yellow Card",
+   "player": "Saharat Pongsuwan",
+   "assist": null,
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "45",
+   "type": "Substitution",
+   "player": "Murilo De Souza Felisberto",
+   "assist": null,
+   "team": "Sukhothai FC"
+  },
+  {
+   "time": "51",
+   "type": "Yellow Card",
+   "player": "Anthony Belmonte",
+   "assist": null,
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "58",
+   "type": "Substitution",
+   "player": "Lucas Andersen",
+   "assist": null,
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "58",
+   "type": "Substitution",
+   "player": "Ashley Mark Coffey",
+   "assist": null,
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "77",
+   "type": "Substitution",
+   "player": "Saharat Pongsuwan",
+   "assist": null,
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "82",
+   "type": "Substitution",
+   "player": "Alberto Moreira·Gouvea",
+   "assist": null,
+   "team": "Sukhothai FC"
+  },
+  {
+   "time": "82",
+   "type": "Substitution",
+   "player": "Surawich Logarwit",
+   "assist": null,
+   "team": "Sukhothai FC"
+  },
+  {
+   "time": "85",
+   "type": "Substitution",
+   "player": "Raniel Santana De Vasconcelos",
+   "assist": null,
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "86",
+   "type": "Substitution",
+   "player": "Waris Choolthong",
+   "assist": null,
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "88",
+   "type": "Substitution",
+   "player": "Saringkan Promsupa",
+   "assist": null,
+   "team": "Sukhothai FC"
+  },
+  {
+   "time": "90",
+   "type": "Yellow Card",
+   "player": "Edin Osmanović",
+   "assist": null,
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "90+3",
+   "type": "Yellow Card",
+   "player": "Nathan Palafoz",
+   "assist": null,
+   "team": "Sukhothai FC"
+  }
+ ],
+ "lineups": {
+  "homeTeam": {
+   "formation": "4-2-3-1",
+   "substitutes": [
+    {
+     "name": "N. Jandke",
+     "number": 20,
+     "position": "Midfielder",
+     "id": 89779550
+    },
+    {
+     "name": "Barreto",
+     "number": 10,
+     "position": "Midfielder",
+     "id": 91598689
+    },
+    {
+     "name": "A. Jantrapho",
+     "number": 14,
+     "position": "Midfielder",
+     "id": 69729415
+    },
+    {
+     "name": "S. Kanlayanabandit",
+     "number": 4,
+     "position": "Defender",
+     "id": 7885451
+    },
+    {
+     "name": "P. Khamphaeng",
+     "number": 19,
+     "position": "Forward",
+     "id": 25427528
+    },
+    {
+     "name": "N. Naengwongsa",
+     "number": 25,
+     "position": "Goalkeeper",
+     "id": 89778101
+    },
+    {
+     "name": "Luan",
+     "number": 70,
+     "position": "Defender",
+     "id": 33358871
+    },
+    {
+     "name": "W. Sawatlakhorn",
+     "number": 3,
+     "position": "Defender",
+     "id": 7948402
+    },
+    {
+     "name": "Yan Victor",
+     "number": 5,
+     "position": "Defender",
+     "id": 105323778
+    },
+    {
+     "name": "C. Srinawong",
+     "number": 12,
+     "position": "Forward",
+     "id": 7889154
+    },
+    {
+     "name": "T. Thumporn",
+     "number": 27,
+     "position": "Defender",
+     "id": 25444755
+    },
+    {
+     "name": "Jefferson",
+     "number": 94,
+     "position": "Forward",
+     "id": 18098486
+    }
+   ],
+   "initialLineup": [
+    [
+     {
+      "name": "K. Saensuk",
+      "number": 99,
+      "position": "Goalkeeper",
+      "id": 20974912
+     }
+    ],
+    [
+     {
+      "name": "Jirawat Thongsaengphrao",
+      "number": 2,
+      "position": "Defender",
+      "id": null
+     },
+     {
+      "name": "Cláudio",
+      "number": 93,
+      "position": "Defender",
+      "id": 12943910
+     },
+     {
+      "name": "S. Promsupa",
+      "number": 15,
+      "position": "Defender",
+      "id": 7948080
+     },
+     {
+      "name": "S. Logarwit",
+      "number": 6,
+      "position": "Defender",
+      "id": 7944538
+     }
+    ],
+    [
+     {
+      "name": "Murilo",
+      "number": 80,
+      "position": "Midfielder",
+      "id": 90740559
+     },
+     {
+      "name": "Gustavo Apis",
+      "number": 11,
+      "position": "Midfielder",
+      "id": 99968596
+     }
+    ],
+    [
+     {
+      "name": "Rhuan da Silveira Castro",
+      "number": 28,
+      "position": "Midfielder",
+      "id": null
+     },
+     {
+      "name": "R. Arunyapairot",
+      "number": 8,
+      "position": "Midfielder",
+      "id": 7922481
+     },
+     {
+      "name": "A. Moreira",
+      "number": 7,
+      "position": "Midfielder",
+      "id": 100796941
+     }
+    ],
+    [
+     {
+      "name": "Nathan Palafoz",
+      "number": 9,
+      "position": "Forward",
+      "id": 28912051
+     }
+    ]
+   ],
+   "id": 2369117,
+   "logo": "https://highlightly.net/soccer/images/teams/2369117.png",
+   "name": "Sukhothai FC"
+  },
+  "awayTeam": {
+   "formation": "4-3-3",
+   "substitutes": [
+    {
+     "name": "P. Tanthatemee",
+     "number": 25,
+     "position": "Defender",
+     "id": 7927794
+    },
+    {
+     "name": "Thunwisit Taman",
+     "number": 97,
+     "position": "Defender",
+     "id": null
+    },
+    {
+     "name": "C. Songkrasin",
+     "number": 18,
+     "position": "Midfielder",
+     "id": 5312027
+    },
+    {
+     "name": "T. Siripala",
+     "number": 39,
+     "position": "Midfielder",
+     "id": 7940352
+    },
+    {
+     "name": "A. Pumwisat",
+     "number": 8,
+     "position": "Midfielder",
+     "id": 53601884
+    },
+    {
+     "name": "F. Kaufmann",
+     "number": 37,
+     "position": "Midfielder",
+     "id": 4251842
+    },
+    {
+     "name": "L. James",
+     "number": 4,
+     "position": "Midfielder",
+     "id": 31976203
+    },
+    {
+     "name": "P. Gustavsson",
+     "number": 11,
+     "position": "Forward",
+     "id": 36504650
+    },
+    {
+     "name": "E. Dolah",
+     "number": 17,
+     "position": "Defender",
+     "id": 7870800
+    },
+    {
+     "name": "Matheus",
+     "number": 22,
+     "position": "Forward",
+     "id": 65868474
+    },
+    {
+     "name": "P. Chaiwarangkun",
+     "number": 90,
+     "position": "Forward",
+     "id": 101473141
+    },
+    {
+     "name": "I. Waewdee",
+     "number": 13,
+     "position": "Goalkeeper",
+     "id": 69490330
+    }
+   ],
+   "initialLineup": [
+    [
+     {
+      "name": "S. Anuin",
+      "number": 28,
+      "position": "Goalkeeper",
+      "id": 7878045
+     }
+    ],
+    [
+     {
+      "name": "S. Pongsuwan",
+      "number": 24,
+      "position": "Defender",
+      "id": 9688973
+     },
+     {
+      "name": "E. Osmanović",
+      "number": 50,
+      "position": "Defender",
+      "id": 19670007
+     },
+     {
+      "name": "C. Buaphan",
+      "number": 15,
+      "position": "Defender",
+      "id": 53569040
+     },
+     {
+      "name": "W. Choolthong",
+      "number": 48,
+      "position": "Defender",
+      "id": 56460117
+     }
+    ],
+    [
+     {
+      "name": "S. Yooyen",
+      "number": 6,
+      "position": "Midfielder",
+      "id": 7950978
+     },
+     {
+      "name": "K. Kaman",
+      "number": 5,
+      "position": "Midfielder",
+      "id": 7909118
+     },
+     {
+      "name": "A. Belmonte",
+      "number": 26,
+      "position": "Midfielder",
+      "id": 1775340
+     }
+    ],
+    [
+     {
+      "name": "L. Andersen",
+      "number": 10,
+      "position": "Forward",
+      "id": 2531074
+     },
+     {
+      "name": "A. Coffey",
+      "number": 19,
+      "position": "Forward",
+      "id": 32030943
+     },
+     {
+      "name": "Raniel",
+      "number": 7,
+      "position": "Forward",
+      "id": 1627542
+     }
+    ]
+   ],
+   "id": 2357203,
+   "logo": "https://highlightly.net/soccer/images/teams/2357203.png",
+   "name": "Bangkok Glass"
+  }
+ }
+}

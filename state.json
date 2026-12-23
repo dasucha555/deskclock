@@ -1,45 +1,55 @@
 {
  "utc_day": "2026-12-23",
- "calls": 21,
+ "calls": 29,
  "matches": {
   "1360001755": {
    "sent": [
     "kickoff",
     "Goal|10|William Gabriel Weidersjö|1",
-    "Goal|29|Stefan Schimmer|1"
+    "Goal|29|Stefan Schimmer|1",
+    "full"
    ],
    "group": "TH",
    "date": "2026-12-23T12:00:00.000Z",
    "league": "Thai League 1",
    "home": "Uthai Thani",
    "away": "Buriram United",
-   "status": "First half",
+   "status": "Finished",
    "score": "1 - 1",
-   "clock": 38,
+   "clock": 90,
    "last": [
-    "First half",
+    "Finished",
     "1 - 1"
-   ]
+   ],
+   "league_id": 252680,
+   "season": 2026,
+   "home_logo": "https://highlightly.net/soccer/images/teams/8585672.png",
+   "away_logo": "https://highlightly.net/soccer/images/teams/2366564.png"
   },
   "1360000904": {
    "sent": [
     "kickoff",
     "Yellow Card|33|Gustavo Apis Pascoal De Farias|1",
     "Goal|42|Anthony Belmonte|1",
-    "Yellow Card|45+1|Saharat Pongsuwan|1"
+    "Yellow Card|45+1|Saharat Pongsuwan|1",
+    "full"
    ],
    "group": "TH",
    "date": "2026-12-23T11:30:00.000Z",
    "league": "Thai League 1",
    "home": "Sukhothai FC",
    "away": "Bangkok Glass",
-   "status": "Second half",
+   "status": "Finished",
    "score": "0 - 1",
-   "clock": 50,
+   "clock": 90,
    "last": [
-    "Second half",
+    "Finished",
     "0 - 1"
-   ]
+   ],
+   "league_id": 252680,
+   "season": 2026,
+   "home_logo": "https://highlightly.net/soccer/images/teams/2369117.png",
+   "away_logo": "https://highlightly.net/soccer/images/teams/2357203.png"
   },
   "1360000053": {
    "sent": [
@@ -47,21 +57,28 @@
     "Goal|48|Ricardo Gué Rosa Cardoso|1",
     "Yellow Card|75|Kannarin Thawornsak|1",
     "Yellow Card|77|Gabriel Bernard|1",
-    "Goal|80|Andros Townsend|1"
+    "Goal|80|Andros Townsend|1",
+    "score|2 - 0",
+    "full"
    ],
    "group": "TH",
    "date": "2026-12-23T11:00:00.000Z",
    "league": "Thai League 1",
    "home": "Rasi Salai United",
    "away": "Prachuap",
-   "status": "Second half",
-   "score": "1 - 1",
-   "clock": 83,
+   "status": "Finished",
+   "score": "2 - 0",
+   "clock": 90,
    "last": [
-    "Second half",
-    "1 - 1"
-   ]
+    "Finished",
+    "2 - 0"
+   ],
+   "league_id": 252680,
+   "season": 2026,
+   "home_logo": null,
+   "away_logo": "https://highlightly.net/soccer/images/teams/2375925.png"
   }
  },
- "planned": "2026-12-23"
+ "planned": "2026-12-23",
+ "standings_day": "2026-12-23"
 }
