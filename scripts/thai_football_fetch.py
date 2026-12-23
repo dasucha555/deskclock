@@ -176,8 +176,8 @@ def main():
         s["last"] = [status, s["score"]]
 
     save("alerts.json", alerts[-200:])
-    public = [{k: v.get(k) for k in ("id", "date", "league", "home", "away", "home_logo", "away_logo", "status", "score", "clock")}
-              for v in st["matches"].values()]
+    public = [{k: (int(mid) if k == "id" else v.get(k)) for k in ("id", "date", "league", "home", "away", "home_logo", "away_logo", "status", "score", "clock")}
+              for mid, v in st["matches"].items()]
     save("live.json", {"updated_at": now.isoformat(), "matches": sorted(public, key=lambda x: x["date"]),
                        "alerts": alerts[-50:]})
     try:
