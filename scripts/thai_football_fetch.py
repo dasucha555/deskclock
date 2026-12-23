@@ -92,8 +92,28 @@ def check(date):
 def record(m, group):
     s = st["matches"].setdefault(str(m["id"]), {"sent": []})
     s.update(group=group, date=m["date"], league=m["league"]["name"], home=m["homeTeam"]["name"],
-             away=m["awayTeam"]["name"], status=m["state"]["description"],
+             away=m["awayTeam"]["name"], home_logo=m["homeTeam"].get("logo"), away_logo=m["awayTeam"].get("logo"),
+             status=m["state"]["description"],
              score=m["state"]["score"].get("current") or "0 - 0", clock=m["state"].get("clock"))
+
+
+def archive(date, found):
+    # เก็บผลรายวันไว้ที่ days/YYYY-MM-DD.json รวมกับของเดิม (ไม่เรียก API เพิ่ม)
+    os.makedirs(path("days"), exist_ok=True)
+    fp = os.path.join("days", date + ".json")
+    try:
+        with open(path(fp), encoding="utf-8") as f:
+            old = {x["id"]: x for x in json.load(f)}
+    except FileNotFoundError:
+        old = {}
+    for m in found:
+        old[m["id"]] = {"id": m["id"], "date": m["date"], "league": m["league"]["name"],
+                        "home": m["homeTeam"]["name"], "away": m["awayTeam"]["name"],
+                        "home_logo": m["homeTeam"].get("logo"), "away_logo": m["awayTeam"].get("logo"),
+                        "score": m["state"]["score"].get("current") or "0 - 0",
+                        "status": m["state"]["description"]}
+    with open(path(fp), "w", encoding="utf-8") as f:
+        json.dump(sorted(old.values(), key=lambda x: x["date"]), f, ensure_ascii=False, indent=1)
 
 
 def due(s):
@@ -114,9 +134,12 @@ def main():
     today = str(now.astimezone(TH).date())
     if st.get("planned") != today:
         st["matches"] = {k: v for k, v in st["matches"].items() if due(v)}
+        found_today = []
         for g in ["TH"] + INTL:
             for m in matches(g, today):
                 record(m, g)
+                found_today.append(m)
+        archive(today, found_today)
         st["planned"] = today
         log(f"วางแผนวัน {today}: {len(st['matches'])} คู่")
 
@@ -124,7 +147,9 @@ def main():
     days = {(v["group"], str(datetime.fromisoformat(v["date"].replace("Z", "+00:00")).astimezone(TH).date()))
             for v in active.values()}
     for g, d in days:
-        for m in matches(g, d):
+        found = matches(g, d)
+        archive(d, found)
+        for m in found:
             if str(m["id"]) in active:
                 record(m, g)
 
@@ -153,7 +178,7 @@ def main():
         s["last"] = [status, s["score"]]
 
     save("alerts.json", alerts[-200:])
-    public = [{k: v[k] for k in ("date", "league", "home", "away", "status", "score", "clock")}
+    public = [{k: v.get(k) for k in ("date", "league", "home", "away", "home_logo", "away_logo", "status", "score", "clock")}
               for v in st["matches"].values()]
     save("live.json", {"updated_at": now.isoformat(), "matches": sorted(public, key=lambda x: x["date"]),
                        "alerts": alerts[-50:]})
