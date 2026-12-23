@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 BASE = os.environ.get("API_BASE", "https://soccer.highlightly.net")
 DATA = os.environ.get("DATA_DIR", "data")
 TH = timezone(timedelta(hours=7))
+DETAIL_BUDGET = 85  # ดึงรายละเอียดคู่จบเกมได้ต่อเมื่อใช้ไม่เกินนี้ในวันนั้น
 CAP = 95  # เพดานเรียก API ต่อวัน (โควตาฟรี 100/วัน เผื่อไว้ 5)
 INTL = [  # ลีกยุโรป/เอเชียที่เอาเฉพาะคู่ที่มีทีมไทย
     "AFC Champions League Elite", "AFC Champions League Two", "ASEAN Club Championship"]
@@ -215,6 +216,9 @@ def extras():
     for mid, v in st["matches"].items():
         if not v["status"].startswith("Finished"):
             continue
+        if st["calls"] >= DETAIL_BUDGET:  # กันชน: ถ้าใช้โควตาไปมากแล้ว ข้ามไปก่อนเพื่อไม่ให้การแจ้งเตือนหยุด
+            log("ข้ามรายละเอียดคู่ เพราะใกล้เพดานโควตา")
+            break
         fp = os.path.join("detail", mid + ".json")
         if os.path.exists(path(fp)):
             continue
@@ -223,8 +227,7 @@ def extras():
         events = [{"time": e.get("time"), "type": e.get("type"), "player": e.get("player"),
                    "assist": e.get("assist"), "team": (e.get("team") or {}).get("name")}
                   for e in md.get("events", []) if e.get("type")]
-        lineups = api("/lineups/" + mid)
-        save(fp, {"id": mid, "events": events, "lineups": lineups})
+        save(fp, {"id": mid, "events": events})
 
 
 os.makedirs(DATA, exist_ok=True)
