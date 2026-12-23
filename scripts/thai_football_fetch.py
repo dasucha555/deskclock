@@ -92,7 +92,7 @@ def check(date):
 
 def record(m, group):
     s = st["matches"].setdefault(str(m["id"]), {"sent": []})
-    s.update(group=group, date=m["date"], league=m["league"]["name"], home=m["homeTeam"]["name"],
+    s.update(id=m["id"], group=group, date=m["date"], league=m["league"]["name"], home=m["homeTeam"]["name"],
              away=m["awayTeam"]["name"], league_id=m["league"].get("id"), season=m["league"].get("season"), home_logo=m["homeTeam"].get("logo"), away_logo=m["awayTeam"].get("logo"),
              status=m["state"]["description"],
              score=m["state"]["score"].get("current") or "0 - 0", clock=m["state"].get("clock"))
