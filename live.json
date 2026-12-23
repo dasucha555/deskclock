@@ -1,41 +1,29 @@
 {
- "updated_at": "2026-12-23T14:40:53.544564+00:00",
+ "updated_at": "2026-12-23T19:43:05.945168+00:00",
  "matches": [
   {
-   "id": 1360000053,
-   "date": "2026-12-23T11:00:00.000Z",
+   "id": 1360002606,
+   "date": "2026-12-24T11:00:00.000Z",
    "league": "Thai League 1",
-   "home": "Rasi Salai United",
-   "away": "Prachuap",
+   "home": "Pattani",
+   "away": "Chonburi FC",
    "home_logo": null,
-   "away_logo": "https://highlightly.net/soccer/images/teams/2375925.png",
-   "status": "Finished",
-   "score": "2 - 0",
-   "clock": 90
+   "away_logo": "https://highlightly.net/soccer/images/teams/2359756.png",
+   "status": "Not started",
+   "score": "0 - 0",
+   "clock": null
   },
   {
-   "id": 1360000904,
-   "date": "2026-12-23T11:30:00.000Z",
+   "id": 1360003457,
+   "date": "2026-12-24T12:00:00.000Z",
    "league": "Thai League 1",
-   "home": "Sukhothai FC",
-   "away": "Bangkok Glass",
-   "home_logo": "https://highlightly.net/soccer/images/teams/2369117.png",
-   "away_logo": "https://highlightly.net/soccer/images/teams/2357203.png",
-   "status": "Finished",
-   "score": "0 - 1",
-   "clock": 90
-  },
-  {
-   "id": 1360001755,
-   "date": "2026-12-23T12:00:00.000Z",
-   "league": "Thai League 1",
-   "home": "Uthai Thani",
-   "away": "Buriram United",
-   "home_logo": "https://highlightly.net/soccer/images/teams/8585672.png",
-   "away_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
-   "status": "Finished",
-   "score": "1 - 1",
-   "clock": 90
+   "home": "Lamphun Warrior",
+   "away": "Ratchaburi",
+   "home_logo": null,
+   "away_logo": "https://highlightly.net/soccer/images/teams/2363160.png",
+   "status": "Not started",
+   "score": "0 - 0",
+   "clock": null
   }
  ],
  "alerts": [
