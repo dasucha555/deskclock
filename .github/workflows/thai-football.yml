@@ -1,13 +1,14 @@
 name: Thai football alerts
-# ดึงผลบอลไทยจาก Highlightly ทุก 5 นาที เก็บผลใน branch thai-football-data
+# ดึงผลบอลไทยจาก Highlightly เก็บผลใน branch thai-football-data
+# ใช้งานเดียววนดึงเองทุก 5 นาที แล้วสั่งเปิดรอบใหม่ต่อ (เหมือน scores.yml/news.yml)
+# เหตุผล: cron ของ GitHub ถูกข้ามบ่อย ทำให้ข้อมูลค้างช่วงแข่ง cron ด้านล่างเป็นแค่ตัวสำรอง
 # ==== ตั้งค่า (แก้ตรงนี้) ====
-# ความถี่: แก้บรรทัด cron ด้านล่าง (ค่า */5 = ทุก 5 นาที)
-# ตอนเช้า (รอบแรกของวัน) ดึงตารางวันนี้ 1 ครั้ง ช่วงแข่งดึงรายการทุกรอบ ไม่เรียกเหตุการณ์รายคู่
+# ความถี่ดึงข้อมูล: แก้ค่า INTERVAL ด้านล่าง (300 = 5 นาที)
 # ก่อนใช้งาน: สร้าง branch thai-football-data (ว่างๆ) และตั้ง secret HIGHLIGHTLY_API_KEY
 # ==========================
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/30 * * * *"   # สำรองไว้เริ่มใหม่ ถ้าการวนขาดตอน (รอบที่วนอยู่แล้วจะถูกข้ามด้วย concurrency)
   workflow_dispatch:
     inputs:
       check_date:
@@ -15,12 +16,14 @@ on:
         required: false
 permissions:
   contents: write
+  actions: write   # ใช้สั่งเปิดรอบถัดไป
 concurrency:
   group: thai-football
+  cancel-in-progress: false
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Previous data
@@ -31,19 +34,44 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Fetch
+      # ตรวจความครอบคลุมครั้งเดียวแล้วจบ ไม่วน
+      - name: Check coverage
+        if: inputs.check_date != ''
         env:
           HIGHLIGHTLY_API_KEY: ${{ secrets.HIGHLIGHTLY_API_KEY }}
           CHECK_DATE: ${{ inputs.check_date }}
+          DATA_DIR: data
+        run: python scripts/thai_football_fetch.py --check "$CHECK_DATE"
+      # ดึงทันที 1 รอบ แล้วดึงต่อทุก 5 นาที จนครบราว 5.5 ชม.
+      - name: Fetch and publish in a loop
+        if: inputs.check_date == ''
+        env:
+          HIGHLIGHTLY_API_KEY: ${{ secrets.HIGHLIGHTLY_API_KEY }}
+          DATA_DIR: data
         run: |
-          if [ -n "$CHECK_DATE" ]; then python scripts/thai_football_fetch.py --check "$CHECK_DATE"
-          else python scripts/thai_football_fetch.py; fi
-      - name: Commit data
-        run: |
-          cd data
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if ! git diff --staged --quiet; then
-            git commit -m "update thai football data" && git push
-          fi
+          INTERVAL=300
+          publish() (
+            cd data &&
+            git config user.name "github-actions[bot]" &&
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com" &&
+            git add -A &&
+            if ! git diff --staged --quiet; then
+              git commit -qm "update thai football data" && git push -q
+            fi
+          )
+          SECONDS=0
+          while true; do
+            if python scripts/thai_football_fetch.py; then
+              publish || echo "::warning::บันทึกข้อมูลไม่สำเร็จ จะลองใหม่รอบหน้า"
+            else
+              echo "::warning::รอบนี้ดึงข้อมูลไม่สำเร็จ จะลองใหม่รอบหน้า"
+            fi
+            wait=$(( INTERVAL - (SECONDS % INTERVAL) ))
+            if (( SECONDS + wait > 19800 )); then break; fi
+            sleep "$wait"
+          done
+      - name: Start next run
+        if: inputs.check_date == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run thai-football.yml --ref main
