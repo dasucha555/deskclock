@@ -102,7 +102,7 @@ function tsAlertCell(tr, bg, ink) {
 function tsShowAlert(a) {
   var box = TS.alertBox, wrap, t, tr, c, hc, ac, label, flashCell = null, sideColor, flashTo, flashInk, flashOn = false, n = 0, timer;
   if (!box) { return; }
-  wrap = tsEl(box, 'div', '', 'card np-item ts-alert');
+  wrap = tsEl(box, 'div', '', 'fb-bar big-panel fb-one fb-plain');
   wrap.style.padding = '0';
   wrap.style.overflow = 'hidden';
   wrap.style.cursor = 'pointer';
@@ -181,7 +181,7 @@ function tsCheckAlerts(d) {
 
 /* ---------- แมตช์: จัดกลุ่มเหมือนหน้ากีฬา (แถบหัวสี + การ์ด) ---------- */
 function tsHead(parent, text, g) {
-  return tsEl(parent, 'div', text, 'np-gh np-h' + g);
+  return tsEl(parent, 'div', text, 'fb-head');
 }
 /* ปุ่มเลือก: ไฮไลต์ตัวที่เลือก */
 function tsBtn(parent, label, on, fn) {
@@ -207,17 +207,25 @@ function tsLoadView() {
   } catch (e) {}
 }
 function tsPaintTabs() {
-  var i, id, box = TS.tabBox, row;
+  var i, box = TS.tabBox, row, b;
   if (!box) { return; }
   box.innerHTML = '';
-  row = tsEl(box, 'div', '');
+  box.className = 'fb-tabs';
   for (i = 0; i < TS_TABS.length; i++) {
-    (function (t) { tsBtn(row, t[1], TS.tab === t[0], function () { TS.tab = t[0]; tsSaveView(); tsPaintTabs(); tsPaintBody(); }); })(TS_TABS[i]);
+    (function (t) {
+      b = tsEl(box, 'button', t[1], 'btn' + (TS.tab === t[0] ? ' btn-p' : ''));
+      b.type = 'button';
+      b.onclick = function () { TS.tab = t[0]; tsSaveView(); tsPaintTabs(); tsPaintBody(); };
+    })(TS_TABS[i]);
   }
-  row = tsEl(box, 'div', '');
-  tsEl(row, 'span', 'คอลัมน์ ', 'mu');
+  row = tsEl(box, 'span', '', 'fb-colbtns');
+  row.appendChild(document.createTextNode('คอลัมน์ '));
   for (i = 1; i <= 3; i++) {
-    (function (n) { tsBtn(row, String(n), TS.cols === n, function () { TS.cols = n; tsSaveView(); tsPaintTabs(); tsPaintBody(); }); })(i);
+    (function (n) {
+      b = tsEl(row, 'button', String(n), 'btn' + (TS.cols === n ? ' btn-p' : ''));
+      b.type = 'button';
+      b.onclick = function () { TS.cols = n; tsSaveView(); tsPaintTabs(); tsPaintBody(); };
+    })(i);
   }
 }
 function tsPaintTableToggle() {
@@ -283,46 +291,56 @@ function tsEvRow(parent, e, m) {
     tsEl(row, 'div', '\u2190 ' + assist, 'ev-assist');
   }
 }
+
+/* ---------- รูปแบบการแสดงผลเดียวกับหน้ากีฬา (คลาส fb-* จาก style.css) ---------- */
+function tsEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+/* โลโก้: วงสีทีม + ตัวย่อ แล้วทับด้วยรูปโลโก้ (เหมือน fbLogo ของหน้ากีฬา) */
+function tsLogoHtml(url, name, color) {
+  var c = '#' + tsHex(color), ab = String(name || '?').replace(/[^A-Za-z0-9\u0E00-\u0E7F]/g, '').substr(0, 3).toUpperCase();
+  var img = url ? '<img alt="" src="' + tsEsc(url) + '" onerror="this.style.display=\'none\'">' : '';
+  return '<span class="fb-logo" style="background:' + c + ';color:' + tsInk(color) + ';"><i>' + tsEsc(ab) + '</i>' + img + '</span>';
+}
+/* บรรทัดทีม: เหย้าซ้าย เยือนขวา สกอร์กลาง (เหมือน fbLineHtml) */
+function tsLineHtml(m, hc, ac, stk) {
+  var sc = m.status === 'Not started' ? 'vs' : (m.score || '');
+  var hl = tsLogoHtml(m.home_logo, m.home, hc[0]), al = tsLogoHtml(m.away_logo, m.away, ac[0]);
+  var hr = tsRankTag(m.home), ar = tsRankTag(m.away), hrHtml = hr ? '<span></span>' : '', arHtml = ar ? '<span></span>' : '';
+  if (stk) {
+    return '<table class="fb-line fb-stk"><tr><td class="fb-sh">' + hl + '<div class="fb-nm">' + tsEsc(m.home) + '</div></td><td class="fb-s">' + tsEsc(sc) +
+           '</td><td class="fb-sa">' + al + '<div class="fb-nm">' + tsEsc(m.away) + '</div></td></tr></table>';
+  }
+  return '<table class="fb-line"><tr><td class="fb-h">' + tsEsc(m.home) + '</td><td class="fb-lr h">' + hl + '</td><td class="fb-s">' + tsEsc(sc) +
+         '</td><td class="fb-lr">' + al + '</td><td class="fb-a">' + tsEsc(m.away) + '</td></tr></table>';
+}
+function tsGridHtml(items, cols) {
+  if (cols < 2) { return items.join(''); }
+  var html = '<table class="fb-grid"><tr>', i, w = Math.floor(100 / cols) + '%';
+  for (i = 0; i < items.length; i++) {
+    if (i && i % cols === 0) { html += '</tr><tr>'; }
+    html += '<td style="width:' + w + ';">' + items[i] + '</td>';
+  }
+  while (i % cols) { html += '<td style="width:' + w + ';"></td>'; i++; }
+  return html + '</tr></table>';
+}
 function tsMatchCard(parent, m) {
-  var hc = tsTeam(m.home, false), ac = tsTeam(m.away, true), card, t, tr, c, live = !!TS_LIVE[m.status], card2 = null;
-  card = tsEl(parent, 'div', '', 'card np-item');
-  card.style.borderLeftWidth = '0.45rem';
-  card.style.borderRightWidth = '0.45rem';
-  card.style.borderLeftColor = '#' + tsHex(hc[0]);
-  card.style.borderRightColor = '#' + tsHex(ac[0]);
-  c = tsEl(card, 'div', '', 'mu');
-  c.style.fontSize = '0.8rem';
-  if (m.league_logo) { tsImg(c, m.league_logo, 1.2); }
-  c.appendChild(document.createTextNode(m.league || ''));
-  t = document.createElement('table');
-  t.style.width = '100%';
-  t.style.borderCollapse = 'collapse';
-  tr = t.insertRow(-1);
-  c = tr.insertCell(-1); c.style.textAlign = 'left'; c.style.verticalAlign = 'middle';
-  tsImg(c, m.home_logo, 2.2);
-  if (tsRankTag(m.home)) { c.appendChild(tsRankTag(m.home)); }
-  tsEl(c, 'span', m.home, 'np-title');
-  c = tr.insertCell(-1); c.style.textAlign = 'center'; c.style.fontWeight = '900'; c.style.fontSize = '1.2rem'; c.style.whiteSpace = 'nowrap';
-  c.appendChild(document.createTextNode(m.status === 'Not started' ? 'vs' : (m.score || '')));
-  c = tr.insertCell(-1); c.style.textAlign = 'right'; c.style.verticalAlign = 'middle';
-  if (tsRankTag(m.away)) { c.appendChild(tsRankTag(m.away)); }
-  tsEl(c, 'span', m.away, 'np-title');
-  tsImg(c, m.away_logo, 2.2);
-  card.appendChild(t);
-  tsEl(card, 'div', tsHHMM(m.date) + ' · ' + m.status + (live ? ' 🔴' : ''), 'np-meta');
-  if (m.status && m.status.indexOf('Finished') === 0 && m.id) {
-    card2 = tsEl(card, 'div', '', '');
+  var hc = tsTeam(m.home, false), ac = tsTeam(m.away, true), live = !!TS_LIVE[m.status];
+  var card = tsEl(parent, 'div', '', 'card fb-match');
+  card.style.borderLeftColor = '#' + tsHex(hc[0]) + ' !important';
+  card.style.borderRightColor = '#' + tsHex(ac[0]) + ' !important';
+  card.innerHTML = tsLineHtml(m, hc, ac, TS.cols > 1) +
+    '<div class="fb-sub mu">' + tsEsc((m.status === 'Not started' ? tsHHMM(m.date) + ' · ' : '') + (live ? '● ' + (m.clock || m.status) : m.status) + ' · ' + (m.league || '')) + '</div>';
+  var ev = tsEl(card, 'div', '');
+  if (m.id && (m.status === 'Not started' ? false : true)) {
+    var more = tsEl(card, 'div', 'รายละเอียด \u203A', 'fb-more-btn');
     card.onclick = function () {
-      if (card2.getAttribute('data-open')) { card2.innerHTML = ''; card2.removeAttribute('data-open'); return; }
-      card2.setAttribute('data-open', '1');
-      tsEl(card2, 'div', 'กำลังโหลดเหตุการณ์...', 'mu');
+      if (ev.getAttribute('data-open')) { ev.innerHTML = ''; ev.removeAttribute('data-open'); return; }
+      ev.setAttribute('data-open', '1');
+      tsEl(ev, 'div', 'กำลังโหลดเหตุการณ์...', 'mu');
       tsGet(TS_BASE + 'detail/' + m.id + '.json', function (d) {
-        card2.innerHTML = '';
-        if (!d || !d.events) { tsEl(card2, 'div', 'ไม่มีข้อมูลเหตุการณ์', 'mu'); return; }
-        if (!d.events.length) { tsEl(card2, 'div', 'ไม่มีเหตุการณ์', 'mu'); return; }
-        for (var j = 0; j < d.events.length; j++) {
-          tsEvRow(card2, d.events[j], m);
-        }
+        ev.innerHTML = '';
+        if (!d || !d.events) { tsEl(ev, 'div', 'ไม่มีข้อมูลเหตุการณ์', 'mu'); return; }
+        if (!d.events.length) { tsEl(ev, 'div', 'ไม่มีเหตุการณ์', 'mu'); return; }
+        for (var j = 0; j < d.events.length; j++) { tsEvRow(ev, d.events[j], m); }
       });
     };
   }
@@ -330,19 +348,15 @@ function tsMatchCard(parent, m) {
 }
 /* แสดงรายการแข่งตามแท็บและจำนวนคอลัมน์ */
 function tsPaintBody() {
-  var body = TS.body, list = (TS.live && TS.live.matches) || [], shown = [], live = [], soon = [], done = [], i, grid, card, width, g, groups, lbl;
+  var body = TS.body, list = (TS.live && TS.live.matches) || [], shown = [], live = [], soon = [], done = [], i, g, groups, rows, items, hkeys, hk, hcount = 0, k;
   if (!body) { return; }
   body.innerHTML = '';
   if (TS.tab === 'tv') {
     for (i = 0; i < TS_TV_LINKS.length; i++) {
       (function (l) {
-        var a = tsEl(body, 'a', l[0], 'card np-item np-g1');
-        a.href = l[1];
-        a.target = '_blank';
-        a.rel = 'noopener';
-        a.style.display = 'block';
-        a.style.textDecoration = 'none';
-        a.style.color = '#111';
+        var a = tsEl(body, 'a', l[0], 'card fb-match');
+        a.href = l[1]; a.target = '_blank'; a.rel = 'noopener';
+        a.style.display = 'block'; a.style.textDecoration = 'none'; a.style.color = 'inherit';
       })(TS_TV_LINKS[i]);
     }
     return;
@@ -353,46 +367,50 @@ function tsPaintBody() {
     if (TS.tab === 'post' && (TS_LIVE[list[i].status] || list[i].status === 'Not started')) { continue; }
     shown.push(list[i]);
   }
-  var hkeys = tsHistKeys(), hcount = 0, hk;
-  for (i = 0; i < hkeys.length; i++) { hcount += (TS.hist[hkeys[i]] || []).length; }
-  if (!shown.length && !(hcount && (TS.tab === 'all' || TS.tab === 'post'))) { tsEl(body, 'div', list.length ? 'ไม่มีคู่ในหมวดนี้' : 'ไม่มีคู่วันนี้', 'card'); return; }
+  hkeys = tsHistKeys();
+  for (k = 0; k < hkeys.length; k++) { hcount += (TS.hist[hkeys[k]] || []).length; }
+  body.className = 'fb-c' + TS.cols;
+  if (!shown.length && !(hcount && (TS.tab === 'all' || TS.tab === 'post'))) {
+    tsEl(body, 'div', list.length ? 'ไม่มีคู่ในหมวดนี้' : 'ไม่มีคู่วันนี้', 'card fb-match mu');
+    return;
+  }
   for (i = 0; i < shown.length; i++) {
     if (TS_LIVE[shown[i].status]) { live.push(shown[i]); }
     else if (shown[i].status === 'Not started') { soon.push(shown[i]); }
     else { done.push(shown[i]); }
   }
-  groups = [[live, '🔴 กำลังแข่ง', 0], [soon, '⏰ ยังไม่เตะ', 1], [done, '🏁 จบแล้ว', 2]];
-  width = TS.cols === 3 ? '31.3%' : (TS.cols === 2 ? '48.5%' : '100%');
+  groups = [[live, '\u26BD กำลังแข่ง'], [soon, '\u23F0 โปรแกรมถัดไป'], [done, '\uD83C\uDFC1 ผลการแข่งขัน']];
   for (g = 0; g < groups.length; g++) {
     if (!groups[g][0].length) { continue; }
-    tsHead(body, groups[g][1], groups[g][2]);
-    grid = tsEl(body, 'div', '');
-    for (i = 0; i < groups[g][0].length; i++) {
-      card = tsMatchCard(grid, groups[g][0][i]);
-      card.style.display = 'inline-block';
-      card.style.verticalAlign = 'top';
-      card.style.width = width;
-      card.style.margin = '0 1% 0.4rem 0';
-      card.style.boxSizing = 'border-box';
-    }
+    tsHead(body, groups[g][1], 0);
+    items = [];
+    for (i = 0; i < groups[g][0].length; i++) { items.push(groups[g][0][i]); }
+    tsAppendGrid(body, items, TS.cols);
   }
-  /* ผลย้อนหลัง 3 วัน (วันนี้ไม่รวม) แสดงในแท็บทั้งหมดและผล */
   if (TS.tab === 'all' || TS.tab === 'post') {
     for (g = 0; g < hkeys.length; g++) {
       hk = TS.hist[hkeys[g]] || [];
       if (!hk.length) { continue; }
-      tsHead(body, '🗓️ ย้อนหลัง · ' + hkeys[g], 2);
-      grid = tsEl(body, 'div', '');
-      for (i = 0; i < hk.length; i++) {
-        card = tsMatchCard(grid, hk[i]);
-        card.style.display = 'inline-block';
-        card.style.verticalAlign = 'top';
-        card.style.width = width;
-        card.style.margin = '0 1% 0.4rem 0';
-        card.style.boxSizing = 'border-box';
-      }
+      tsHead(body, '\uD83D\uDDD3\uFE0F ย้อนหลัง \u00B7 ' + hkeys[g], 0);
+      tsAppendGrid(body, hk, TS.cols);
     }
   }
+}
+/* วางการ์ดลงตารางตามจำนวนคอลัมน์ (เหมือน fbGridHtml ของหน้ากีฬา) */
+function tsAppendGrid(parent, items, cols) {
+  var wrap = tsEl(parent, 'div', ''), t, tr, td, i;
+  if (cols < 2) { for (i = 0; i < items.length; i++) { tsMatchCard(wrap, items[i]); } return; }
+  t = document.createElement('table');
+  t.className = 'fb-grid';
+  tr = t.insertRow(-1);
+  for (i = 0; i < items.length; i++) {
+    if (i && i % cols === 0) { tr = t.insertRow(-1); }
+    td = tr.insertCell(-1);
+    td.style.width = Math.floor(100 / cols) + '%';
+    tsMatchCard(td, items[i]);
+  }
+  while (i % cols) { td = tr.insertCell(-1); td.style.width = Math.floor(100 / cols) + '%'; i++; }
+  wrap.appendChild(t);
 }
 /* วันย้อนหลัง 3 วัน ตามเวลาไทย (ไม่รวมวันนี้) ใกล้สุดก่อน */
 function tsHistKeys() {
@@ -483,7 +501,7 @@ function thaiSportMount(root) {
   };
   paint();
   TS.alertBox = tsEl(root, 'div', '', 'ts-alerts');
-  TS.tabBox = tsEl(root, 'div', '');
+  TS.tabBox = tsEl(root, 'div', '', 'fb-tabs');
   TS.meta = tsEl(root, 'small', 'กำลังโหลด...', 'mu');
   TS.body = tsEl(root, 'div', '');
   tsHead(root, '📊 ตารางคะแนน', 3);
