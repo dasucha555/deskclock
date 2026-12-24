@@ -10,7 +10,7 @@ var TS_FLASH_MS = 8000;
 var TS_MAX_BANNERS = 4;
 var TS_LIVE = { 'First half': 1, 'Second half': 1, 'Half time': 1, 'Extra time': 1, 'Break time': 1, 'Penalties': 1, 'In progress': 1 };
 var TS_KIND = { kickoff: '🟢 เริ่มแข่ง', half: '⏸️ พักครึ่ง', score: '⚽ สกอร์', full: '🏁 หมดเวลา' };
-var TS = { root: null, timer: null, colors: null, seen: {}, seenList: [], alertBox: null, body: null, meta: null, btn: null, tabBox: null, tableBox: null, tblBtn: null, tab: 'all', cols: 1, tblHide: false, live: null, standings: null, hist: {} };
+var TS = { dt: null, root: null, timer: null, colors: null, seen: {}, seenList: [], alertBox: null, body: null, meta: null, btn: null, tabBox: null, tableBox: null, tblBtn: null, tab: 'all', cols: 1, tblHide: false, live: null, standings: null, hist: {} };
 var TS_TABS = [['all', 'ทั้งหมด'], ['in', 'สด'], ['pre', 'โปรแกรม'], ['post', 'ผล'], ['tv', '📺 ถ่ายทอดสด']];
 var TS_TV_LINKS = [['📺 ตารางถ่ายทอดสดฟุตบอล · Goal Thailand', 'https://www.goal.com/th/ข่าว/โปรแกรมถ่ายทอดสดฟุตบอล-พรีเมียร์ลีก-ไทยลีก-ลาลีกา-บุนเดสลีกา-แชมเปี้ยนส์ลีก-ฯลฯ/1avl5byctg48z1tjl9y0cu9ro2'], ['🔎 ค้นโปรแกรมกีฬา/ถ่ายทอดสดวันนี้ (Google)', 'https://www.google.com/search?q=' + encodeURIComponent('โปรแกรมถ่ายทอดสดกีฬาวันนี้')]];
 
@@ -322,6 +322,46 @@ function tsGridHtml(items, cols) {
   while (i % cols) { html += '<td style="width:' + w + ';"></td>'; i++; }
   return html + '</tr></table>';
 }
+/* หน้ารายละเอียดแมตช์ (เหมือน #fb-detail ของหน้ากีฬา): ซ้อนเต็มจอ ลอยอยู่บน body */
+function tsEnsureDetail() {
+  if (TS.dt) { return TS.dt; }
+  var d = document.createElement('div');
+  d.style.cssText = 'display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:34;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0.6rem;box-sizing:border-box;';
+  document.body.appendChild(d);
+  TS.dt = d;
+  return d;
+}
+function tsCloseDetail() {
+  if (TS.dt) { TS.dt.style.display = 'none'; TS.dt.innerHTML = ''; }
+}
+function tsOpenDetail(m) {
+  var d = tsEnsureDetail(), bar, b, hc, ac, head, body;
+  d.style.background = getComputedStyle(document.body).backgroundColor;
+  d.innerHTML = '';
+  bar = tsEl(d, 'div', '', 'fbd-bar');
+  b = tsEl(bar, 'button', '\u2039 กลับหน้าผลบอล', 'btn btn-p');
+  b.type = 'button';
+  b.onclick = tsCloseDetail;
+  hc = tsTeam(m.home, false);
+  ac = tsTeam(m.away, true);
+  head = tsEl(d, 'div', '', 'card fb-match');
+  head.style.borderLeftColor = '#' + tsHex(hc[0]) + ' !important';
+  head.style.borderRightColor = '#' + tsHex(ac[0]) + ' !important';
+  head.innerHTML = tsLineHtml(m, hc, ac, false) + '<div class="fb-sub mu">' + tsEsc(m.status + ' · ' + (m.league || '')) + '</div>';
+  body = tsEl(d, 'div', '');
+  if (m.status === 'Not started') {
+    tsEl(body, 'div', 'ยังไม่มีเหตุการณ์', 'card fb-match mu');
+  } else {
+    tsEl(body, 'div', 'กำลังโหลดเหตุการณ์...', 'mu');
+    tsGet(TS_BASE + 'detail/' + m.id + '.json', function (x) {
+      body.innerHTML = '';
+      if (!x || !x.events || !x.events.length) { tsEl(body, 'div', 'ไม่มีเหตุการณ์', 'mu'); return; }
+      for (var j = 0; j < x.events.length; j++) { tsEvRow(body, x.events[j], m); }
+    });
+  }
+  d.style.display = 'block';
+  d.scrollTop = 0;
+}
 function tsMatchCard(parent, m) {
   var hc = tsTeam(m.home, false), ac = tsTeam(m.away, true), live = !!TS_LIVE[m.status];
   var card = tsEl(parent, 'div', '', 'card fb-match');
@@ -337,20 +377,9 @@ function tsMatchCard(parent, m) {
     rk = tsRankTag(m.away);
     if (rk) { logos[1].parentNode.insertBefore(rk, logos[1]); }
   }
-  var ev = tsEl(card, 'div', '');
-  if (m.id && (m.status === 'Not started' ? false : true)) {
-    var more = tsEl(card, 'div', 'รายละเอียด \u203A', 'fb-more-btn');
-    card.onclick = function () {
-      if (ev.getAttribute('data-open')) { ev.innerHTML = ''; ev.removeAttribute('data-open'); return; }
-      ev.setAttribute('data-open', '1');
-      tsEl(ev, 'div', 'กำลังโหลดเหตุการณ์...', 'mu');
-      tsGet(TS_BASE + 'detail/' + m.id + '.json', function (d) {
-        ev.innerHTML = '';
-        if (!d || !d.events) { tsEl(ev, 'div', 'ไม่มีข้อมูลเหตุการณ์', 'mu'); return; }
-        if (!d.events.length) { tsEl(ev, 'div', 'ไม่มีเหตุการณ์', 'mu'); return; }
-        for (var j = 0; j < d.events.length; j++) { tsEvRow(ev, d.events[j], m); }
-      });
-    };
+  if (m.id) {
+    tsEl(card, 'div', 'รายละเอียด \u203A', 'fb-more-btn');
+    card.onclick = function () { tsOpenDetail(m); };
   }
   return card;
 }
@@ -529,6 +558,8 @@ function thaiSportMount(root) {
 }
 function thaiSportStop() {
   if (TS.timer) { clearInterval(TS.timer); TS.timer = null; }
+  if (TS.dt && TS.dt.parentNode) { TS.dt.parentNode.removeChild(TS.dt); }
+  TS.dt = null;
   if (TS.root) { TS.root.innerHTML = ''; }
   TS.root = null;
   TS.alertBox = null;
