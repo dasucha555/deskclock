@@ -329,6 +329,14 @@ function tsMatchCard(parent, m) {
   card.style.borderRightColor = '#' + tsHex(ac[0]) + ' !important';
   card.innerHTML = tsLineHtml(m, hc, ac, TS.cols > 1) +
     '<div class="fb-sub mu">' + tsEsc((m.status === 'Not started' ? tsHHMM(m.date) + ' · ' : '') + (live ? '● ' + (m.clock || m.status) : m.status) + ' · ' + (m.league || '')) + '</div>';
+  /* อันดับสดบนโลโก้ (เหมือนหน้ากีฬา): เหย้า = โลโก้แล้วอันดับ · เยือน = อันดับแล้วโลโก้ */
+  var logos = card.querySelectorAll('.fb-logo'), rk;
+  if (logos.length >= 2) {
+    rk = tsRankTag(m.home);
+    if (rk) { logos[0].parentNode.insertBefore(rk, logos[0].nextSibling); }
+    rk = tsRankTag(m.away);
+    if (rk) { logos[1].parentNode.insertBefore(rk, logos[1]); }
+  }
   var ev = tsEl(card, 'div', '');
   if (m.id && (m.status === 'Not started' ? false : true)) {
     var more = tsEl(card, 'div', 'รายละเอียด \u203A', 'fb-more-btn');
