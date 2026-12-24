@@ -225,6 +225,30 @@ function tsPaintTableToggle() {
   TS.tblBtn.textContent = TS.tblHide ? 'แสดงตารางคะแนน' : 'ซ่อนตารางคะแนน';
   TS.tblBtn.style.cssText = 'font-size:0.9rem;padding:0.35rem 0.7rem;margin:0.3rem 0;border:1px solid #64748b;border-radius:0.6rem;background:transparent;color:inherit;';
 }
+/* ลำดับในตารางคะแนน (จากไฟล์เดิม ไม่เรียก API เพิ่ม) · กดเลขลำดับเพื่อเปิดตาราง */
+function tsRankOf(name) {
+  var rows = TS.standings && TS.standings.table, n = String(name || '').toLowerCase(), i;
+  if (!rows) { return 0; }
+  for (i = 0; i < rows.length; i++) { if (String(rows[i].team || '').toLowerCase() === n) { return i + 1; } }
+  return 0;
+}
+function tsShowTable() {
+  if (!TS.tblHide) { return; }
+  TS.tblHide = false;
+  tsSaveView();
+  tsPaintTableToggle();
+  tsRenderTable(TS.standings);
+  if (TS.tableBox && TS.tableBox.scrollIntoView) { TS.tableBox.scrollIntoView(); }
+}
+function tsRankTag(name) {
+  var r = tsRankOf(name), b;
+  if (!r) { return null; }
+  b = document.createElement('b');
+  b.className = 'fb-rank';
+  b.textContent = String(r);
+  b.onclick = function (ev) { if (ev && ev.stopPropagation) { ev.stopPropagation(); } tsShowTable(); };
+  return b;
+}
 /* แถวเหตุการณ์แบบเดียวกับหน้ากีฬา: ฝั่งเหย้าชิดซ้าย เยือนชิดขวา สีขอบตามทีม ไอคอนประตู/การ์ด และบรรทัดผู้จ่ายบอล (ใช้ข้อมูลที่มีอยู่แล้ว ไม่ดึงเพิ่ม) */
 function tsEvRow(parent, e, m) {
   var type = String(e.type || '').toLowerCase(), isAway = !!(e.team && m.away && e.team === m.away),
@@ -234,7 +258,8 @@ function tsEvRow(parent, e, m) {
   if (type === 'goal' || type.indexOf('goal') === 0) { icon = '\u26BD'; }
   else if (type.indexOf('yellow') !== -1) { icon = '<span class="fb-card y"></span>'; }
   else if (type.indexOf('red') !== -1) { icon = '<span class="fb-card r"></span>'; }
-  else if (type.indexOf('substitution') !== -1) { icon = '\uD83D\uDD01'; }
+  else if (type.indexOf('substitution') !== -1) { icon = '\uD83D\uDD04'; }
+  else if (type.indexOf('miss') !== -1) { icon = '\u274C'; }
   else { icon = '\u2022'; }
   txt = (e.time ? e.time + "' " : '') + (e.player || '');
   who = document.createElement('span');
@@ -265,10 +290,12 @@ function tsMatchCard(parent, m) {
   tr = t.insertRow(-1);
   c = tr.insertCell(-1); c.style.textAlign = 'left'; c.style.verticalAlign = 'middle';
   tsImg(c, m.home_logo, 2.2);
+  if (tsRankTag(m.home)) { c.appendChild(tsRankTag(m.home)); }
   tsEl(c, 'span', m.home, 'np-title');
   c = tr.insertCell(-1); c.style.textAlign = 'center'; c.style.fontWeight = '900'; c.style.fontSize = '1.2rem'; c.style.whiteSpace = 'nowrap';
   c.appendChild(document.createTextNode(m.status === 'Not started' ? 'vs' : (m.score || '')));
   c = tr.insertCell(-1); c.style.textAlign = 'right'; c.style.verticalAlign = 'middle';
+  if (tsRankTag(m.away)) { c.appendChild(tsRankTag(m.away)); }
   tsEl(c, 'span', m.away, 'np-title');
   tsImg(c, m.away_logo, 2.2);
   card.appendChild(t);
