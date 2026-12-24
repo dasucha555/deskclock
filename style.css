@@ -726,6 +726,15 @@ body.theme-dark #cfg-pop, body.theme-dark #sports-pop { background: #0e1116; }
 body.theme-black #cfg-pop, body.theme-black #sports-pop { background: #000; }
 #cfg-pop > div, #sports-pop > div { max-width: 40rem; margin-left: auto; margin-right: auto; }
 #cfg-head h2, #sports-head h2 { font-size: 1.25rem; margin: 0 0 0.5rem 0; }
+/* หัวหน้าต่างค้างไว้ตอนเลื่อน (เหมือนหัวเมนูย่อย .pop-head) */
+#cfg-head, #sports-head, #loc-pop-head { position: sticky; top: -0.8rem; z-index: 3; padding-top: 0.8rem; background: #eef1f5; }
+body.theme-cream #cfg-head, body.theme-cream #sports-head, body.theme-cream #loc-pop-head { background: #f6f0e3; }
+body.theme-sky #cfg-head, body.theme-sky #sports-head, body.theme-sky #loc-pop-head { background: #eaf4fc; }
+body.theme-dark #cfg-head, body.theme-dark #sports-head { background: #0e1116; }
+body.theme-dark #loc-pop-head { background: #11151b; }
+body.theme-black #cfg-head, body.theme-black #sports-head, body.theme-black #loc-pop-head { background: #000; }
+#loc-pop-head { background: #f4f6f8; }
+body.theme-dark #loc-pop-head { background: #11151b; }
 #cfg-pop .btn { font-size: 1.05rem; padding: 0.55rem 0.8rem; margin: 0 0.35rem 0.35rem 0; }
 #cfg-pop .btn[disabled] { opacity: 0.3; }
 .cfg-group { font-weight: 700; margin: 0.9rem 0 0.35rem 0; }
