@@ -187,7 +187,7 @@ function tsHead(parent, text, g) {
 function tsBtn(parent, label, on, fn) {
   var b = tsEl(parent, 'button', label);
   b.type = 'button';
-  b.style.cssText = 'font-size:0.9rem;padding:0.35rem 0.7rem;margin:0.15rem 0.15rem 0.15rem 0;border:1px solid #64748b;border-radius:0.6rem;background:' + (on ? '#1565c0' : 'transparent') + ';color:' + (on ? '#ffffff' : 'inherit') + ';';
+  b.className = 'btn' + (on ? ' btn-p' : '');
   b.onclick = fn;
   return b;
 }
@@ -231,7 +231,7 @@ function tsPaintTabs() {
 function tsPaintTableToggle() {
   if (!TS.tblBtn) { return; }
   TS.tblBtn.textContent = TS.tblHide ? 'แสดงตารางคะแนน' : 'ซ่อนตารางคะแนน';
-  TS.tblBtn.style.cssText = 'font-size:0.9rem;padding:0.35rem 0.7rem;margin:0.3rem 0;border:1px solid #64748b;border-radius:0.6rem;background:transparent;color:inherit;';
+  TS.tblBtn.className = 'btn';
 }
 /* ลำดับในตารางคะแนน (จากไฟล์เดิม ไม่เรียก API เพิ่ม) · กดเลขลำดับเพื่อเปิดตาราง */
 /* โซนตามอันดับ (สีเดียวกับหน้ากีฬา): z1 แชมป์ · z3 ตกชั้น · z0 ไม่มีผล (ส้ม) · ปรับจำนวนได้ที่นี่ */
@@ -379,7 +379,7 @@ function tsPaintBody() {
     else if (shown[i].status === 'Not started') { soon.push(shown[i]); }
     else { done.push(shown[i]); }
   }
-  groups = [[live, '\u26BD กำลังแข่ง'], [soon, '\u23F0 โปรแกรมถัดไป'], [done, '\uD83C\uDFC1 ผลการแข่งขัน']];
+  groups = [[live, 'กำลังแข่ง'], [soon, 'โปรแกรมถัดไป'], [done, 'ผลการแข่งขัน']];
   for (g = 0; g < groups.length; g++) {
     if (!groups[g][0].length) { continue; }
     tsHead(body, groups[g][1], 0);
@@ -391,7 +391,7 @@ function tsPaintBody() {
     for (g = 0; g < hkeys.length; g++) {
       hk = TS.hist[hkeys[g]] || [];
       if (!hk.length) { continue; }
-      tsHead(body, '\uD83D\uDDD3\uFE0F ย้อนหลัง \u00B7 ' + hkeys[g], 0);
+      tsHead(body, 'ย้อนหลัง \u00B7 ' + hkeys[g], 0);
       tsAppendGrid(body, hk, TS.cols);
     }
   }
@@ -493,7 +493,7 @@ function thaiSportMount(root) {
   TS.btn.type = 'button';
   var paint = function () {
     TS.btn.textContent = tsIsOn() ? 'แจ้งเตือนเปิดอยู่' : 'แจ้งเตือนปิดอยู่';
-    TS.btn.style.cssText = 'font-size:0.9rem;padding:0.3rem 0.7rem;border:0;border-radius:0.6rem;margin:0 0 0.5rem 0;color:#fff;background:' + (tsIsOn() ? '#16a34a' : '#64748b');
+    TS.btn.className = 'btn' + (tsIsOn() ? ' btn-p' : '');
   };
   TS.btn.onclick = function () {
     try { localStorage.setItem('thaiFootballOn', tsIsOn() ? '0' : '1'); } catch (e) {}
@@ -504,7 +504,7 @@ function thaiSportMount(root) {
   TS.tabBox = tsEl(root, 'div', '', 'fb-tabs');
   TS.meta = tsEl(root, 'small', 'กำลังโหลด...', 'mu');
   TS.body = tsEl(root, 'div', '');
-  tsHead(root, '📊 ตารางคะแนน', 3);
+  tsHead(root, 'ตารางคะแนน', 3);
   TS.tblBtn = tsEl(root, 'button', '');
   TS.tblBtn.type = 'button';
   TS.tblBtn.onclick = function () {
