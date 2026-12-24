@@ -226,11 +226,21 @@ function tsPaintTableToggle() {
   TS.tblBtn.style.cssText = 'font-size:0.9rem;padding:0.35rem 0.7rem;margin:0.3rem 0;border:1px solid #64748b;border-radius:0.6rem;background:transparent;color:inherit;';
 }
 /* ลำดับในตารางคะแนน (จากไฟล์เดิม ไม่เรียก API เพิ่ม) · กดเลขลำดับเพื่อเปิดตาราง */
+/* โซนตามอันดับ (สีเดียวกับหน้ากีฬา): z1 แชมป์ · z3 ตกชั้น · z0 ไม่มีผล (ส้ม) · ปรับจำนวนได้ที่นี่ */
+var TS_ZONE_TOP = 1;      /* อันดับต้นตารางที่เป็นโซนแชมป์ */
+var TS_ZONE_BOTTOM = 2;   /* อันดับท้ายตารางที่เป็นโซนตกชั้น */
 function tsRankOf(name) {
   var rows = TS.standings && TS.standings.table, n = String(name || '').toLowerCase(), i;
   if (!rows) { return 0; }
   for (i = 0; i < rows.length; i++) { if (String(rows[i].team || '').toLowerCase() === n) { return i + 1; } }
   return 0;
+}
+function tsZoneOf(rank) {
+  var total = TS.standings && TS.standings.table ? TS.standings.table.length : 0;
+  if (!rank || !total) { return 'z0'; }
+  if (rank <= TS_ZONE_TOP) { return 'z1'; }
+  if (rank > total - TS_ZONE_BOTTOM) { return 'z3'; }
+  return 'z0';
 }
 function tsShowTable() {
   if (!TS.tblHide) { return; }
@@ -244,7 +254,7 @@ function tsRankTag(name) {
   var r = tsRankOf(name), b;
   if (!r) { return null; }
   b = document.createElement('b');
-  b.className = 'fb-rank';
+  b.className = 'fb-rank ' + tsZoneOf(r);
   b.textContent = String(r);
   b.onclick = function (ev) { if (ev && ev.stopPropagation) { ev.stopPropagation(); } tsShowTable(); };
   return b;
@@ -412,7 +422,13 @@ function tsRenderTable(d) {
     c = row.insertCell(-1);
     c.style.textAlign = 'left';
     tsImg(c, r.logo, 1.4);
-    c.appendChild(document.createTextNode((j + 1) + '. ' + r.team));
+    var zb = document.createElement('b');
+    zb.className = tsZoneOf(j + 1);
+    zb.style.padding = '0 0.12em';
+    zb.style.borderRadius = '0.2em';
+    zb.textContent = (j + 1) + '.';
+    c.appendChild(zb);
+    c.appendChild(document.createTextNode(' ' + r.team));
     vals = [r.played, r.won, r.drawn, r.lost, (r.gd > 0 ? '+' : '') + r.gd, r.points];
     for (i = 0; i < vals.length; i++) {
       c = row.insertCell(-1);

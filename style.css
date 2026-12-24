@@ -750,7 +750,11 @@ body.theme-cream .pop { background: #f6f0e3; }
 body.theme-sky .pop { background: #eaf4fc; }
 body.theme-dark .pop { background: #0e1116; }
 body.theme-black .pop { background: #000; }
-.pop-head { overflow: hidden; margin: 0 0.5rem 0.4rem 0.5rem; }
+.pop-head { overflow: hidden; margin: 0 0.5rem 0.4rem 0.5rem; position: sticky; top: -0.8rem; z-index: 3; padding-top: 0.8rem; background: #eef1f5; }
+body.theme-cream .pop-head { background: #f6f0e3; }
+body.theme-sky .pop-head { background: #eaf4fc; }
+body.theme-dark .pop-head { background: #0e1116; }
+body.theme-black .pop-head { background: #000; }
 .pop-head h2 { float: left; font-size: 1.25rem; margin: 0.5rem 0; }
 .pop-head .btn { float: right; font-size: 1.05rem; padding: 0.55rem 0.8rem; }
 #pop-loc > .panel { max-width: 40rem; margin-left: auto; margin-right: auto; }
