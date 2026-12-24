@@ -10,7 +10,7 @@ var TS_FLASH_MS = 8000;
 var TS_MAX_BANNERS = 4;
 var TS_LIVE = { 'First half': 1, 'Second half': 1, 'Half time': 1, 'Extra time': 1, 'Break time': 1, 'Penalties': 1, 'In progress': 1 };
 var TS_KIND = { kickoff: '🟢 เริ่มแข่ง', half: '⏸️ พักครึ่ง', score: '⚽ สกอร์', full: '🏁 หมดเวลา' };
-var TS = { dt: null, root: null, timer: null, colors: null, seen: {}, seenList: [], alertBox: null, body: null, meta: null, btn: null, tabBox: null, tableBox: null, tblBtn: null, tab: 'all', cols: 1, tblHide: false, live: null, standings: null, hist: {} };
+var TS = { dt: null, tbl: null, queue: [], cur: null, audio: null, sound: false, vol: 60, atick: null, root: null, timer: null, colors: null, seen: {}, seenList: [], alertBox: null, body: null, meta: null, btn: null, tabBox: null, tableBox: null, tblBtn: null, tab: 'all', cols: 1, tblHide: false, live: null, standings: null, hist: {} };
 var TS_TABS = [['all', 'ทั้งหมด'], ['in', 'สด'], ['pre', 'โปรแกรม'], ['post', 'ผล'], ['tv', '📺 ถ่ายทอดสด']];
 var TS_TV_LINKS = [['📺 ตารางถ่ายทอดสดฟุตบอล · Goal Thailand', 'https://www.goal.com/th/ข่าว/โปรแกรมถ่ายทอดสดฟุตบอล-พรีเมียร์ลีก-ไทยลีก-ลาลีกา-บุนเดสลีกา-แชมเปี้ยนส์ลีก-ฯลฯ/1avl5byctg48z1tjl9y0cu9ro2'], ['🔎 ค้นโปรแกรมกีฬา/ถ่ายทอดสดวันนี้ (Google)', 'https://www.google.com/search?q=' + encodeURIComponent('โปรแกรมถ่ายทอดสดกีฬาวันนี้')]];
 
@@ -90,80 +90,80 @@ function tsSaveSeen() {
 }
 
 /* ---------- แจ้งเตือน: แถบเดียวกับผลบอล ลีกหน้าสุด · ทีมเหย้าซ้าย เยือนขวา · ประตูกะพริบสีทีมที่ยิง ---------- */
-function tsAlertCell(tr, bg, ink) {
-  var td = tr.insertCell(-1);
-  td.style.background = bg;
-  td.style.color = ink;
-  td.style.padding = '0.35rem 0.4rem';
-  td.style.textAlign = 'center';
-  td.style.verticalAlign = 'middle';
-  return td;
+/* ---------- เสียงเอฟเฟกต์ (เหมือนหน้ากีฬา: ปลุกเสียงเมื่อกดบนจอ) ---------- */
+function tsLoadSound() {
+  try {
+    TS.sound = localStorage.getItem('thaiSportSound') === '1';
+    var v = parseInt(localStorage.getItem('thaiSportVol'), 10);
+    TS.vol = isNaN(v) ? 60 : v;
+  } catch (e) {}
 }
-function tsShowAlert(a) {
-  var box = TS.alertBox, wrap, t, tr, c, hc, ac, label, flashCell = null, sideColor, flashTo, flashInk, flashOn = false, n = 0, timer;
-  if (!box) { return; }
-  wrap = tsEl(box, 'div', '', 'fb-bar big-panel fb-one fb-plain');
-  wrap.style.padding = '0';
-  wrap.style.overflow = 'hidden';
-  wrap.style.cursor = 'pointer';
-  if (!a.home) { tsEl(wrap, 'div', a.text, 'np-title'); } else {
-    hc = tsTeam(a.home, false);
-    ac = tsTeam(a.away, true);
-    t = document.createElement('table');
-    t.style.width = '100%';
-    t.style.borderCollapse = 'collapse';
-    tr = t.insertRow(-1);
-    /* ช่องแรก: ลีก (โลโก้อยู่หน้าสุด) */
-    c = tsAlertCell(tr, '#ffffff', '#111111');
-    c.style.width = '22%';
-    c.style.fontSize = '0.8rem';
-    c.style.textAlign = 'left';
-    if (a.league_logo) { tsImg(c, a.league_logo, 1.6); }
-    c.appendChild(document.createTextNode(a.league || ''));
-    /* เหย้า */
-    c = tsAlertCell(tr, '#' + tsHex(hc[0]), tsInk(hc[0]));
-    c.style.textAlign = 'left';
-    c.style.fontWeight = '800';
-    c.style.fontSize = '1.05rem';
-    tsImg(c, a.home_logo, 2.2);
-    c.appendChild(document.createTextNode(a.home));
-    /* สกอร์ */
-    c = tsAlertCell(tr, '#111111', '#ffffff');
-    c.style.fontWeight = '900';
-    c.style.fontSize = '1.3rem';
-    c.style.whiteSpace = 'nowrap';
-    c.appendChild(document.createTextNode(a.score || ''));
-    /* เยือน */
-    c = tsAlertCell(tr, '#' + tsHex(ac[0]), tsInk(ac[0]));
-    c.style.textAlign = 'right';
-    c.style.fontWeight = '800';
-    c.style.fontSize = '1.05rem';
-    c.appendChild(document.createTextNode(a.away));
-    tsImg(c, a.away_logo, 2.2);
-    wrap.appendChild(t);
-    label = TS_KIND[a.kind] || '';
-    if (label) { tsEl(wrap, 'div', label, 'mu').style.padding = '0 0.5rem 0.3rem'; }
-    if (a.kind === 'score' && (a.side === 'home' || a.side === 'away')) {
-      flashCell = a.side === 'home' ? t.rows[0].cells[1] : t.rows[0].cells[3];
-      sideColor = a.side === 'home' ? '#' + tsHex(hc[0]) : '#' + tsHex(ac[0]);
-      /* กะพริบสลับกับสีตรงข้าม: สีอ่อนสลับกับดำ สีเข้มสลับกับขาว */
-      flashTo = tsInk(sideColor) === '#111111' ? '#111111' : '#ffffff';
-      flashInk = tsInk(flashTo);
+/* ปลดล็อกเสียงของเบราว์เซอร์ตอนแตะจอ (เหมือนหน้ากีฬา) */
+function tsUnlockIfOn() { if (TS.sound) { tsUnlock(); } }
+document.addEventListener('touchend', tsUnlockIfOn, false);
+document.addEventListener('click', tsUnlockIfOn, false);
+function tsSaveSound() {
+  try { localStorage.setItem('thaiSportSound', TS.sound ? '1' : '0'); localStorage.setItem('thaiSportVol', String(TS.vol)); } catch (e) {}
+}
+function tsUnlock() {
+  var C = window.AudioContext || window.webkitAudioContext, s;
+  if (!C) { return; }
+  try {
+    if (!TS.audio) { TS.audio = new C(); }
+    if (TS.audio.state === 'suspended' && TS.audio.resume) { TS.audio.resume(); }
+    s = TS.audio.createBufferSource();
+    s.buffer = TS.audio.createBuffer(1, 1, 22050);
+    s.connect(TS.audio.destination);
+    if (s.start) { s.start(0); } else { s.noteOn(0); }
+  } catch (e) {}
+}
+function tsGain(at, dur, level) {
+  var A = TS.audio, g = A.createGain ? A.createGain() : A.createGainNode(), v = Math.max(0.0001, level * TS.vol / 100);
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.linearRampToValueAtTime(v, at + Math.min(0.04, dur / 3));
+  g.gain.setValueAtTime(v, at + dur * 0.7);
+  g.gain.linearRampToValueAtTime(0.0001, at + dur);
+  g.connect(A.destination);
+  return g;
+}
+function tsPlayNode(node, at, dur) {
+  if (node.start) { node.start(at); node.stop(at + dur); } else { node.noteOn(at); node.noteOff(at + dur); }
+}
+function tsTone(freq, at, dur, level, type) {
+  var o = TS.audio.createOscillator();
+  o.type = type || 'sine';
+  o.frequency.value = freq;
+  o.connect(tsGain(at, dur, level));
+  tsPlayNode(o, at, dur);
+}
+function tsWhistle(at, dur) { tsTone(2750, at, dur, 0.35); tsTone(2900, at, dur, 0.35); }
+function tsCrowd(at, dur) {
+  var A = TS.audio, len = Math.floor(A.sampleRate * dur), buf = A.createBuffer(1, len, A.sampleRate), data = buf.getChannelData(0), i, last = 0, s;
+  for (i = 0; i < len; i++) { last = last * 0.85 + (Math.random() * 2 - 1) * 0.15; data[i] = last * 4; }
+  s = A.createBufferSource();
+  s.buffer = buf;
+  s.connect(tsGain(at, dur, 0.7));
+  tsPlayNode(s, at, dur);
+}
+function tsSound(kind) {
+  if (!TS.sound || !TS.audio || !TS.vol) { return; }
+  try {
+    var t = TS.audio.currentTime + 0.05;
+    if (kind === 'kickoff') { tsWhistle(t, 0.7); }
+    else if (kind === 'half') { tsWhistle(t, 0.35); tsWhistle(t + 0.5, 0.7); }
+    else if (kind === 'full') { tsWhistle(t, 0.3); tsWhistle(t + 0.45, 0.3); tsWhistle(t + 0.9, 1.1); }
+    else if (kind === 'goal') {
+      tsCrowd(t, 3);
+      tsTone(523, t, 0.18, 0.3, 'square'); tsTone(659, t + 0.2, 0.18, 0.3, 'square'); tsTone(784, t + 0.4, 0.5, 0.3, 'square');
     }
-    if (flashCell) {
-      timer = setInterval(function () {
-        flashOn = !flashOn;
-        n++;
-        if (flashOn) { flashCell.style.background = flashTo; flashCell.style.color = flashInk; }
-        else { flashCell.style.background = sideColor; flashCell.style.color = tsInk(sideColor); }
-        if (n >= TS_FLASH_MS / 400) { clearInterval(timer); flashCell.style.background = sideColor; flashCell.style.color = tsInk(sideColor); }
-      }, 400);
-    }
-  }
-  var remove = function () { if (timer) { clearInterval(timer); } if (wrap.parentNode) { wrap.parentNode.removeChild(wrap); } };
-  wrap.onclick = remove;
-  setTimeout(remove, TS_BANNER_MS);
-  while (box.children.length > TS_MAX_BANNERS) { box.removeChild(box.firstChild); }
+  } catch (e) {}
+}
+
+/* ---------- แจ้งเตือน: แถบเดียวบนสุด เรียงคิวทีละอัน (เหมือน #fb-page-alert) ---------- */
+function tsAlertEvent() { return (typeof CFG !== 'undefined' && CFG.alertEventSec) || 8; }
+function tsAlertSplit() { return (typeof CFG !== 'undefined' && CFG.alertSplitSec) || 10; }
+function tsEnqueue(a) {
+  TS.queue.push({ kind: a.kind === 'score' ? 'goal' : a.kind, a: a });
 }
 function tsCheckAlerts(d) {
   var list = (d && d.alerts) || [], j, a;
@@ -174,9 +174,106 @@ function tsCheckAlerts(d) {
     TS.seen[a.id] = true;
     TS.seenList.push(a.id);
     if (new Date().getTime() - Date.parse(a.at) > TS_ALERT_TTL_MIN * 60000) { continue; }
-    tsShowAlert(a);
+    tsEnqueue(a);
   }
   tsSaveSeen();
+}
+function tsBarHtml(it) {
+  var a = it.a, hc = tsTeam(a.home, false), ac = tsTeam(a.away, true), mark, side, lg = '<div class="fb-sub mu">' + tsEsc(a.league || '') + '</div>';
+  if (it.kind !== 'goal') {
+    mark = it.kind === 'kickoff' ? '\u25B6' : (it.kind === 'half' ? '\u23F8' : '\uD83C\uDFC1');
+    return '<table class="fb-row fb-split"><tr>' +
+      '<td class="fb-half l" style="background:#' + tsHex(hc[0]) + ';">' + tsLogoHtml(a.home_logo, a.home, hc[0]) + '</td>' +
+      '<td class="fb-mid"><span class="fb-ico">' + mark + '</span> <span class="fb-num">' + tsEsc(a.score) + '</span></td>' +
+      '<td class="fb-half r" style="background:#' + tsHex(ac[0]) + ';">' + tsLogoHtml(a.away_logo, a.away, ac[0]) + '</td></tr></table>' + lg;
+  }
+  side = a.side === 'away' ? a.away : a.home;
+  return '<table class="fb-row"><tr><td class="fb-ico">\u26BD</td><td class="fb-who"><div>ประตู · ' + tsEsc(side) + '</div></td>' +
+    '<td class="fb-num">' + tsEsc(a.score) + '</td></tr></table>' + lg;
+}
+function tsPaintBar(c, flashOn) {
+  var a = c.item.a, el = TS.alertBox, hc, ac, goal = c.item.kind === 'goal', homeSide = a.side !== 'away', bg = '', flash, sideCol;
+  if (!el) { return; }
+  hc = tsTeam(a.home, false); ac = tsTeam(a.away, true);
+  sideCol = '#' + tsHex(homeSide ? hc[0] : ac[0]);
+  flash = tsInk(sideCol) === '#ffffff' ? '#111111' : '#ffffff';   /* ชุดขาวกระพริบกับสีดำ */
+  if (goal) { bg = flashOn ? flash : sideCol; }
+  el.className = 'fb-bar big-panel fb-one' + (goal ? ' fb-goal' : ' fb-plain') + (goal ? '' : ' fb-full');
+  el.style.backgroundColor = bg;
+  el.style.color = goal ? tsInk(bg) : '';
+  el.style.borderLeftColor = goal && homeSide ? '#' + tsHex(hc[0]) : 'transparent';
+  el.style.borderRightColor = goal && !homeSide ? '#' + tsHex(ac[0]) : 'transparent';
+}
+function tsShowBar(c) {
+  if (!TS.alertBox) { return; }
+  TS.alertBox.innerHTML = tsBarHtml(c.item);
+  TS.alertBox.style.display = 'block';
+  tsPaintBar(c, false);
+  TS.alertBox.onclick = function () { tsHideBar(); };
+}
+function tsHideBar() {
+  TS.cur = null;
+  if (TS.alertBox) { TS.alertBox.style.display = 'none'; TS.alertBox.innerHTML = ''; }
+}
+/* ทุก 0.5 วินาที: ประตูกระพริบสีทีม แล้วเปลี่ยนแถบตามเวลาที่ตั้งไว้ */
+function tsAlertTick() {
+  var now = Date.now(), c = TS.cur, age, lim;
+  if (c) {
+    age = now - c.start;
+    if (c.item.kind === 'goal' && !c.steady) {
+      c.flip = age < tsAlertEvent() * 1000 && !c.flip;
+      tsPaintBar(c, c.flip);
+      if (age >= tsAlertEvent() * 1000) { c.steady = true; tsPaintBar(c, false); }
+    }
+    lim = (c.item.kind === 'goal' ? tsAlertEvent() : tsAlertSplit()) * 1000;
+    if (age < lim) { return; }
+  }
+  if (!TS.queue || !TS.queue.length) { if (c) { tsHideBar(); } return; }
+  c = { item: TS.queue.shift(), start: now, steady: false, flip: false };
+  TS.cur = c;
+  tsShowBar(c);
+  tsSound(c.item.kind);
+}
+function tsTest(kind) {
+  if (!TS.sound) { TS.sound = true; tsSaveSound(); }
+  tsUnlock();
+  tsEnqueue({ id: 'test' + Date.now(), at: new Date().toISOString(), kind: kind, home: 'ทดสอบ เหย้า', away: 'ทดสอบ เยือน',
+              home_logo: '', away_logo: '', score: '1-0', side: 'home', league: 'ทดสอบ' });
+  if (TS.cur) { TS.cur.start = 0; TS.cur.steady = true; }   /* ให้แสดงทันที */
+  tsPaintSettings();
+}
+/* แผงตั้งค่า (เหมือนหน้ากีฬา): แจ้งเตือน เสียง ระดับเสียง และปุ่มลองเสียง */
+function tsPaintSettings() {
+  var box = TS.setBox, row, i, inp, pairs;
+  if (!box) { return; }
+  box.innerHTML = '';
+  function opt(label, checked, fn) {
+    var l = tsEl(box, 'label', '', 'fb-opt'), c = document.createElement('input');
+    c.type = 'checkbox'; c.checked = checked; c.onclick = fn;
+    l.appendChild(c); l.appendChild(document.createTextNode(label));
+  }
+  opt('แสดงแจ้งเตือนบอลไทย', tsIsOn(), function () {
+    try { localStorage.setItem('thaiFootballOn', tsIsOn() ? '0' : '1'); } catch (e) {}
+    if (TS.btn) { TS.btn.textContent = tsIsOn() ? 'แจ้งเตือนเปิดอยู่' : 'แจ้งเตือนปิดอยู่'; TS.btn.className = 'btn' + (tsIsOn() ? ' btn-p' : ''); }
+    tsPaintSettings();
+  });
+  tsEl(box, 'div', 'เสียงเอฟเฟกต์ (เริ่มเกม · จบครึ่ง · หมดเวลา · ประตู)', 'fb-head');
+  opt('เปิดเสียง', TS.sound, function () { TS.sound = !TS.sound; tsSaveSound(); tsUnlock(); tsPaintSettings(); });
+  row = tsEl(box, 'div', 'ระดับเสียง ', 'fb-vol');
+  inp = document.createElement('input');
+  inp.type = 'range'; inp.min = '0'; inp.max = '100'; inp.step = '10'; inp.value = String(TS.vol);
+  inp.onchange = function () { TS.vol = parseInt(inp.value, 10) || 0; tsSaveSound(); tsPaintSettings(); };
+  row.appendChild(inp);
+  tsEl(row, 'b', TS.vol + '%');
+  row = tsEl(box, 'div', '', 'actions');
+  pairs = [['kickoff', 'ลองเริ่มเกม'], ['half', 'ลองจบครึ่ง'], ['full', 'ลองหมดเวลา'], ['goal', 'ลองประตู']];
+  for (i = 0; i < pairs.length; i++) {
+    (function (pr) {
+      var b = tsEl(row, 'button', pr[1], 'btn');
+      b.type = 'button';
+      b.onclick = function () { tsTest(pr[0]); };
+    })(pairs[i]);
+  }
 }
 
 /* ---------- แมตช์: จัดกลุ่มเหมือนหน้ากีฬา (แถบหัวสี + การ์ด) ---------- */
@@ -228,11 +325,6 @@ function tsPaintTabs() {
     })(i);
   }
 }
-function tsPaintTableToggle() {
-  if (!TS.tblBtn) { return; }
-  TS.tblBtn.textContent = TS.tblHide ? 'แสดงตารางคะแนน' : 'ซ่อนตารางคะแนน';
-  TS.tblBtn.className = 'btn';
-}
 /* ลำดับในตารางคะแนน (จากไฟล์เดิม ไม่เรียก API เพิ่ม) · กดเลขลำดับเพื่อเปิดตาราง */
 /* โซนตามอันดับ (สีเดียวกับหน้ากีฬา): z1 แชมป์ · z3 ตกชั้น · z0 ไม่มีผล (ส้ม) · ปรับจำนวนได้ที่นี่ */
 var TS_ZONE_TOP = 1;      /* อันดับต้นตารางที่เป็นโซนแชมป์ */
@@ -251,12 +343,54 @@ function tsZoneOf(rank) {
   return 'z0';
 }
 function tsShowTable() {
-  if (!TS.tblHide) { return; }
-  TS.tblHide = false;
-  tsSaveView();
-  tsPaintTableToggle();
-  tsRenderTable(TS.standings);
-  if (TS.tableBox && TS.tableBox.scrollIntoView) { TS.tableBox.scrollIntoView(); }
+  var el = TS.tbl;
+  if (!el) {
+    el = document.createElement('div');
+    el.style.cssText = 'display:none;position:fixed;left:0;right:0;bottom:0;max-height:75%;overflow-y:auto;-webkit-overflow-scrolling:touch;z-index:35;padding:0.6rem;box-sizing:border-box;';
+    document.body.appendChild(el);
+    TS.tbl = el;
+  }
+  el.style.background = getComputedStyle(document.body).backgroundColor;
+  el.style.display = 'block';
+  tsPaintTable();
+}
+function tsHideTable() { if (TS.tbl) { TS.tbl.style.display = 'none'; } }
+/* ตารางคะแนนแบบ overlay (เหมือน #fb-table ของหน้ากีฬา) */
+function tsPaintTable() {
+  var el = TS.tbl, rows = (TS.standings && TS.standings.table) || [], head, cb, t, tr, td, i, r, hdr = ['#', 'ทีม', 'แข่ง', 'ได้-เสีย', 'แต้ม'];
+  if (!el || el.style.display !== 'block') { return; }
+  el.innerHTML = '';
+  head = tsEl(el, 'div', '', 'fb-table-head');
+  cb = tsEl(head, 'button', 'ปิด', 'btn');
+  cb.type = 'button';
+  cb.onclick = tsHideTable;
+  tsEl(head, 'b', ' ตารางคะแนน · ลีก 1 ไทย');
+  if (!rows.length) { tsEl(el, 'div', 'ยังไม่มีตารางคะแนน', 'mu'); return; }
+  t = document.createElement('table');
+  t.style.width = '100%';
+  t.style.borderCollapse = 'collapse';
+  tr = t.insertRow(-1);
+  for (i = 0; i < hdr.length; i++) {
+    td = tsEl(tr, 'th', hdr[i]);
+    td.style.cssText = 'padding:0.3rem 0.25rem;text-align:' + (i === 1 ? 'left' : 'center') + ';border-bottom:1px solid rgba(128,128,128,0.25);white-space:nowrap;';
+  }
+  for (i = 0; i < rows.length; i++) {
+    r = rows[i];
+    tr = t.insertRow(-1);
+    td = tr.insertCell(-1);
+    td.className = tsZoneOf(i + 1);
+    td.textContent = String(i + 1);
+    td.style.cssText = 'padding:0.3rem 0.25rem;text-align:center;border-bottom:1px solid rgba(128,128,128,0.25);white-space:nowrap;';
+    td = tr.insertCell(-1);
+    td.style.cssText = 'padding:0.3rem 0.25rem;text-align:left;border-bottom:1px solid rgba(128,128,128,0.25);white-space:nowrap;';
+    td.innerHTML = tsLogoHtml(r.logo, r.team, tsTeam(r.team, false)[0]) + ' ' + tsEsc(r.team);
+    [r.played, (r.gd > 0 ? '+' : '') + r.gd, r.points].forEach(function (v, k) {
+      td = tr.insertCell(-1);
+      td.style.cssText = 'padding:0.3rem 0.25rem;text-align:center;border-bottom:1px solid rgba(128,128,128,0.25);white-space:nowrap;';
+      if (k === 2) { td.innerHTML = '<b>' + tsEsc(v) + '</b>'; } else { td.textContent = String(v); }
+    });
+  }
+  el.appendChild(t);
 }
 function tsRankTag(name) {
   var r = tsRankOf(name), b;
@@ -459,40 +593,7 @@ function tsHistKeys() {
   }
   return out;
 }
-function tsRenderTable(d) {
-  var box = TS.tableBox, t, row, c, i, j, r, vals, cols = ['ทีม', 'แข่ง', 'ชนะ', 'เสมอ', 'แพ้', 'ได้-เสีย', 'แต้ม'];
-  if (!box) { return; }
-  box.innerHTML = '';
-  if (TS.tblHide) { return; }
-  if (!d || !d.table || !d.table.length) { tsEl(box, 'div', 'ยังไม่มีตารางคะแนน', 'mu'); return; }
-  t = document.createElement('table');
-  t.style.width = '100%';
-  t.style.borderCollapse = 'collapse';
-  t.style.fontSize = '0.95rem';
-  row = t.insertRow(-1);
-  for (i = 0; i < cols.length; i++) { tsEl(row, 'th', cols[i]).style.textAlign = i === 0 ? 'left' : 'right'; }
-  for (j = 0; j < d.table.length; j++) {
-    r = d.table[j];
-    row = t.insertRow(-1);
-    c = row.insertCell(-1);
-    c.style.textAlign = 'left';
-    tsImg(c, r.logo, 1.4);
-    var zb = document.createElement('b');
-    zb.className = tsZoneOf(j + 1);
-    zb.style.padding = '0 0.12em';
-    zb.style.borderRadius = '0.2em';
-    zb.textContent = (j + 1) + '.';
-    c.appendChild(zb);
-    c.appendChild(document.createTextNode(' ' + r.team));
-    vals = [r.played, r.won, r.drawn, r.lost, (r.gd > 0 ? '+' : '') + r.gd, r.points];
-    for (i = 0; i < vals.length; i++) {
-      c = row.insertCell(-1);
-      c.style.textAlign = 'right';
-      c.appendChild(document.createTextNode(String(vals[i])));
-    }
-  }
-  box.appendChild(t);
-}
+function tsRenderTable(d) { tsPaintTable(); }
 function tsLoadAll() {
   if (!TS.root) { return; }
   tsGet(TS_BASE + 'live.json', function (d) {
@@ -525,50 +626,59 @@ function thaiSportMount(root) {
   if (!root) { return; }
   TS.root = root;
   root.innerHTML = '';
+  TS.queue = [];
+  TS.cur = null;
   tsLoadView();
-  TS.btn = tsEl(root, 'button', '', '');
+  tsLoadSound();
+  var bar = tsEl(root, 'div', '', 'fb-tabs');
+  TS.btn = tsEl(bar, 'button', '', 'btn');
   TS.btn.type = 'button';
-  var paint = function () {
-    TS.btn.textContent = tsIsOn() ? 'แจ้งเตือนเปิดอยู่' : 'แจ้งเตือนปิดอยู่';
-    TS.btn.className = 'btn' + (tsIsOn() ? ' btn-p' : '');
-  };
   TS.btn.onclick = function () {
     try { localStorage.setItem('thaiFootballOn', tsIsOn() ? '0' : '1'); } catch (e) {}
-    paint();
+    TS.btn.textContent = tsIsOn() ? 'แจ้งเตือนเปิดอยู่' : 'แจ้งเตือนปิดอยู่';
+    TS.btn.className = 'btn' + (tsIsOn() ? ' btn-p' : '');
+    tsPaintSettings();
   };
-  paint();
-  TS.alertBox = tsEl(root, 'div', '', 'ts-alerts');
+  TS.btn.textContent = tsIsOn() ? 'แจ้งเตือนเปิดอยู่' : 'แจ้งเตือนปิดอยู่';
+  TS.btn.className = 'btn' + (tsIsOn() ? ' btn-p' : '');
+  TS.tblBtn = tsEl(bar, 'button', 'ตารางคะแนน', 'btn');
+  TS.tblBtn.type = 'button';
+  TS.tblBtn.onclick = function () { tsShowTable(); };
+  TS.setBtn = tsEl(bar, 'button', '\u2699 ตั้งค่า', 'btn');
+  TS.setBtn.type = 'button';
+  TS.setBtn.onclick = function () { TS.setBox.style.display = TS.setBox.style.display === 'block' ? 'none' : 'block'; };
+  TS.alertBox = tsEl(root, 'div', '');
+  TS.alertBox.style.display = 'none';
   TS.tabBox = tsEl(root, 'div', '', 'fb-tabs');
+  TS.setBox = tsEl(root, 'div', '', 'card');
+  TS.setBox.style.display = 'none';
   TS.meta = tsEl(root, 'small', 'กำลังโหลด...', 'mu');
   TS.body = tsEl(root, 'div', '');
-  tsHead(root, 'ตารางคะแนน', 3);
-  TS.tblBtn = tsEl(root, 'button', '');
-  TS.tblBtn.type = 'button';
-  TS.tblBtn.onclick = function () {
-    TS.tblHide = !TS.tblHide;
-    tsSaveView();
-    tsPaintTableToggle();
-    tsRenderTable(TS.standings);
-  };
-  tsPaintTableToggle();
-  TS.tableBox = tsEl(root, 'div', 'กำลังโหลด...', 'card');
   tsPaintTabs();
+  tsPaintSettings();
   tsLoadColors(function () { tsLoadAll(); });
   TS.timer = setInterval(tsLoadAll, TS_REFRESH_MS);
+  TS.atick = setInterval(tsAlertTick, 500);
 }
 function thaiSportStop() {
   if (TS.timer) { clearInterval(TS.timer); TS.timer = null; }
+  if (TS.atick) { clearInterval(TS.atick); TS.atick = null; }
   if (TS.dt && TS.dt.parentNode) { TS.dt.parentNode.removeChild(TS.dt); }
   TS.dt = null;
+  if (TS.tbl && TS.tbl.parentNode) { TS.tbl.parentNode.removeChild(TS.tbl); }
+  TS.tbl = null;
   if (TS.root) { TS.root.innerHTML = ''; }
   TS.root = null;
   TS.alertBox = null;
   TS.body = null;
   TS.meta = null;
   TS.tabBox = null;
-  TS.tableBox = null;
+  TS.setBox = null;
+  TS.setBtn = null;
   TS.tblBtn = null;
   TS.btn = null;
   TS.live = null;
   TS.standings = null;
+  TS.queue = [];
+  TS.cur = null;
 }
