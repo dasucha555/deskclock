@@ -162,6 +162,8 @@ function tsSound(kind) {
 /* ---------- แจ้งเตือน: แถบเดียวบนสุด เรียงคิวทีละอัน (เหมือน #fb-page-alert) ---------- */
 function tsAlertEvent() { return (typeof CFG !== 'undefined' && CFG.alertEventSec) || 8; }
 function tsAlertSplit() { return (typeof CFG !== 'undefined' && CFG.alertSplitSec) || 10; }
+/* ⚠ แจ้งเตือนคู่กัน: football.js fbAlertTick (คิวแบบเดียวกันใน sport.js) ดีไซน์เดียวกัน (คิว เวลา การกระพริบ การแสดงผล)
+   แก้ตรงนี้ต้องแก้ football.js fbAlertTick (คิวแบบเดียวกันใน sport.js) ด้วย และเลขเวอร์ชันต้องเพิ่มเหมือนกัน · ดูตารางใน README หัวข้อ "แจ้งเตือนคู่กัน" */
 var TS_ENGINE = sportAlertEngine({
   eventMs: function () { return tsAlertEvent() * 1000; },
   splitMs: function () { return tsAlertSplit() * 1000; },
@@ -186,6 +188,8 @@ function tsCheckAlerts(d) {
   }
   tsSaveSeen();
 }
+/* ⚠ แจ้งเตือนคู่กัน: football.js fbBarHtml ดีไซน์เดียวกัน (คิว เวลา การกระพริบ การแสดงผล)
+   แก้ตรงนี้ต้องแก้ football.js fbBarHtml ด้วย และเลขเวอร์ชันต้องเพิ่มเหมือนกัน · ดูตารางใน README หัวข้อ "แจ้งเตือนคู่กัน" */
 function tsBarHtml(it) {
   var a = it.a, hc = tsTeam(a.home, false), ac = tsTeam(a.away, true), mark, side, lg = '<div class="fb-sub mu">' + tsEsc(a.league || '') + '</div>';
   if (it.kind !== 'goal') {
@@ -199,6 +203,8 @@ function tsBarHtml(it) {
   return '<table class="fb-row"><tr><td class="fb-ico">\u26BD</td><td class="fb-who"><div>ประตู · ' + tsEsc(side) + '</div></td>' +
     '<td class="fb-num">' + tsEsc(a.score) + '</td></tr></table>' + lg;
 }
+/* ⚠ แจ้งเตือนคู่กัน: football.js fbPaint ดีไซน์เดียวกัน (คิว เวลา การกระพริบ การแสดงผล)
+   แก้ตรงนี้ต้องแก้ football.js fbPaint ด้วย และเลขเวอร์ชันต้องเพิ่มเหมือนกัน · ดูตารางใน README หัวข้อ "แจ้งเตือนคู่กัน" */
 function tsPaintBar(c, flashOn) {
   var a = c.item.a, el = TS.alertBox, hc, ac, goal = c.item.kind === 'goal', homeSide = a.side !== 'away', bg = '', flash, sideCol;
   if (!el) { return; }

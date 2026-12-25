@@ -128,6 +128,8 @@ function fbPush(kind, m, ev) {
     if (fb.queue.length > 15) { fb.queue.length = 15; }
 }
 function fbEventKey(e) { return e.kind + "|" + e.team + "|" + e.min + "|" + e.who; }
+/* ⚠ แจ้งเตือนคู่กัน: thai-sport.js (ตรวจสถานะ/สกอร์ฝั่งเซิร์ฟเวอร์ใน alerts.json) ดีไซน์เดียวกัน (คิว เวลา การกระพริบ การแสดงผล)
+   แก้ตรงนี้ต้องแก้ thai-sport.js (ตรวจสถานะ/สกอร์ฝั่งเซิร์ฟเวอร์ใน alerts.json) ด้วย และเลขเวอร์ชันต้องเพิ่มเหมือนกัน · ดูตารางใน README หัวข้อ "แจ้งเตือนคู่กัน" */
 /* first sight of a match only records what already happened; later additions raise an alert */
 function fbCompare(m, old) {
     var seen = fb.seen[m.id], fresh = !seen, i, k, count = {};
@@ -158,6 +160,8 @@ function fbSplitHtml(m, mid) {
 }
 function fbSurname(n) { var i = n.indexOf(" "); return i < 0 ? n : n.substr(i + 1); }
 function fbIsSplit(kind) { return kind === "kickoff" || kind === "half" || kind === "full"; }
+/* ⚠ แจ้งเตือนคู่กัน: thai-sport.js tsBarHtml ดีไซน์เดียวกัน (คิว เวลา การกระพริบ การแสดงผล)
+   แก้ตรงนี้ต้องแก้ thai-sport.js tsBarHtml ด้วย และเลขเวอร์ชันต้องเพิ่มเหมือนกัน · ดูตารางใน README หัวข้อ "แจ้งเตือนคู่กัน" */
 function fbBarHtml(item) {
     var m = item.m, e = item.ev;
     if (item.kind === "set" || item.kind === "tfull") { return tnBarHtml(item); }
@@ -186,6 +190,8 @@ function fbBarHtml(item) {
     }
     return fbRow(cells, away);
 }
+/* ⚠ แจ้งเตือนคู่กัน: thai-sport.js tsPaintBar ดีไซน์เดียวกัน (คิว เวลา การกระพริบ การแสดงผล)
+   แก้ตรงนี้ต้องแก้ thai-sport.js tsPaintBar ด้วย และเลขเวอร์ชันต้องเพิ่มเหมือนกัน · ดูตารางใน README หัวข้อ "แจ้งเตือนคู่กัน" */
 function fbPaint(item, flashOn) {
     var m = item.m, side = item.ev && m.home ? fbSide(m, item.ev.team) : null, goal = item.kind === "goal";
     var flash = fbColorGap(side ? side.color : "#000000", "#ffffff") < 100 ? "#111111" : "#ffffff";   /* white kits flash against black */
@@ -207,6 +213,8 @@ function fbHideAlert() {
     $("fbd-alert").style.display = "none";
     bigRender();
 }
+/* ⚠ แจ้งเตือนคู่กัน: sport.js sportAlertEngine (ผ่าน thai-sport.js TS_ENGINE) ดีไซน์เดียวกัน (คิว เวลา การกระพริบ การแสดงผล)
+   แก้ตรงนี้ต้องแก้ sport.js sportAlertEngine (ผ่าน thai-sport.js TS_ENGINE) ด้วย และเลขเวอร์ชันต้องเพิ่มเหมือนกัน · ดูตารางใน README หัวข้อ "แจ้งเตือนคู่กัน" */
 function fbAlertTick() {
     var now = fbNow(), c = fb.current;
     if (c) {
