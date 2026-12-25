@@ -163,6 +163,7 @@ function fbIsSplit(kind) { return kind === "kickoff" || kind === "half" || kind 
 /* ⚠ แจ้งเตือนคู่กัน: thai-sport.js tsBarHtml ดีไซน์เดียวกัน (คิว เวลา การกระพริบ การแสดงผล)
    แก้ตรงนี้ต้องแก้ thai-sport.js tsBarHtml ด้วย และเลขเวอร์ชันต้องเพิ่มเหมือนกัน · ดูตารางใน README หัวข้อ "แจ้งเตือนคู่กัน" */
 function fbBarHtml(item) {
+    if (item.ext) { return fbRow([fbCell("fb-ico", item.kind === "tgoal" ? "\u26BD" : "\u25CF"), fbCell("fb-who", "<div>" + escHtml(item.text) + "</div>")], false); }   /* บอลไทย: ข้อความจาก alerts.json */
     var m = item.m, e = item.ev;
     if (item.kind === "set" || item.kind === "tfull") { return tnBarHtml(item); }
     if (fbIsSplit(item.kind)) {
@@ -1555,7 +1556,7 @@ function fbSave() { savePref(FB_KEY, JSON.stringify(fbCfg)); }
 function fbToggleGroup(id) {
     fbCfg.groups[id] = !fbCfg.groups[id]; fbSave();
     var i, q = [];
-    for (i = 0; i < fb.queue.length; i++) { if (fbGroupOf(fb.queue[i].m.slug) && fbCfg.groups[fbGroupOf(fb.queue[i].m.slug).id]) { q.push(fb.queue[i]); } }
+    for (i = 0; i < fb.queue.length; i++) { if (fb.queue[i].ext || (fbGroupOf(fb.queue[i].m.slug) && fbCfg.groups[fbGroupOf(fb.queue[i].m.slug).id])) { q.push(fb.queue[i]); } }
     fb.queue = q;
     /* a re-selected league starts from a clean slate so old events are not replayed */
     var g, j, k, mid;
@@ -1692,11 +1693,20 @@ function fbLiveNow() {
     }
     return false;
 }
+/* แจ้งเตือนบอลไทยเข้าคิวเดียวกับ ESPN: แสดงในแถบใหญ่เดียวกัน (ext = ข้อความจากบอลไทย) */
+function fbPushThai(kind, text) {
+    var item = { kind: kind, m: null, ev: null, ext: true, text: text }, i = 0;
+    if (kind === "tgoal") {
+        while (i < fb.queue.length && (fb.queue[i].kind === "goal" || fb.queue[i].kind === "tgoal")) { i++; }
+        fb.queue.splice(i, 0, item);
+    } else { fb.queue.push(item); }
+    if (fb.queue.length > 15) { fb.queue.length = 15; }
+}
 function bigRender() {
     var html = "", kind = "", live;
-    appState.bigAlertOn = !!(appState.fbOn && fb.current);
+    appState.bigAlertOn = !!fb.current;
     syncHomeMerge();
-    if (appState.fbOn && fb.current) { kind = "alert"; html = fbBarHtml(fb.current.item); }
+    if (fb.current) { kind = "alert"; html = fbBarHtml(fb.current.item); }
     else if (bigLiveDue() && $("slots").innerHTML.indexOf("rainslot") === -1) {   /* เช็กเวลาก่อน ไม่อ่าน DOM ทุก 0.5 วิ */
         live = bigLive(); if (live) { kind = "live"; html = live; }
     }
@@ -1768,6 +1778,7 @@ function fbCrowd(at, dur) {
     fbPlay(s, at, dur);
 }
 function fbSound(kind, test) {
+    if (kind === "tgoal") { kind = "goal"; }   /* บอลไทยประตู ใช้เสียงเดียวกับ ESPN */
     if (!fbCfg.sound || !fbAudio || !fbCfg.vol) { return; }
     if (!test && chimeCfg.muteFb && !chimeInHours(new Date())) { return; }
     try {

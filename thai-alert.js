@@ -60,13 +60,21 @@
         seen[a.id] = true;
         seenList.push(a.id);
         if (new Date().getTime() - Date.parse(a.at) > ALERT_TTL_MIN * 60000) { continue; }
-        show(a.text);
+        /* ส่งเข้าคิวแจ้งเตือนกีฬาเดียวกับ ESPN (แถบใหญ่) ถ้าไม่มีให้ใช้กล่องเดิม */
+        if (typeof fbPushThai === 'function') {
+          fbPushThai(/goal|ประตู|\u26BD/i.test(a.id + ' ' + a.text) ? 'tgoal' : 'thai', a.text);
+        } else { show(a.text); }
       }
       try { localStorage.setItem('thaiHomeAlertSeen', JSON.stringify(seenList.slice(-300))); } catch (e) {}
     };
     xhr.send();
   }
 
+  /* ตัววนแสดงแถบใหญ่ (ตัวเดียวกับ ESPN) วิ่งเฉพาะตอนมีรายการค้างอยู่ */
+  function tick() {
+    if (typeof fbAlertTick === 'function' && typeof fb !== 'undefined' && (fb.queue.length || fb.current)) { fbAlertTick(); }
+  }
   load();
   setInterval(load, REFRESH_MS);
+  setInterval(tick, 500);
 })();
