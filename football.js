@@ -1682,8 +1682,20 @@ function bigLiveDue() {
     var d = new Date();
     return appState.fbOn && d.getMinutes() % CFG.liveScoreEveryMin === 3 % CFG.liveScoreEveryMin && d.getSeconds() < 10;
 }
+/* มีแมตช์ ESPN ที่กำลังแข่งในกลุ่มที่เปิดอยู่ */
+function fbLiveNow() {
+    var id, m, g;
+    for (id in fb.matches) {
+        m = fb.matches[id];
+        g = fbGroupOf(m.slug);
+        if (m.state === "in" && g && fbCfg.groups[g.id]) { return true; }
+    }
+    return false;
+}
 function bigRender() {
     var html = "", kind = "", live;
+    appState.bigAlertOn = !!(appState.fbOn && fb.current);
+    syncHomeMerge();
     if (appState.fbOn && fb.current) { kind = "alert"; html = fbBarHtml(fb.current.item); }
     else if (bigLiveDue() && $("slots").innerHTML.indexOf("rainslot") === -1) {   /* เช็กเวลาก่อน ไม่อ่าน DOM ทุก 0.5 วิ */
         live = bigLive(); if (live) { kind = "live"; html = live; }

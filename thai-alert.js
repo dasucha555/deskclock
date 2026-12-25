@@ -9,6 +9,10 @@
   var seen = {};
   var seenList = [];
   var box = null;
+  var liveNow = false;   /* มีแมตช์บอลไทยกำลังแข่งตาม live.json */
+  var LIVE_STATUS = { 'First half': 1, 'Second half': 1, 'Half time': 1, 'Extra time': 1, 'Break time': 1, 'Penalties': 1, 'In progress': 1 };
+
+  window.thaiFbLiveNow = function () { return liveNow; };
 
   try {
     seenList = JSON.parse(localStorage.getItem('thaiHomeAlertSeen') || '[]');
@@ -39,13 +43,16 @@
   }
 
   function load() {
-    if (!isOn()) { return; }
+    if (!isOn()) { liveNow = false; return; }
     var xhr = new XMLHttpRequest();
     xhr.open('GET', DATA_URL + '?t=' + new Date().getTime(), true);
     xhr.onreadystatechange = function () {
       if (xhr.readyState !== 4 || xhr.status !== 200) { return; }
       var d;
       try { d = JSON.parse(xhr.responseText); } catch (e) { return; }
+      var ms = d.matches || [], k;
+      liveNow = false;
+      for (k = 0; k < ms.length; k++) { if (LIVE_STATUS[ms[k].status]) { liveNow = true; } }
       var alerts = d.alerts || [];
       for (var j = 0; j < alerts.length; j++) {
         var a = alerts[j];

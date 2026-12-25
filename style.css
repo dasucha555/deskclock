@@ -778,3 +778,5 @@ body.theme-black .pop-head { background: #000; }
 .np-topic-sport { background: #00796b; }
 .np-topic-tech { background: #3949ab; }
 .np-topic-ent { background: #c2185b; }
+/* แจ้งเตือนรวมแถบ: แถบกีฬา/ฝนใหญ่ขึ้นเมื่อซ่อนแถบอากาศและข่าว */
+body.home-merged .big-panel { min-height: 9rem; }

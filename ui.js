@@ -233,7 +233,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 69;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 70;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -371,7 +371,7 @@ function layoutPage() {
 }
 
 function bodyClass() {
-    return "theme-" + appState.theme + (appState.narrow ? " narrow" : "");
+    return "theme-" + appState.theme + (appState.narrow ? " narrow" : "") + (appState.homeMerged ? " home-merged" : "");
 }
 
 /* ===================== Full Clock view ===================== */
@@ -1130,6 +1130,8 @@ function renderStrip(now) {
     var data = appState.wxData;
     if (!data) { return; }
     var mode = stripMode(now), rain = mode.substr(0, 4) === "day:" ? "" : rainNotice(now);
+    appState.rainOn = !!rain;
+    syncHomeMerge();
     var key = mode + "|" + now.getHours() + "|" + dateKey(now) + "|" + rain;
     if (key === appState.stripKey) { return; }
     appState.stripKey = key;
@@ -1443,10 +1445,12 @@ function msgHtml(m) {
     return '<span class="news-meta mu">' + escHtml(m.time + (m.icons ? " " + m.icons : "") + (m.link ? " \u00B7 แตะอ่าน \u203A" : "")) + '</span><span class="news-tag' + (m.cls || "") + '">' +
            escHtml(m.tag) + "</span> <b>" + (m.pri ? m.pri + " " : "") + escHtml(m.text) + "</b>";
 }
+/* ตอนแจ้งเตือน (กีฬา/ฝน) แถบอากาศกับแถบข่าวถูกรวมเป็นแถบใหญ่แถบเดียว (appState.homeMerged) */
 function setNewsLine(el, base, html, link, areaCls) {
+    var show = !!html && !appState.homeMerged;
     el.className = "card news-line" + (areaCls || "");
-    el.style.display = html ? "block" : "none";
-    base.style.display = html ? "none" : "";
+    el.style.display = show ? "block" : "none";
+    base.style.display = show || appState.homeMerged ? "none" : "";
     setIfChanged(el.id, html);
     if (link) { el.setAttribute("href", link); } else { el.removeAttribute("href"); }
 }
@@ -1458,7 +1462,7 @@ function newsSlotKey(now) {
 function updateNewsVisibility(now) {
     var slot = newsSlotKey(now), html = "", link = "", areaCls = "", picks = slot >= 0 ? newsPick(now) : [];
     appState.newsSlot = slot + ":" + now.getHours();
-    if (picks.length) {
+    if (picks.length && !sportLiveNow()) {   /* ช่วงฟุตบอลเตะ: ซ่อนข่าวไว้ แสดงต่อหลังจบ */
         var i = slot % picks.length, it = picks[i];
         var tag = it.kind === "gold" ? "ราคาทอง" : (it.kind === "lotto" ? "ผลสลากฯ" : "ข่าว • " + it.tag);
         var cls = it.kind === "gold" ? " news-gold" : (it.kind === "lotto" ? " news-lotto" : "");
@@ -1470,6 +1474,21 @@ function updateNewsVisibility(now) {
     setNewsLine($("news-line"), $("now-line"), html, link, areaCls);
     setNewsLine($("fc-news"), $("fc-wx"), html, link, areaCls);
     if (wasShown !== !!html) { layoutPage(); layoutFullClock(); }
+}
+/* มีบอลกำลังเตะ (ESPN หรือบอลไทย) */
+function sportLiveNow() {
+    return !!((appState.fbOn && typeof fbLiveNow === "function" && fbLiveNow()) ||
+              (typeof window.thaiFbLiveNow === "function" && window.thaiFbLiveNow()));
+}
+/* รวมแถบอากาศ/ข่าว/พยากรณ์เป็นแถบใหญ่เมื่อมีแจ้งเตือนกีฬาหรือฝน */
+function syncHomeMerge() {
+    var merged = !!(appState.bigAlertOn || appState.rainOn);
+    if (!!appState.homeMerged === merged) { return; }
+    appState.homeMerged = merged;
+    if (merged) { document.body.classList.add("home-merged"); } else { document.body.classList.remove("home-merged"); }
+    updateNewsVisibility(new Date());
+    layoutPage();
+    layoutFullClock();
 }
 function resetNews() {
     appState.newsPool = {};
