@@ -162,8 +162,16 @@ function tsSound(kind) {
 /* ---------- แจ้งเตือน: แถบเดียวบนสุด เรียงคิวทีละอัน (เหมือน #fb-page-alert) ---------- */
 function tsAlertEvent() { return (typeof CFG !== 'undefined' && CFG.alertEventSec) || 8; }
 function tsAlertSplit() { return (typeof CFG !== 'undefined' && CFG.alertSplitSec) || 10; }
+var TS_ENGINE = sportAlertEngine({
+  eventMs: function () { return tsAlertEvent() * 1000; },
+  splitMs: function () { return tsAlertSplit() * 1000; },
+  paint: function (c, flashOn) { tsPaintBar(c, flashOn); },
+  show: function (c) { tsShowBar(c); },
+  hide: function () { tsHideBar(); },
+  sound: function (kind) { tsSound(kind); }
+});
 function tsEnqueue(a) {
-  TS.queue.push({ kind: a.kind === 'score' ? 'goal' : a.kind, a: a });
+  TS_ENGINE.push({ kind: a.kind === 'score' ? 'goal' : a.kind, a: a });
 }
 function tsCheckAlerts(d) {
   var list = (d && d.alerts) || [], j, a;
@@ -212,34 +220,20 @@ function tsShowBar(c) {
   TS.alertBox.onclick = function () { tsHideBar(); };
 }
 function tsHideBar() {
-  TS.cur = null;
+  TS_ENGINE.state.cur = null;
   if (TS.alertBox) { TS.alertBox.style.display = 'none'; TS.alertBox.innerHTML = ''; }
 }
 /* ทุก 0.5 วินาที: ประตูกระพริบสีทีม แล้วเปลี่ยนแถบตามเวลาที่ตั้งไว้ */
+/* เรียกทุก 0.5 วินาที (ดูตัวจัดการคิวใน sport.js) */
 function tsAlertTick() {
-  var now = Date.now(), c = TS.cur, age, lim;
-  if (c) {
-    age = now - c.start;
-    if (c.item.kind === 'goal' && !c.steady) {
-      c.flip = age < tsAlertEvent() * 1000 && !c.flip;
-      tsPaintBar(c, c.flip);
-      if (age >= tsAlertEvent() * 1000) { c.steady = true; tsPaintBar(c, false); }
-    }
-    lim = (c.item.kind === 'goal' ? tsAlertEvent() : tsAlertSplit()) * 1000;
-    if (age < lim) { return; }
-  }
-  if (!TS.queue || !TS.queue.length) { if (c) { tsHideBar(); } return; }
-  c = { item: TS.queue.shift(), start: now, steady: false, flip: false };
-  TS.cur = c;
-  tsShowBar(c);
-  tsSound(c.item.kind);
+  TS_ENGINE.tick();
 }
 function tsTest(kind) {
   if (!TS.sound) { TS.sound = true; tsSaveSound(); }
   tsUnlock();
   tsEnqueue({ id: 'test' + Date.now(), at: new Date().toISOString(), kind: kind, home: 'ทดสอบ เหย้า', away: 'ทดสอบ เยือน',
               home_logo: '', away_logo: '', score: '1-0', side: 'home', league: 'ทดสอบ' });
-  if (TS.cur) { TS.cur.start = 0; TS.cur.steady = true; }   /* ให้แสดงทันที */
+  if (TS_ENGINE.state.cur) { TS_ENGINE.state.cur.start = 0; TS_ENGINE.state.cur.steady = true; }   /* ให้แสดงทันที */
   tsPaintSettings();
 }
 /* แผงตั้งค่า (เหมือนหน้ากีฬา): แจ้งเตือน เสียง ระดับเสียง และปุ่มลองเสียง */
@@ -626,8 +620,7 @@ function thaiSportMount(root) {
   if (!root) { return; }
   TS.root = root;
   root.innerHTML = '';
-  TS.queue = [];
-  TS.cur = null;
+  TS_ENGINE.reset();
   tsLoadView();
   tsLoadSound();
   var bar = tsEl(root, 'div', '', 'fb-tabs');
@@ -679,6 +672,5 @@ function thaiSportStop() {
   TS.btn = null;
   TS.live = null;
   TS.standings = null;
-  TS.queue = [];
-  TS.cur = null;
+  TS_ENGINE.reset();
 }
