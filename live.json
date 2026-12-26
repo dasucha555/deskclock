@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-26T11:43:55.208792+00:00",
+ "updated_at": "2026-12-26T11:48:55.471070+00:00",
  "matches": [
   {
    "id": 1360006010,
@@ -12,7 +12,7 @@
    "away_logo": "https://highlightly.net/soccer/images/teams/2358054.png",
    "status": "First half",
    "score": "0 - 0",
-   "clock": 43
+   "clock": 45
   },
   {
    "id": 1360005159,
@@ -24,8 +24,8 @@
    "home_logo": "https://highlightly.net/soccer/images/teams/2375925.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2386137.png",
    "status": "First half",
-   "score": "0 - 0",
-   "clock": 13
+   "score": "0 - 1",
+   "clock": 18
   },
   {
    "id": 1360004308,
@@ -158,6 +158,20 @@
    "home": "Prachuap",
    "away": "Ayutthaya FC",
    "score": "0 - 0",
+   "league": "Thai League 1",
+   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+   "home_logo": "https://highlightly.net/soccer/images/teams/2375925.png",
+   "away_logo": "https://highlightly.net/soccer/images/teams/2386137.png"
+  },
+  {
+   "id": "1360005159|score|0 - 1",
+   "at": "2026-12-26T11:48:55.471070+00:00",
+   "text": "⚽ สกอร์ · Prachuap 0 - 1 Ayutthaya FC (Thai League 1)",
+   "kind": "score",
+   "side": "away",
+   "home": "Prachuap",
+   "away": "Ayutthaya FC",
+   "score": "0 - 1",
    "league": "Thai League 1",
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2375925.png",
