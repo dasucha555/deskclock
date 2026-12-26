@@ -1,6 +1,6 @@
 {
  "id": "1360006861",
- "updated_at": "2026-12-26T13:49:10.647006+00:00",
+ "updated_at": "2026-12-26T14:09:10.904098+00:00",
  "live": true,
  "events": [
   {
@@ -23,6 +23,48 @@
    "player": "Chananan Pombubpha",
    "assist": null,
    "team": "Rayong FC"
+  },
+  {
+   "time": "61",
+   "type": "Substitution",
+   "player": "Hong-Gyu Yeo",
+   "assist": null,
+   "team": "Rayong FC"
+  },
+  {
+   "time": "61",
+   "type": "Substitution",
+   "player": "João Afonso",
+   "assist": null,
+   "team": "Rayong FC"
+  },
+  {
+   "time": "62",
+   "type": "Goal",
+   "player": "Robson Santos Do Carmo Junior",
+   "assist": null,
+   "team": "Chiangrai United"
+  },
+  {
+   "time": "79",
+   "type": "Substitution",
+   "player": "Chananan Pombubpha",
+   "assist": null,
+   "team": "Rayong FC"
+  },
+  {
+   "time": "80",
+   "type": "Substitution",
+   "player": "Sanukran Thinjom",
+   "assist": null,
+   "team": "Chiangrai United"
+  },
+  {
+   "time": "80",
+   "type": "Substitution",
+   "player": "Jorge Eduardo Silva Costa",
+   "assist": null,
+   "team": "Chiangrai United"
   }
  ]
 }
