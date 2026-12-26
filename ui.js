@@ -233,7 +233,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 79;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 81;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -375,20 +375,26 @@ function bodyClass() {
 }
 
 /* ===================== Full Clock view ===================== */
+/* v80: มีแจ้งเตือนกีฬา (alert) → นาฬิกากับแถบกีฬาแบ่งครึ่งจอ 50/50 · ไม่มี → นาฬิกาเต็มพื้นที่เหมือนเดิม */
 function layoutFullClock() {
     var h = window.innerHeight, w = window.innerWidth, rem = 16 * appState.scale;
-    var fc = $("fullclock"), el = $("fc-clock"), mid = $("fc-mid");
+    var fc = $("fullclock"), el = $("fc-clock"), mid = $("fc-mid"), sw = $("fc-slots-wrap"), big = $("fc-big");
+    var split = !!appState.bigAlertOn;
+    sw.style.height = ""; big.style.height = "";
     fc.style.height = h + "px";
-    var other = $("fc-top").offsetHeight + $("fc-extra").offsetHeight + $("fc-wx").offsetHeight + $("fc-news").offsetHeight + $("fc-slots-wrap").offsetHeight + $("fc-sync").offsetHeight + $("fc-hint").offsetHeight + rem * 1.6;
+    var other = $("fc-top").offsetHeight + $("fc-extra").offsetHeight + $("fc-wx").offsetHeight + $("fc-news").offsetHeight + $("fc-sync").offsetHeight + $("fc-hint").offsetHeight + rem * 1.6;
+    if (!split) { other += sw.offsetHeight; }
     var availH = Math.max(100, h - other);
+    var half = split ? Math.floor(availH / 2) : availH;
+    if (split) { sw.style.height = (availH - half) + "px"; big.style.height = (availH - half) + "px"; }
     var availW = w - rem * 2.2;
     el.style.fontSize = "100px";
     var w100 = el.offsetWidth || 280;
-    var size = Math.floor(Math.min(100 * availW / w100, availH / (0.86 + 0.2)));
+    var size = Math.floor(Math.min(100 * availW / w100, half / (0.86 + 0.2)));
     size = Math.max(40, size);
     el.style.fontSize = size + "px";
-    mid.style.height = availH + "px";
-    mid.style.paddingTop = Math.max(0, Math.floor((availH - el.offsetHeight) / 2)) + "px";
+    mid.style.height = half + "px";
+    mid.style.paddingTop = Math.max(0, Math.floor((half - el.offsetHeight) / 2)) + "px";
 }
 /* เทียบกับข้อความที่ใส่ครั้งก่อน ไม่เทียบกับ innerHTML (เบราว์เซอร์แปลงรูปแบบ และ onload เปลี่ยน style ทำให้ไม่เคยตรง → โลโก้กระพริบ) */
 function setIfChanged(id, html) { var el = $(id); if (el && el.lastHtml !== html) { el.lastHtml = html; el.innerHTML = html; return true; } return false; }
@@ -1132,6 +1138,13 @@ function slotHtml(label, icon, main, rainVal, extraCls, style) {
     return '<div class="slot card' + (extraCls || "") + '"' + (style ? ' style="' + style + '"' : "") + '><span class="si">' + icon + '</span><span class="sx"><span class="t">' + label +
            '</span><span class="tp">' + main + '</span><span class="' + (rainVal >= 60 ? "hi" : "mu") + '">ฝน ' + rainVal + "%</span></span></div>";
 }
+/* แจ้งเตือนฝนเข้าคิว (priority สูงสุด: แทรกหน้ารายการฝนอื่น ก่อนผลกีฬา) · หนึ่งครั้งต่อรอบ 30 นาที */
+function pushRainAlert(html, now) {
+    var minute = Math.floor(now.getTime() / 60000), key = appState.rainStart + ":" + Math.floor((minute - appState.rainStart) / 30);
+    if (key === appState.rainPushed || typeof fbPushRain !== "function") { return; }
+    appState.rainPushed = key;
+    fbPushRain(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/^\s*[\u2614\u26C8\uFE0F]+\s*/, "").trim());
+}
 function renderStrip(now) {
     var data = appState.wxData;
     if (!data) { return; }
@@ -1139,9 +1152,9 @@ function renderStrip(now) {
     appState.rainOn = !!rain;
     syncHomeMerge();
     var key = mode + "|" + now.getHours() + "|" + dateKey(now) + "|" + rain + "|" + appState.dayColor;
+    if (rain) { pushRainAlert(rain, now); }   /* v81: ฝนเข้าคิวแถบเดียวกับกีฬา */
     if (key === appState.stripKey) { return; }
     appState.stripKey = key;
-    if (rain) { setHtml("slots", rain); setText("strip-label", "แจ้งเตือนฝน"); syncFullClock(); return; }
     var hourly = data.hourly || {}, times = hourly.time || [], temps = hourly.temperature_2m || [], rains = hourly.precipitation_probability || [];
     var codes = hourly.weather_code || hourly.weathercode || [], isDays = hourly.is_day || [];
     var html = "", i, n = 0, r, label = "";

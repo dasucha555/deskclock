@@ -20,7 +20,8 @@
   } catch (e) {}
 
   function isOn() {
-    try { return localStorage.getItem('thaiFootballOn') !== '0'; } catch (e) { return true; }
+    /* v80: ต้องเปิดหน้าบอลไทย (deskclock_thfb_on) และเปิดในหน้านั้น (thaiFootballOn) */
+    try { return localStorage.getItem('deskclock_thfb_on') === '1' && localStorage.getItem('thaiFootballOn') !== '0'; } catch (e) { return false; }
   }
 
   function getBox() {

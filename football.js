@@ -163,7 +163,7 @@ function fbIsSplit(kind) { return kind === "kickoff" || kind === "half" || kind 
 /* ⚠ แจ้งเตือนคู่กัน: thai-sport.js tsBarHtml ดีไซน์เดียวกัน (คิว เวลา การกระพริบ การแสดงผล)
    แก้ตรงนี้ต้องแก้ thai-sport.js tsBarHtml ด้วย และเลขเวอร์ชันต้องเพิ่มเหมือนกัน · ดูตารางใน README หัวข้อ "แจ้งเตือนคู่กัน" */
 function fbBarHtml(item) {
-    if (item.ext) { return '<table class="fb-row fb-ext"><tr>' + fbCell("fb-ico", item.kind === "tgoal" ? "\u26BD" : "\u25CF") + fbCell("fb-who", "<div>" + escHtml(item.text) + "</div>") + "</tr></table>"; }   /* บอลไทย: ข้อความจาก alerts.json */
+    if (item.ext) { return '<table class="fb-row fb-ext"><tr>' + fbCell("fb-ico", item.kind === "tgoal" ? "\u26BD" : (item.kind === "rain" ? "\u2614" : "\u25CF")) + fbCell("fb-who", "<div>" + escHtml(item.text) + "</div>") + "</tr></table>"; }   /* บอลไทย: ข้อความจาก alerts.json */
     var m = item.m, e = item.ev;
     if (item.kind === "set" || item.kind === "tfull") { return tnBarHtml(item); }
     if (fbIsSplit(item.kind)) {
@@ -1702,6 +1702,13 @@ function fbPushThai(kind, text) {
     } else { fb.queue.push(item); }
     if (fb.queue.length > 15) { fb.queue.length = 15; }
 }
+/* แจ้งเตือนฝนเข้าคิวแถบเดียวกับกีฬา: priority แรก (อยู่หน้าผลกีฬาทุกตัว) */
+function fbPushRain(text) {
+    var item = { kind: "rain", m: null, ev: null, ext: true, text: text }, i = 0;
+    while (i < fb.queue.length && fb.queue[i].kind === "rain") { i++; }
+    fb.queue.splice(i, 0, item);
+    if (fb.queue.length > 15) { fb.queue.length = 15; }
+}
 function bigRender() {
     var html = "", kind = "", live;
     appState.bigAlertOn = !!fb.current;
@@ -1730,6 +1737,7 @@ function fbRelayout() {
     function wide(h) { return h.replace(/^\d\d/, "00").replace(/\d\d$/, "00"); }
     a.innerHTML = wide(ha); b.innerHTML = wide(hb);
     layoutPage();
+    if (appState.fullClock) { layoutFullClock(); }   /* v80: แบ่งจอครึ่งต่อครึ่งตอนมีแจ้งเตือนกีฬา */
     a.innerHTML = ha; b.innerHTML = hb;
 }
 
