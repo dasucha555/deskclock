@@ -117,6 +117,14 @@
     <div class="mu" style="font-size:12px;margin-top:4px;">หรี่เฉพาะหน้าเว็บนี้ (ต่ำสุด 10%) — หน้าเว็บปรับไฟจอของเครื่องจริงไม่ได้ ถ้าอยากมืดกว่านี้ให้ลดความสว่างของเครื่องร่วมด้วย</div>
   </div>
   <div class="panel card">
+    <button type="button" id="btn-bright-sched" class="btn" onclick="toggleBrightPanel()">ตารางความสว่าง ▼</button>
+    <div id="bright-sched-body" style="display:none;">
+      <div class="mu" style="font-size:12px;margin:8px 0 6px;">10 ช่อง · ช่องที่เริ่มหลังสุดชนะเมื่อทับกัน · ปรับด้วยมือจะเขียนทับจนถึงขอบช่วงถัดไป · ช่องที่ปิดไว้จะข้าม</div>
+      <div id="bright-sched-now" class="mu" style="font-size:12px;margin-bottom:6px;"></div>
+      <div id="bright-sched-list"></div>
+    </div>
+  </div>
+  <div class="panel card">
     <div class="panel-title">ข่าวและกีฬา</div>
     <div class="sw-row"><div class="sw-text">📰 แสดงข่าว<small class="mu">เปิดแล้วจะมีหน้าข่าว · ปิดแล้วไม่โหลด (แถบข่าวหน้าแรกยังแจ้งเหมือนเดิม)</small></div><div id="sw-news" class="sw" onclick="toggleNews()"></div></div>
     <div class="sw-row"><div class="sw-text">⚽ แสดงกีฬา<small class="mu">เปิดแล้วจะมีแถบแจ้งเตือนและหน้าผลบอล</small></div><div id="sw-fb" class="sw" onclick="toggleFootball()"></div></div>

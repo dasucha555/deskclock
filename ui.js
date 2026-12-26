@@ -2377,12 +2377,18 @@ function toggleSetting(name) {
 
 }
 /* Brightness: a black layer on top; 100% = no layer, 10% = 90% black */
+/* ปรับด้วยมือ: เขียนทับตารางความสว่าง จนกว่าจะถึงขอบช่วงถัดไป */
 function setBrightness(v) {
     v = Math.round(Number(v));
     if (isNaN(v)) { return; }
     v = Math.max(10, Math.min(100, v));
     appState.brightness = v;
     savePref(STORAGE_KEYS.brightness, v);
+    applyDimmer(v);
+}
+/* วาดชั้นมืดตามค่าที่ใช้อยู่จริง (ไม่บันทึก) */
+function applyDimmer(v) {
+    appState.shownBright = v;
     var d = $("dimmer");
     if (d) { d.style.opacity = String((100 - v) / 100); d.style.display = v >= 100 ? "none" : "block"; }
     setText("bright-val", v + "%");
@@ -2390,7 +2396,7 @@ function setBrightness(v) {
     if (inp && document.activeElement !== inp) { inp.value = ""; }
 }
 function stepBrightness(step) {
-    var cur = appState.brightness || 100;
+    var cur = appState.shownBright || 100;
     var next = Math.round((cur + step) / 5) * 5;   // snap to 5%
     if (next === cur) { next = cur + step; }
     setBrightness(next);
@@ -3261,6 +3267,8 @@ function initDashboard() {
     refreshSwitches();
     document.body.className = bodyClass();
     setBrightness(parseInt(loadPref(STORAGE_KEYS.brightness, "100"), 10) || 100);
+    brightLoad();
+    brightTick(true);
     showBgValue();
     var bgi = $("bg-input");
     if (bgi) { bgi.addEventListener("keyup", function (e) { if (e.keyCode === 13) { applyBgInput(); } }, false); }
@@ -3295,8 +3303,108 @@ function initDashboard() {
     initUpdates();
 }
 /* รวมงานรายวินาที: ครอบ try แยก ถ้าตัวหนึ่งพังตัวอื่นยังทำงานต่อ */
+/* ---------- ตารางความสว่าง (แยกจากตารางวิทยุ) ----------
+   10 ช่อง: เปิด/ปิด, เวลาเริ่ม–จบ, วันที่ใช้ได้, ความสว่าง 10–100%
+   ช่องที่ทับกัน: ช่องที่เริ่มหลังสุดชนะ · ช่องที่ปิดไว้ข้าม · ไม่มีช่องไหนอยู่ = ใช้ค่าปรับด้วยมือ */
+var BRIGHT_SCHED_KEY = KEY_PREFIX + "bright_sched";
+var BRIGHT_SLOTS = 10;
+var brightCfg = { slots: [] };
+var brightAct = -2;   /* ช่องที่ใช้อยู่ตอนนี้ (-1 = ไม่มี) — ไม่บันทึก */
+function clampPct(n) { return Math.max(10, Math.min(100, n)); }
+function brightDefaultSlot() { return { en: false, from: "08:00", to: "22:00", pct: 100, days: "1111111" }; }
+function brightLoad() {
+    var c = null, i, s, o, n, out = [];
+    try { c = JSON.parse(loadPref(BRIGHT_SCHED_KEY, "null")); } catch (e) { c = null; }
+    for (i = 0; i < BRIGHT_SLOTS; i++) {
+        s = brightDefaultSlot();
+        o = c && c.slots ? c.slots[i] : null;
+        if (o && typeof o === "object") {
+            s.en = !!o.en;
+            s.from = parseTime(o.from) || s.from;
+            s.to = parseTime(o.to) || s.to;
+            n = Math.round(Number(o.pct));
+            if (!isNaN(n)) { s.pct = clampPct(n); }
+            if (typeof o.days === "string" && /^[01]{7}$/.test(o.days)) { s.days = o.days; }
+        }
+        out.push(s);
+    }
+    brightCfg.slots = out;
+}
+function brightSave() { try { savePref(BRIGHT_SCHED_KEY, JSON.stringify(brightCfg)); } catch (e) {} }
+/* ช่องที่ใช้อยู่ตอนนี้: ในช่วงและเปิดอยู่ ช่องที่เริ่มล่าสุดชนะ (-1 = ไม่มี) */
+function brightActiveIndex(now) {
+    var cur = now.getHours() * 60 + now.getMinutes(), best = -1, bestAge = 1e9, i, s, age;
+    for (i = 0; i < BRIGHT_SLOTS; i++) {
+        s = brightCfg.slots[i];
+        if (!s.en || s.from === s.to || !inTimeRange(s.from, s.to, s.days, now)) { continue; }
+        age = (cur - toMinutes(s.from) + 1440) % 1440;
+        if (age < bestAge) { bestAge = age; best = i; }
+    }
+    return best;
+}
+/* เรียกทุกวินาที: เปลี่ยนค่าเฉพาะตอนถึงขอบช่วง (ค่ามือจึงถูกเขียนทับได้จนถึงตอนนั้น) */
+function brightTick(force) {
+    var a = brightActiveIndex(new Date());
+    if (!force && a === brightAct) { return; }
+    brightAct = a;
+    applyDimmer(a >= 0 ? brightCfg.slots[a].pct : (appState.brightness || 100));
+}
+function brightChanged() {
+    brightSave();
+    brightTick(true);
+    brightRender();
+}
+function brightToggle(i) { brightCfg.slots[i].en = !brightCfg.slots[i].en; brightChanged(); }
+function brightDay(i, d) {
+    var s = brightCfg.slots[i], a = s.days.split("");
+    a[d] = a[d] === "1" ? "0" : "1";
+    s.days = a.join("");
+    brightChanged();
+}
+function brightTime(i, field, text) {
+    var t = parseTime(text);
+    if (!t) { brightRender(); return; }
+    brightCfg.slots[i][field] = t;
+    brightChanged();
+}
+function brightPct(i, text) {
+    var n = parseInt(String(text).replace(/[^\d]/g, ""), 10);
+    if (isNaN(n)) { brightRender(); return; }
+    brightCfg.slots[i].pct = clampPct(n);
+    brightChanged();
+}
+function brightRender() {
+    var h = "", i, s, d, b, now = "";
+    if (brightAct >= 0) { now = "ตอนนี้: ช่อง " + (brightAct + 1) + " · " + brightCfg.slots[brightAct].pct + "%"; }
+    else { now = "ตอนนี้: ใช้ค่าปรับด้วยมือ " + (appState.brightness || 100) + "%"; }
+    setText("bright-sched-now", now);
+    for (i = 0; i < BRIGHT_SLOTS; i++) {
+        s = brightCfg.slots[i];
+        d = "";
+        for (b = 0; b < 7; b++) {
+            d += '<button type="button" class="btn' + (s.days.charAt(b) === "1" ? " btn-p" : "") + '" onclick="brightDay(' + i + ',' + b + ')">' + TIMER_DAY_NAMES[b] + "</button>";
+        }
+        h += '<div class="bs-row' + (brightAct === i ? " bs-now" : "") + '">' +
+            '<button type="button" class="btn' + (s.en ? " btn-p" : "") + '" onclick="brightToggle(' + i + ')">' + (i + 1) + (s.en ? " เปิด" : " ปิด") + "</button>" +
+            '<input type="text" inputmode="numeric" value="' + s.from + '" onchange="brightTime(' + i + ',\'from\',this.value)">' +
+            "<span>–</span>" +
+            '<input type="text" inputmode="numeric" value="' + s.to + '" onchange="brightTime(' + i + ',\'to\',this.value)">' +
+            '<input type="text" inputmode="numeric" value="' + s.pct + '" onchange="brightPct(' + i + ',this.value)"><span class="vol-pct">%</span>' +
+            '<span class="bs-days">' + d + "</span></div>";
+    }
+    setHtml("bright-sched-list", h);
+}
+function toggleBrightPanel() {
+    var b = $("bright-sched-body"), btn = $("btn-bright-sched"), open;
+    if (!b) { return; }
+    open = b.style.display !== "block";
+    b.style.display = open ? "block" : "none";
+    if (btn) { btn.innerHTML = open ? "ตารางความสว่าง ▲" : "ตารางความสว่าง ▼"; }
+    if (open) { brightRender(); }
+}
 function mainTick() {
     try { updateClockAndDate(); } catch (e1) {}
+    try { brightTick(false); } catch (e5) {}
     try { timerTick(false); } catch (e2) {}
     try { radioWatchTick(); } catch (e4) {}
     try { chimeTick(); } catch (e3) {}
