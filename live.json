@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-26T11:48:55.471070+00:00",
+ "updated_at": "2026-12-26T11:53:55.872470+00:00",
  "matches": [
   {
    "id": 1360006010,
@@ -10,8 +10,8 @@
    "away": "Bangkok United",
    "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2358054.png",
-   "status": "First half",
-   "score": "0 - 0",
+   "status": "Half time",
+   "score": "1 - 0",
    "clock": 45
   },
   {
@@ -24,8 +24,8 @@
    "home_logo": "https://highlightly.net/soccer/images/teams/2375925.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2386137.png",
    "status": "First half",
-   "score": "0 - 1",
-   "clock": 18
+   "score": "1 - 1",
+   "clock": 23
   },
   {
    "id": 1360004308,
@@ -176,6 +176,48 @@
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2375925.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2386137.png"
+  },
+  {
+   "id": "1360005159|score|1 - 1",
+   "at": "2026-12-26T11:53:55.872470+00:00",
+   "text": "⚽ สกอร์ · Prachuap 1 - 1 Ayutthaya FC (Thai League 1)",
+   "kind": "score",
+   "side": "home",
+   "home": "Prachuap",
+   "away": "Ayutthaya FC",
+   "score": "1 - 1",
+   "league": "Thai League 1",
+   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+   "home_logo": "https://highlightly.net/soccer/images/teams/2375925.png",
+   "away_logo": "https://highlightly.net/soccer/images/teams/2386137.png"
+  },
+  {
+   "id": "1360006010|half",
+   "at": "2026-12-26T11:53:55.872470+00:00",
+   "text": "⏸️ พักครึ่ง · Buriram United 1 - 0 Bangkok United (Thai League 1)",
+   "kind": "half",
+   "side": null,
+   "home": "Buriram United",
+   "away": "Bangkok United",
+   "score": "1 - 0",
+   "league": "Thai League 1",
+   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+   "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
+   "away_logo": "https://highlightly.net/soccer/images/teams/2358054.png"
+  },
+  {
+   "id": "1360006010|score|1 - 0",
+   "at": "2026-12-26T11:53:55.872470+00:00",
+   "text": "⚽ สกอร์ · Buriram United 1 - 0 Bangkok United (Thai League 1)",
+   "kind": "score",
+   "side": "home",
+   "home": "Buriram United",
+   "away": "Bangkok United",
+   "score": "1 - 0",
+   "league": "Thai League 1",
+   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+   "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
+   "away_logo": "https://highlightly.net/soccer/images/teams/2358054.png"
   }
  ]
 }
