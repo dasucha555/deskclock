@@ -375,6 +375,8 @@ select { margin-top: 6px; padding: 9px 10px; }
 body.theme-dark .wxt.wx-cold, body.theme-black .wxt.wx-cold { color: #8ab8ea; }
 body.theme-dark .wxt.wx-cool, body.theme-black .wxt.wx-cool { color: #7fd6c0; }
 body.theme-dark .wxt.wx-hot, body.theme-black .wxt.wx-hot { color: #ffb08a; }
+/* มือถือ: อุณหภูมิ = 50% ของตัวเลขนาฬิกา (แท็บเล็ตยังใช้ 0.34em เดิม) */
+@media (max-width: 699px), (max-height: 500px) { .wxt { font-size: 0.5em; } }
 .ci svg { display: block; width: 100%; height: 100%; }
 .rainslot { background: #FFF3E0 !important; border-color: #FFB74D !important; color: #8a4500; line-height: 1.5; }
 body.theme-dark .rainslot, body.theme-black .rainslot { background: #3a2508 !important; border-color: #8a5a12 !important; color: #ffd8a0; }
