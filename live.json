@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-26T13:34:10.138832+00:00",
+ "updated_at": "2026-12-26T13:39:10.783382+00:00",
  "matches": [
   {
    "id": 1360006010,
@@ -38,7 +38,7 @@
    "away_logo": "https://highlightly.net/soccer/images/teams/8585672.png",
    "status": "Second half",
    "score": "0 - 0",
-   "clock": 71
+   "clock": 76
   },
   {
    "id": 1360006861,
@@ -49,9 +49,9 @@
    "away": "Rayong FC",
    "home_logo": "https://highlightly.net/soccer/images/teams/2358905.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2381031.png",
-   "status": "Half time",
+   "status": "Second half",
    "score": "0 - 0",
-   "clock": 45
+   "clock": 50
   }
  ],
  "alerts": [
