@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-26T11:58:55.179775+00:00",
+ "updated_at": "2026-12-26T12:03:55.750529+00:00",
  "matches": [
   {
    "id": 1360006010,
@@ -25,7 +25,7 @@
    "away_logo": "https://highlightly.net/soccer/images/teams/2386137.png",
    "status": "First half",
    "score": "1 - 1",
-   "clock": 28
+   "clock": 33
   },
   {
    "id": 1360004308,
@@ -36,9 +36,9 @@
    "away": "Uthai Thani",
    "home_logo": "https://highlightly.net/soccer/images/teams/2374223.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/8585672.png",
-   "status": "Not started",
+   "status": "First half",
    "score": "0 - 0",
-   "clock": null
+   "clock": 3
   },
   {
    "id": 1360006861,
@@ -218,6 +218,20 @@
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2358054.png"
+  },
+  {
+   "id": "1360004308|kickoff",
+   "at": "2026-12-26T12:03:55.750529+00:00",
+   "text": "🟢 เริ่มแข่ง · Port FC 0 - 0 Uthai Thani (Thai League 1)",
+   "kind": "kickoff",
+   "side": null,
+   "home": "Port FC",
+   "away": "Uthai Thani",
+   "score": "0 - 0",
+   "league": "Thai League 1",
+   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+   "home_logo": "https://highlightly.net/soccer/images/teams/2374223.png",
+   "away_logo": "https://highlightly.net/soccer/images/teams/8585672.png"
   }
  ]
 }
