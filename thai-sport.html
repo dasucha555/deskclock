@@ -5,17 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ผลบอลไทย</title>
 <!-- หน้าผลบอลไทยแบบเปิดตรง · ใช้ style.css และ thai-sport.js ชุดเดียวกับหน้าหลัก (ES5) -->
-<link rel="stylesheet" href="style.css?v=71">
+<link rel="stylesheet" href="style.css?v=74">
 </head>
 <body>
 <div id="thai-sport-root" class="fb-page"></div>
-<script src="sport.js?v=71"></script>
-<script src="thai-sport.js?v=72"></script>
+<script src="sport.js?v=74"></script>
+<script src="thai-sport.js?v=74"></script>
 <script>
 (function () {
   try {
     var t = localStorage.getItem('deskclock_theme');
-    if (t) { document.body.className = 'theme-' + t; }
+    var w = window.innerWidth, hh = window.innerHeight, narrow = (w < 700) || (w / hh < 1.15);   /* เหมือน ui.js layoutPage */
+    document.body.className = (t ? 'theme-' + t : '') + (narrow ? ' narrow' : '');
   } catch (e) {}
   thaiSportMount(document.getElementById('thai-sport-root'));
 })();

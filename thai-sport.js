@@ -63,6 +63,31 @@ function tsHHMM(iso) {
   var d = new Date(iso), h = d.getHours(), m = d.getMinutes();
   return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
 }
+function tsPad(n) { return (n < 10 ? '0' : '') + n; }
+var TS_THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+function tsDayKey(d) { return d.getFullYear() + '-' + tsPad(d.getMonth() + 1) + '-' + tsPad(d.getDate()); }
+/* วัน+เวลาเริ่มแข่ง เหมือน fbWhen ของ ESPN (วันนี้ / พรุ่งนี้ / วันที่) */
+function tsWhen(iso) {
+  var d = new Date(iso), k = tsDayKey(d), day;
+  if (k === tsDayKey(new Date())) { day = 'วันนี้'; }
+  else if (k === tsDayKey(new Date(Date.now() + 86400000))) { day = 'พรุ่งนี้'; }
+  else { day = d.getDate() + ' ' + TS_THAI_MONTHS_SHORT[d.getMonth()]; }
+  return day + ' ' + tsPad(d.getHours()) + ':' + tsPad(d.getMinutes());
+}
+/* นับถอยหลัง เหมือน fbCountdown ของ ESPN: แสดงเมื่อเหลือไม่เกิน 24 ชม. */
+function tsCountdown(iso) {
+  var left = Math.round((Date.parse(iso) - Date.now()) / 60000);
+  if (!(left > 0) || left >= 24 * 60) { return ''; }
+  return ' · อีก ' + (left >= 60 ? Math.floor(left / 60) + ' ชม. ' : '') + (left % 60) + ' นาที';
+}
+var TS_STATUS_TH = { 'Finished': 'จบแล้ว', 'Finished after extra time': 'จบแล้ว (ต่อเวลา)', 'Finished after penalties': 'จบแล้ว (จุดโทษ)', 'Postponed': 'เลื่อน', 'Cancelled': 'ยกเลิก', 'Awarded': 'ให้ผล' };
+/* ข้อความสถานะบรรทัดล่างการ์ด: ยังไม่แข่ง = วัน/เวลา + นับถอยหลัง · กำลังแข่ง = ● นาที */
+function tsStatusText(m) {
+  if (m.status === 'Not started') { return tsWhen(m.date) + tsCountdown(m.date); }
+  if (m.status === 'Half time') { return 'พักครึ่ง'; }
+  if (TS_LIVE[m.status]) { return '● ' + (m.clock != null ? m.clock + "'" : 'กำลังแข่ง'); }
+  return TS_STATUS_TH[m.status] || m.status;
+}
 function tsHex(c) { return String(c || '607d8b').replace('#', '').toLowerCase(); }
 function tsInk(hex) {
   var h = tsHex(hex), v = (parseInt(h.substr(0, 2), 16) * 299 + parseInt(h.substr(2, 2), 16) * 587 + parseInt(h.substr(4, 2), 16) * 114) / 1000;
@@ -506,12 +531,12 @@ function tsOpenDetail(m) {
   d.scrollTop = 0;
 }
 function tsMatchCard(parent, m) {
-  var hc = tsTeam(m.home, false), ac = tsPair(hc, tsTeam(m.away, true)), live = !!TS_LIVE[m.status];
+  var hc = tsTeam(m.home, false), ac = tsPair(hc, tsTeam(m.away, true));
   var card = tsEl(parent, 'div', '', 'card fb-match');
   card.style.setProperty('border-left-color', '#' + tsHex(hc[0]), 'important');
   card.style.setProperty('border-right-color', '#' + tsHex(ac[0]), 'important');
   card.innerHTML = tsLineHtml(m, hc, ac, TS.cols > 1) +
-    '<div class="fb-sub mu">' + tsEsc((m.status === 'Not started' ? tsHHMM(m.date) + ' · ' : '') + (live ? '● ' + (m.clock || m.status) : m.status) + ' · ' + (m.league || '')) + '</div>';
+    '<div class="fb-sub mu">' + tsEsc(tsStatusText(m) + ' · ' + (m.league || '')) + '</div>';
   /* อันดับสดบนโลโก้ (เหมือนหน้ากีฬา): เหย้า = โลโก้แล้วอันดับ · เยือน = อันดับแล้วโลโก้ */
   var logos = card.querySelectorAll('.fb-logo'), rk;
   if (logos.length >= 2) {
