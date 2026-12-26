@@ -163,7 +163,7 @@ function fbIsSplit(kind) { return kind === "kickoff" || kind === "half" || kind 
 /* ⚠ แจ้งเตือนคู่กัน: thai-sport.js tsBarHtml ดีไซน์เดียวกัน (คิว เวลา การกระพริบ การแสดงผล)
    แก้ตรงนี้ต้องแก้ thai-sport.js tsBarHtml ด้วย และเลขเวอร์ชันต้องเพิ่มเหมือนกัน · ดูตารางใน README หัวข้อ "แจ้งเตือนคู่กัน" */
 function fbBarHtml(item) {
-    if (item.ext) { return fbRow([fbCell("fb-ico", item.kind === "tgoal" ? "\u26BD" : "\u25CF"), fbCell("fb-who", "<div>" + escHtml(item.text) + "</div>")], false); }   /* บอลไทย: ข้อความจาก alerts.json */
+    if (item.ext) { return '<table class="fb-row fb-ext"><tr>' + fbCell("fb-ico", item.kind === "tgoal" ? "\u26BD" : "\u25CF") + fbCell("fb-who", "<div>" + escHtml(item.text) + "</div>") + "</tr></table>"; }   /* บอลไทย: ข้อความจาก alerts.json */
     var m = item.m, e = item.ev;
     if (item.kind === "set" || item.kind === "tfull") { return tnBarHtml(item); }
     if (fbIsSplit(item.kind)) {

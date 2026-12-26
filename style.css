@@ -782,3 +782,13 @@ body.theme-black .pop-head { background: #000; }
 .np-topic-ent { background: #c2185b; }
 /* แจ้งเตือนรวมแถบ: แถบกีฬา/ฝนใหญ่ขึ้นเมื่อซ่อนแถบอากาศและข่าว */
 body.home-merged .big-panel { min-height: 9rem; }
+
+/* ข้อความบอลไทยบนหน้าแรก: แสดงครบทุกตัวอักษร ตัดบรรทัดได้ ไม่ใช้ตัวใหญ่ของแจ้งเตือนประตู */
+.fb-row.fb-ext { height: auto; }
+.fb-row.fb-ext td { padding: 0.45rem 0.6rem; }
+.fb-row.fb-ext td.fb-ico { font-size: 1.6rem; width: 1%; }
+.fb-row.fb-ext td.fb-who { width: 100%; max-width: none; font-size: 1.35rem; line-height: 1.35; text-align: left; white-space: normal; }
+.fb-row.fb-ext td.fb-who div { white-space: normal; overflow: visible; text-overflow: clip; }
+body.narrow .fb-row.fb-ext td { padding: 0.35rem 0.4rem; }
+body.narrow .fb-row.fb-ext td.fb-ico { font-size: 1.5rem; }
+body.narrow .fb-row.fb-ext td.fb-who { font-size: 1.05rem; line-height: 1.3; }
