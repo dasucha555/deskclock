@@ -402,28 +402,37 @@ function tsRankTag(name) {
   return b;
 }
 /* แถวเหตุการณ์แบบเดียวกับหน้ากีฬา: ฝั่งเหย้าชิดซ้าย เยือนชิดขวา สีขอบตามทีม ไอคอนประตู/การ์ด และบรรทัดผู้จ่ายบอล (ใช้ข้อมูลที่มีอยู่แล้ว ไม่ดึงเพิ่ม) */
+function tsGap(a, b) {
+  function v(c, i) { return parseInt(c.substr(i, 2), 16); }
+  var rm = (v(a, 0) + v(b, 0)) / 2, r = v(a, 0) - v(b, 0), g = v(a, 2) - v(b, 2), bl = v(a, 4) - v(b, 4);
+  return Math.sqrt((2 + rm / 256) * r * r + 4 * g * g + (2 + (255 - rm) / 256) * bl * bl);
+}
+/* ถ้าสีเยือนใกล้สีเหย้าเกินไป ใช้สีรองของทีมเยือน หรือสีสำรอง (เหมือน fbFixColors ของหน้ากีฬา) */
+function tsPair(hc, ac) {
+  var cands = [ac, [ac[1], ac[0]], ['263238', 'ffffff'], ['fdd835', '111111'], ['1565c0', 'ffffff']], i;
+  for (i = 0; i < cands.length; i++) { if (tsGap(hc[0], cands[i][0]) >= 150) { return cands[i]; } }
+  return ac;
+}
 function tsEvRow(parent, e, m) {
   var type = String(e.type || '').toLowerCase(), isAway = !!(e.team && m.away && e.team === m.away),
-      side = isAway ? tsTeam(m.away, true) : tsTeam(m.home, false), row, who, icon, txt, assist;
-  row = tsEl(parent, 'div', '', 'fb-ev ' + (isAway ? 'ev-away' : 'ev-home'));
-  row.style.borderColor = '#' + tsHex(side[0]);
-  if (type === 'goal' || type.indexOf('goal') === 0) { icon = '\u26BD'; }
+      side = isAway ? tsTeam(m.away, true) : tsTeam(m.home, false), icon, cells, wrap,
+      isGoal = type === 'goal' || type.indexOf('goal') === 0,
+      assist = isGoal && e.assist ? e.assist : '',
+      logo = tsLogoHtml(isAway ? m.away_logo : m.home_logo, isAway ? m.away : m.home, side[0]);
+  if (isGoal) { icon = '\u26BD'; }
   else if (type.indexOf('yellow') !== -1) { icon = '<span class="fb-card y"></span>'; }
   else if (type.indexOf('red') !== -1) { icon = '<span class="fb-card r"></span>'; }
   else if (type.indexOf('substitution') !== -1) { icon = '\uD83D\uDD04'; }
   else if (type.indexOf('miss') !== -1) { icon = '\u274C'; }
   else { icon = '\u2022'; }
-  txt = (e.time ? e.time + "' " : '') + (e.player || '');
-  who = document.createElement('span');
-  who.className = 'ev-who';
-  if (!isAway) { who.innerHTML = icon + ' '; }
-  who.appendChild(document.createTextNode(txt));
-  if (isAway) { who.appendChild(document.createTextNode(' ')); who.insertAdjacentHTML('beforeend', icon); }
-  row.appendChild(who);
-  assist = (type === 'goal' || type.indexOf('goal') === 0) && e.assist ? e.assist : '';
-  if (assist) {
-    tsEl(row, 'div', '\u2190 ' + assist, 'ev-assist');
-  }
+  cells = ['<td class="fb-min">' + tsEsc(e.time ? e.time + "'" : '') + '</td>',
+           '<td class="fb-lg">' + logo + '</td>',
+           '<td class="fb-ico">' + icon + '</td>',
+           '<td class="fb-who"><div>' + tsEsc(e.player || '') + '</div>' +
+           (assist ? '<div class="fb-ast">\u2190 ' + tsEsc(assist) + '</div>' : '') + '</td>'];
+  if (isAway) { cells.reverse(); }
+  wrap = tsEl(parent, 'div', '', 'fb-ev');
+  wrap.innerHTML = '<table class="fb-row' + (isAway ? ' fb-away' : '') + '"><tr>' + cells.join('') + '</tr></table>';
 }
 
 /* ---------- รูปแบบการแสดงผลเดียวกับหน้ากีฬา (คลาส fb-* จาก style.css) ---------- */
@@ -477,10 +486,10 @@ function tsOpenDetail(m) {
   b.type = 'button';
   b.onclick = tsCloseDetail;
   hc = tsTeam(m.home, false);
-  ac = tsTeam(m.away, true);
+  ac = tsPair(hc, tsTeam(m.away, true));
   head = tsEl(d, 'div', '', 'card fb-match');
-  head.style.borderLeftColor = '#' + tsHex(hc[0]) + ' !important';
-  head.style.borderRightColor = '#' + tsHex(ac[0]) + ' !important';
+  head.style.setProperty('border-left-color', '#' + tsHex(hc[0]), 'important');
+  head.style.setProperty('border-right-color', '#' + tsHex(ac[0]), 'important');
   head.innerHTML = tsLineHtml(m, hc, ac, false) + '<div class="fb-sub mu">' + tsEsc(m.status + ' · ' + (m.league || '')) + '</div>';
   body = tsEl(d, 'div', '');
   if (m.status === 'Not started') {
@@ -497,10 +506,10 @@ function tsOpenDetail(m) {
   d.scrollTop = 0;
 }
 function tsMatchCard(parent, m) {
-  var hc = tsTeam(m.home, false), ac = tsTeam(m.away, true), live = !!TS_LIVE[m.status];
+  var hc = tsTeam(m.home, false), ac = tsPair(hc, tsTeam(m.away, true)), live = !!TS_LIVE[m.status];
   var card = tsEl(parent, 'div', '', 'card fb-match');
-  card.style.borderLeftColor = '#' + tsHex(hc[0]) + ' !important';
-  card.style.borderRightColor = '#' + tsHex(ac[0]) + ' !important';
+  card.style.setProperty('border-left-color', '#' + tsHex(hc[0]), 'important');
+  card.style.setProperty('border-right-color', '#' + tsHex(ac[0]), 'important');
   card.innerHTML = tsLineHtml(m, hc, ac, TS.cols > 1) +
     '<div class="fb-sub mu">' + tsEsc((m.status === 'Not started' ? tsHHMM(m.date) + ' · ' : '') + (live ? '● ' + (m.clock || m.status) : m.status) + ' · ' + (m.league || '')) + '</div>';
   /* อันดับสดบนโลโก้ (เหมือนหน้ากีฬา): เหย้า = โลโก้แล้วอันดับ · เยือน = อันดับแล้วโลโก้ */
