@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-26T13:14:10.442429+00:00",
+ "updated_at": "2026-12-26T13:19:10.642003+00:00",
  "matches": [
   {
    "id": 1360006010,
@@ -25,7 +25,7 @@
    "away_logo": "https://highlightly.net/soccer/images/teams/2386137.png",
    "status": "Second half",
    "score": "3 - 1",
-   "clock": 81
+   "clock": 86
   },
   {
    "id": 1360004308,
@@ -38,7 +38,7 @@
    "away_logo": "https://highlightly.net/soccer/images/teams/8585672.png",
    "status": "Second half",
    "score": "0 - 0",
-   "clock": 51
+   "clock": 56
   },
   {
    "id": 1360006861,
@@ -49,9 +49,9 @@
    "away": "Rayong FC",
    "home_logo": "https://highlightly.net/soccer/images/teams/2358905.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2381031.png",
-   "status": "First half",
+   "status": "Half time",
    "score": "0 - 0",
-   "clock": 43
+   "clock": 45
   }
  ],
  "alerts": [
@@ -330,6 +330,20 @@
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2375925.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2386137.png"
+  },
+  {
+   "id": "1360006861|half",
+   "at": "2026-12-26T13:19:10.642003+00:00",
+   "text": "⏸️ พักครึ่ง · Chiangrai United 0 - 0 Rayong FC (Thai League 1)",
+   "kind": "half",
+   "side": null,
+   "home": "Chiangrai United",
+   "away": "Rayong FC",
+   "score": "0 - 0",
+   "league": "Thai League 1",
+   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+   "home_logo": "https://highlightly.net/soccer/images/teams/2358905.png",
+   "away_logo": "https://highlightly.net/soccer/images/teams/2381031.png"
   }
  ]
 }
