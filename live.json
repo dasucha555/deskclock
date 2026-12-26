@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-26T10:58:55.727026+00:00",
+ "updated_at": "2026-12-26T11:03:55.398885+00:00",
  "matches": [
   {
    "id": 1360006010,
@@ -10,9 +10,9 @@
    "away": "Bangkok United",
    "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2358054.png",
-   "status": "Not started",
+   "status": "First half",
    "score": "0 - 0",
-   "clock": null
+   "clock": 4
   },
   {
    "id": 1360005159,
@@ -134,6 +134,20 @@
    "id": "1360000053|full",
    "at": "2026-12-23T14:18:03.024028+00:00",
    "text": "🏁 หมดเวลา · Rasi Salai United 2 - 0 Prachuap (Thai League 1)"
+  },
+  {
+   "id": "1360006010|kickoff",
+   "at": "2026-12-26T11:03:55.398885+00:00",
+   "text": "🟢 เริ่มแข่ง · Buriram United 0 - 0 Bangkok United (Thai League 1)",
+   "kind": "kickoff",
+   "side": null,
+   "home": "Buriram United",
+   "away": "Bangkok United",
+   "score": "0 - 0",
+   "league": "Thai League 1",
+   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+   "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
+   "away_logo": "https://highlightly.net/soccer/images/teams/2358054.png"
   }
  ]
 }
