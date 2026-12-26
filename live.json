@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-26T13:09:10.486610+00:00",
+ "updated_at": "2026-12-26T13:14:10.442429+00:00",
  "matches": [
   {
    "id": 1360006010,
@@ -25,7 +25,7 @@
    "away_logo": "https://highlightly.net/soccer/images/teams/2386137.png",
    "status": "Second half",
    "score": "3 - 1",
-   "clock": 76
+   "clock": 81
   },
   {
    "id": 1360004308,
@@ -36,9 +36,9 @@
    "away": "Uthai Thani",
    "home_logo": "https://highlightly.net/soccer/images/teams/2374223.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/8585672.png",
-   "status": "Half time",
+   "status": "Second half",
    "score": "0 - 0",
-   "clock": 45
+   "clock": 51
   },
   {
    "id": 1360006861,
@@ -51,7 +51,7 @@
    "away_logo": "https://highlightly.net/soccer/images/teams/2381031.png",
    "status": "First half",
    "score": "0 - 0",
-   "clock": 38
+   "clock": 43
   }
  ],
  "alerts": [

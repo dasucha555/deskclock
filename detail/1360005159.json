@@ -1,6 +1,6 @@
 {
  "id": "1360005159",
- "updated_at": "2026-12-26T12:54:10.821981+00:00",
+ "updated_at": "2026-12-26T13:14:10.442429+00:00",
  "live": true,
  "events": [
   {
@@ -63,6 +63,34 @@
    "time": "55",
    "type": "Yellow Card",
    "player": "Caíque Lemes",
+   "assist": null,
+   "team": "Ayutthaya FC"
+  },
+  {
+   "time": "71",
+   "type": "Goal",
+   "player": "Édgar Méndez",
+   "assist": "Kannarin Thawornsak",
+   "team": "Prachuap"
+  },
+  {
+   "time": "71",
+   "type": "Substitution",
+   "player": "Lucas Dias Do Nascimento Serafim",
+   "assist": null,
+   "team": "Ayutthaya FC"
+  },
+  {
+   "time": "71",
+   "type": "Substitution",
+   "player": "Saharat Kanyarot",
+   "assist": null,
+   "team": "Prachuap"
+  },
+  {
+   "time": "78",
+   "type": "Yellow Card",
+   "player": "Chanukun Karin",
    "assist": null,
    "team": "Ayutthaya FC"
   }

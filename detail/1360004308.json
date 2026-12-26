@@ -1,6 +1,6 @@
 {
  "id": "1360004308",
- "updated_at": "2026-12-26T12:54:10.821981+00:00",
+ "updated_at": "2026-12-26T13:14:10.442429+00:00",
  "live": true,
  "events": [
   {
@@ -28,6 +28,13 @@
    "time": "45+4",
    "type": "Yellow Card",
    "player": "William Gabriel Weidersjö",
+   "assist": null,
+   "team": "Uthai Thani"
+  },
+  {
+   "time": "48",
+   "type": "Yellow Card",
+   "player": "Tae-Wook Jeong",
    "assist": null,
    "team": "Uthai Thani"
   }
