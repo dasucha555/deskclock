@@ -316,5 +316,19 @@
   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
   "home_logo": "https://highlightly.net/soccer/images/teams/2374223.png",
   "away_logo": "https://highlightly.net/soccer/images/teams/8585672.png"
+ },
+ {
+  "id": "1360006861|score|1 - 0",
+  "at": "2026-12-26T13:54:10.200193+00:00",
+  "text": "⚽ สกอร์ · Chiangrai United 1 - 0 Rayong FC (Thai League 1)",
+  "kind": "score",
+  "side": "home",
+  "home": "Chiangrai United",
+  "away": "Rayong FC",
+  "score": "1 - 0",
+  "league": "Thai League 1",
+  "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+  "home_logo": "https://highlightly.net/soccer/images/teams/2358905.png",
+  "away_logo": "https://highlightly.net/soccer/images/teams/2381031.png"
  }
 ]
