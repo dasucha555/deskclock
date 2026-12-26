@@ -302,5 +302,19 @@
   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
   "home_logo": "https://highlightly.net/soccer/images/teams/2375925.png",
   "away_logo": "https://highlightly.net/soccer/images/teams/2386137.png"
+ },
+ {
+  "id": "1360004308|score|0 - 1",
+  "at": "2026-12-26T13:44:10.650212+00:00",
+  "text": "⚽ สกอร์ · Port FC 0 - 1 Uthai Thani (Thai League 1)",
+  "kind": "score",
+  "side": "away",
+  "home": "Port FC",
+  "away": "Uthai Thani",
+  "score": "0 - 1",
+  "league": "Thai League 1",
+  "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+  "home_logo": "https://highlightly.net/soccer/images/teams/2374223.png",
+  "away_logo": "https://highlightly.net/soccer/images/teams/8585672.png"
  }
 ]
