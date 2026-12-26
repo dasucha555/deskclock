@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-26T12:20:45.640498+00:00",
+ "updated_at": "2026-12-26T12:24:10.134850+00:00",
  "matches": [
   {
    "id": 1360006010,
@@ -12,7 +12,7 @@
    "away_logo": "https://highlightly.net/soccer/images/teams/2358054.png",
    "status": "Second half",
    "score": "3 - 0",
-   "clock": 61
+   "clock": 65
   },
   {
    "id": 1360005159,
@@ -23,7 +23,7 @@
    "away": "Ayutthaya FC",
    "home_logo": "https://highlightly.net/soccer/images/teams/2375925.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2386137.png",
-   "status": "First half",
+   "status": "Half time",
    "score": "2 - 1",
    "clock": 45
   },
@@ -38,7 +38,7 @@
    "away_logo": "https://highlightly.net/soccer/images/teams/8585672.png",
    "status": "First half",
    "score": "0 - 0",
-   "clock": 20
+   "clock": 24
   },
   {
    "id": 1360006861,
@@ -260,6 +260,20 @@
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2358054.png"
+  },
+  {
+   "id": "1360005159|half",
+   "at": "2026-12-26T12:24:10.134850+00:00",
+   "text": "⏸️ พักครึ่ง · Prachuap 2 - 1 Ayutthaya FC (Thai League 1)",
+   "kind": "half",
+   "side": null,
+   "home": "Prachuap",
+   "away": "Ayutthaya FC",
+   "score": "2 - 1",
+   "league": "Thai League 1",
+   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+   "home_logo": "https://highlightly.net/soccer/images/teams/2375925.png",
+   "away_logo": "https://highlightly.net/soccer/images/teams/2386137.png"
   }
  ]
 }

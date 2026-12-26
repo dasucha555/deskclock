@@ -1,6 +1,6 @@
 {
  "utc_day": "2026-12-26",
- "calls": 18,
+ "calls": 22,
  "matches": {
   "1360006861": {
    "sent": [],
@@ -36,7 +36,7 @@
    "away_logo": "https://highlightly.net/soccer/images/teams/8585672.png",
    "status": "First half",
    "score": "0 - 0",
-   "clock": 20,
+   "clock": 24,
    "last": [
     "First half",
     "0 - 0"
@@ -47,7 +47,8 @@
     "kickoff",
     "score|0 - 1",
     "score|1 - 1",
-    "score|2 - 1"
+    "score|2 - 1",
+    "half"
    ],
    "id": 1360005159,
    "group": "TH",
@@ -60,11 +61,11 @@
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2375925.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2386137.png",
-   "status": "First half",
+   "status": "Half time",
    "score": "2 - 1",
    "clock": 45,
    "last": [
-    "First half",
+    "Half time",
     "2 - 1"
    ]
   },
@@ -88,7 +89,7 @@
    "away_logo": "https://highlightly.net/soccer/images/teams/2358054.png",
    "status": "Second half",
    "score": "3 - 0",
-   "clock": 61,
+   "clock": 65,
    "last": [
     "Second half",
     "3 - 0"
@@ -96,5 +97,11 @@
   }
  },
  "planned": "2026-12-26",
- "standings_day": "2026-12-26"
+ "standings_day": "2026-12-26",
+ "detail_at": {
+  "1360004308": 1798287850.13485,
+  "1360005159": 1798287850.13485,
+  "1360006010": 1798287850.13485
+ },
+ "detail_final": {}
 }

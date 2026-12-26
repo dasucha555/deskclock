@@ -1,0 +1,42 @@
+{
+ "id": "1360006010",
+ "updated_at": "2026-12-26T12:24:10.134850+00:00",
+ "live": true,
+ "events": [
+  {
+   "time": "39",
+   "type": "Red Card",
+   "player": "Kritsada Nontharat",
+   "assist": null,
+   "team": "Bangkok United"
+  },
+  {
+   "time": "45+2",
+   "type": "Substitution",
+   "player": "Teerasil Dangda",
+   "assist": null,
+   "team": "Bangkok United"
+  },
+  {
+   "time": "45+3",
+   "type": "Goal",
+   "player": "Thanakrit Chotmuangpak",
+   "assist": "Theerathon Bunmathan",
+   "team": "Buriram United"
+  },
+  {
+   "time": "50",
+   "type": "Goal",
+   "player": "Kingsley Schindler",
+   "assist": null,
+   "team": "Buriram United"
+  },
+  {
+   "time": "51",
+   "type": "Goal",
+   "player": "Stefan Schimmer",
+   "assist": "Sasalak Haiprakhon",
+   "team": "Buriram United"
+  }
+ ]
+}
