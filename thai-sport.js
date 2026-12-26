@@ -523,15 +523,68 @@ function tsOpenDetail(m) {
     tsEl(body, 'div', 'กำลังโหลดเหตุการณ์...', 'mu');
     tsGet(TS_BASE + 'detail/' + m.id + '.json', function (x) {
       body.innerHTML = '';
-      if (!x || !x.events || !x.events.length) {
-        tsEl(body, 'div', TS_LIVE[m.status] ? 'ยังไม่มีเหตุการณ์ · อัปเดตทุก 15 นาที' : 'ไม่มีเหตุการณ์', 'mu');
-        return;
-      }
-      for (var j = 0; j < x.events.length; j++) { tsEvRow(body, x.events[j], m); }
+      tsDetailBody(body, x, m);
     });
   }
   d.style.display = 'block';
   d.scrollTop = 0;
+}
+/* ---------- รายละเอียดคู่แบบบรรยายเกม: ไฮไลต์ประตู แล้วลำดับเหตุการณ์ทั้งเกม (สีทีม) ---------- */
+function tsMinNum(t) {
+  var p = String(t == null ? '' : t).split('+');
+  return (parseInt(p[0], 10) || 0) + (p[1] ? (parseInt(p[1], 10) || 0) / 100 : 0);
+}
+function tsEvKind(e) {
+  var type = String(e.type || '').toLowerCase();
+  if (type.indexOf('goal') === 0 || type.indexOf('penalty scored') !== -1) { return 'goal'; }
+  if (type.indexOf('yellow') !== -1) { return 'yellow'; }
+  if (type.indexOf('red') !== -1) { return 'red'; }
+  if (type.indexOf('substitution') !== -1) { return 'sub'; }
+  if (type.indexOf('miss') !== -1) { return 'miss'; }
+  return 'other';
+}
+function tsEvIcon(kind) {
+  if (kind === 'goal') { return '\u26BD'; }
+  if (kind === 'yellow') { return '<span class="fb-card y"></span>'; }
+  if (kind === 'red') { return '<span class="fb-card r"></span>'; }
+  if (kind === 'sub') { return '\uD83D\uDD04'; }
+  if (kind === 'miss') { return '\u274C'; }
+  return '\u2022';
+}
+function tsEvSide(e, m) {
+  var isAway = !!(e.team && m.away && e.team === m.away);
+  return { away: isAway, color: (isAway ? tsTeam(m.away, true) : tsTeam(m.home, false))[0], logo: isAway ? m.away_logo : m.home_logo, name: isAway ? m.away : m.home };
+}
+function tsDetailBody(body, x, m) {
+  var ev = ((x && x.events) || []).slice(), i, e, s, goals = [], row, when;
+  body.innerHTML = '';
+  if (!ev.length) {
+    tsEl(body, 'div', TS_LIVE[m.status] ? 'ยังไม่มีเหตุการณ์ · อัปเดตทุก 15 นาที' : 'ไม่มีเหตุการณ์', 'mu');
+    return;
+  }
+  ev.sort(function (a, b) { return tsMinNum(a.time) - tsMinNum(b.time); });
+  for (i = 0; i < ev.length; i++) { if (tsEvKind(ev[i]) === 'goal') { goals.push(ev[i]); } }
+  if (goals.length) {
+    tsHead(body, 'ไฮไลต์ประตู', 0);
+    for (i = 0; i < goals.length; i++) {
+      e = goals[i]; s = tsEvSide(e, m);
+      row = tsEl(body, 'div', '', 'ts-ev-row ts-ev-goal' + (s.away ? ' away' : ''));
+      row.style.borderColor = '#' + tsHex(s.color);
+      row.innerHTML = '<span class="ts-min">' + tsEsc((e.time || '') + "'") + '</span>' + tsLogoHtml(s.logo, s.name, s.color) +
+        '<span class="ts-txt"><b>\u26BD ' + tsEsc(e.player || '') + '</b>' +
+        (e.assist ? '<br><small>\u2190 ' + tsEsc(e.assist) + '</small>' : '') + '</span>';
+    }
+  }
+  tsHead(body, 'บรรยายเกม', 0);
+  for (i = 0; i < ev.length; i++) {
+    e = ev[i]; s = tsEvSide(e, m);
+    row = tsEl(body, 'div', '', 'ts-ev-row' + (s.away ? ' away' : '') + (tsEvKind(e) === 'goal' ? ' ts-ev-goal' : ''));
+    row.style.borderColor = '#' + tsHex(s.color);
+    row.innerHTML = '<span class="ts-min">' + tsEsc((e.time || '') + "'") + '</span>' + '<span class="ts-lg">' + tsLogoHtml(s.logo, s.name, s.color) + '</span>' + '<span class="ts-ico">' + tsEvIcon(tsEvKind(e)) + '</span>' +
+      '<span class="ts-txt">' + tsEsc(e.player || '') + (e.type && tsEvKind(e) === 'other' ? ' · ' + tsEsc(e.type) : '') + '</span>';
+  }
+  when = x && x.updated_at ? 'อัปเดตเมื่อ ' + tsHHMM(x.updated_at) + (x.live ? ' · ดึงซ้ำทุก 15 นาที' : '') : '';
+  if (when) { tsEl(body, 'small', when, 'mu'); }
 }
 function tsMatchCard(parent, m) {
   var hc = tsTeam(m.home, false), ac = tsPair(hc, tsTeam(m.away, true));

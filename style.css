@@ -792,3 +792,15 @@ body.home-merged .big-panel { min-height: 9rem; }
 body.narrow .fb-row.fb-ext td { padding: 0.35rem 0.4rem; }
 body.narrow .fb-row.fb-ext td.fb-ico { font-size: 1.5rem; }
 body.narrow .fb-row.fb-ext td.fb-who { font-size: 1.05rem; line-height: 1.3; }
+
+/* รายละเอียดบอลไทยแบบบรรยายเกม */
+.ts-ev-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; margin: 0.3rem 0; border-left: 0.35rem solid; border-radius: 0.5rem; background: rgba(128,128,128,0.07); font-size: 1rem; }
+.ts-ev-row.away { flex-direction: row-reverse; text-align: right; border-left: none; border-right: 0.35rem solid; }
+.ts-ev-row.ts-ev-goal { background: rgba(46,158,79,0.2); font-weight: 800; padding: 0.6rem 0.7rem; }
+.ts-ev-row .ts-min { min-width: 2.8rem; font-weight: 800; }
+.ts-ev-row .ts-ico { min-width: 1.6rem; text-align: center; }
+.ts-ev-row .ts-txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ts-ev-row .ts-txt small { font-weight: 600; color: #1976d2; }
+body.narrow .ts-ev-row { font-size: 0.9rem; }
+.ts-ev-row .ts-lg { font-size: 0.8rem; }
+.ts-ev-row .ts-lg .fb-logo { width: 2.1em; height: 2.1em; }
