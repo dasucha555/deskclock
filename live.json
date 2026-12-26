@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-26T12:34:10.638249+00:00",
+ "updated_at": "2026-12-26T12:39:10.455702+00:00",
  "matches": [
   {
    "id": 1360006010,
@@ -12,7 +12,7 @@
    "away_logo": "https://highlightly.net/soccer/images/teams/2358054.png",
    "status": "Second half",
    "score": "3 - 0",
-   "clock": 75
+   "clock": 80
   },
   {
    "id": 1360005159,
@@ -23,9 +23,9 @@
    "away": "Ayutthaya FC",
    "home_logo": "https://highlightly.net/soccer/images/teams/2375925.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2386137.png",
-   "status": "Half time",
+   "status": "Second half",
    "score": "2 - 1",
-   "clock": 45
+   "clock": 46
   },
   {
    "id": 1360004308,
@@ -38,7 +38,7 @@
    "away_logo": "https://highlightly.net/soccer/images/teams/8585672.png",
    "status": "First half",
    "score": "0 - 0",
-   "clock": 34
+   "clock": 39
   },
   {
    "id": 1360006861,
@@ -51,7 +51,7 @@
    "away_logo": "https://highlightly.net/soccer/images/teams/2381031.png",
    "status": "First half",
    "score": "0 - 0",
-   "clock": 3
+   "clock": 8
   }
  ],
  "alerts": [

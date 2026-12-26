@@ -1,6 +1,6 @@
 {
  "id": "1360006010",
- "updated_at": "2026-12-26T12:24:10.134850+00:00",
+ "updated_at": "2026-12-26T12:39:10.455702+00:00",
  "live": true,
  "events": [
   {
@@ -11,18 +11,18 @@
    "team": "Bangkok United"
   },
   {
-   "time": "45+2",
-   "type": "Substitution",
-   "player": "Teerasil Dangda",
-   "assist": null,
-   "team": "Bangkok United"
-  },
-  {
    "time": "45+3",
    "type": "Goal",
    "player": "Thanakrit Chotmuangpak",
    "assist": "Theerathon Bunmathan",
    "team": "Buriram United"
+  },
+  {
+   "time": "45+2",
+   "type": "Substitution",
+   "player": "Teerasil Dangda",
+   "assist": null,
+   "team": "Bangkok United"
   },
   {
    "time": "50",
@@ -37,6 +37,41 @@
    "player": "Stefan Schimmer",
    "assist": "Sasalak Haiprakhon",
    "team": "Buriram United"
+  },
+  {
+   "time": "66",
+   "type": "Substitution",
+   "player": "Theerathon Bunmathan",
+   "assist": null,
+   "team": "Buriram United"
+  },
+  {
+   "time": "66",
+   "type": "Substitution",
+   "player": "Anuntachok Yodsangwal",
+   "assist": null,
+   "team": "Buriram United"
+  },
+  {
+   "time": "68",
+   "type": "Substitution",
+   "player": "Kenny Dougall",
+   "assist": null,
+   "team": "Buriram United"
+  },
+  {
+   "time": "70",
+   "type": "Substitution",
+   "player": "Felipe Santos",
+   "assist": null,
+   "team": "Bangkok United"
+  },
+  {
+   "time": "70",
+   "type": "Substitution",
+   "player": "Weerathep Pomphan",
+   "assist": null,
+   "team": "Bangkok United"
   }
  ]
 }
