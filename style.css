@@ -287,7 +287,7 @@ body.narrow #fc-slots .slot { display: inline-block; width: 23.5%; margin: 0 0.5
 .news-line { height: 3.3rem; line-height: 2.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #fc-news { margin-top: 0.4rem; text-align: left; }
 .news-meta { float: right; font-size: 0.8em; margin-left: 0.8rem; }
-body.narrow .news-line { height: auto; white-space: normal; line-height: 1.9rem; }
+body.narrow .news-line { height: auto; max-height: 4.9rem; overflow: hidden; white-space: normal; line-height: 1.9rem; }   /* จอแนวตั้ง: ข่าวไม่เกิน 2 บรรทัด */
 .news-gold { background: #F9A825; }
 .news-lotto { background: #8E24AA; }
 

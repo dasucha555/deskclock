@@ -462,7 +462,7 @@ function fitClock(mainH) {
 /* ===================== Clock & date ===================== */
 function applyClockColor() {
     var dObj = THAI_DAYS[new Date().getDay()];
-    var c = appState.dayColor ? (DARK_THEMES[appState.theme] ? dObj.light : dObj.dark) : "";
+    var c = DARK_THEMES[appState.theme] ? dObj.light : dObj.dark;   /* สีนาฬิกาตามวันเสมอ */
     var a = $("clock"), b = $("fc-clock");
     if (a) { a.style.color = c; }
     if (b) { b.style.color = c; }
@@ -1122,6 +1122,12 @@ function stripMode(now) {
     if (appState.calPicked) { return "day:" + appState.calPicked; }
     return now.getMinutes() <= 30 ? "week" : "today";
 }
+/* พื้นหลังกล่องพยากรณ์ตามสีของวัน (จางประมาณ 14%) เฉพาะตอนเปิดสวิตช์ "นาฬิกาสีตามวัน" */
+function dayBgStyle(dow) {
+    if (!appState.dayColor) { return ""; }
+    var n = parseInt(THAI_DAYS[dow].color.substr(1), 16);
+    return "background:rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + ",0.14);";
+}
 function slotHtml(label, icon, main, rainVal, extraCls, style) {
     return '<div class="slot card' + (extraCls || "") + '"' + (style ? ' style="' + style + '"' : "") + '><span class="si">' + icon + '</span><span class="sx"><span class="t">' + label +
            '</span><span class="tp">' + main + '</span><span class="' + (rainVal >= 60 ? "hi" : "mu") + '">ฝน ' + rainVal + "%</span></span></div>";
@@ -1132,7 +1138,7 @@ function renderStrip(now) {
     var mode = stripMode(now), rain = mode.substr(0, 4) === "day:" ? "" : rainNotice(now);
     appState.rainOn = !!rain;
     syncHomeMerge();
-    var key = mode + "|" + now.getHours() + "|" + dateKey(now) + "|" + rain;
+    var key = mode + "|" + now.getHours() + "|" + dateKey(now) + "|" + rain + "|" + appState.dayColor;
     if (key === appState.stripKey) { return; }
     appState.stripKey = key;
     if (rain) { setHtml("slots", rain); setText("strip-label", "แจ้งเตือนฝน"); syncFullClock(); return; }
@@ -1147,7 +1153,7 @@ function renderStrip(now) {
             if (!w) { continue; }
             dow = d.getDay();
             col = dark ? THAI_DAYS[dow].light : THAI_DAYS[dow].dark;
-            html += '<div class="slot card" style="border-top:0.3rem solid ' + THAI_DAYS[dow].color + ';"><span class="si">' + weatherIcon(w.code, 1) + '</span><span class="sx"><span class="t" style="color:' + col + ';">' +
+            html += '<div class="slot card" style="border-top:0.3rem solid ' + THAI_DAYS[dow].color + ';' + dayBgStyle(dow) + '"><span class="si">' + weatherIcon(w.code, 1) + '</span><span class="sx"><span class="t" style="color:' + col + ';">' +
                     (i === 0 ? "วันนี้" : (i === 1 ? "พรุ่งนี้" : ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสฯ", "ศุกร์", "เสาร์"][dow] + " " + d.getDate())) +
                     '</span><span class="tp">' + w.max + '°<span class="mu" style="font-size:0.8em;">/' + w.min +
                     '°</span></span><span class="' + (w.rain >= 60 ? "hi" : "mu") + '">ฝน ' + w.rain + "%</span></span></div>";
@@ -1170,8 +1176,8 @@ function renderStrip(now) {
             dt = isoToDate(times[i]);
             r = typeof rains[i] === "number" ? Math.round(rains[i]) : "--";
             lab = timeFromIso(times[i]);
-            if (mode === "today" && dt && dt.getDate() !== now.getDate() && dt.getHours() < 3) { lab = "พรุ่งนี้ " + lab; }
-            html += slotHtml(lab, weatherIcon(codes[i], isDays[i]), typeof temps[i] === "number" ? Math.round(temps[i]) + "°" : "--", r);
+            var sdow = dt ? dt.getDay() : now.getDay();
+            html += slotHtml(lab, weatherIcon(codes[i], isDays[i]), typeof temps[i] === "number" ? Math.round(temps[i]) + "°" : "--", r, "", dayBgStyle(sdow) + "border-bottom:0.3rem solid " + THAI_DAYS[sdow].color + ";");
             n++;
         }
         if (n === 0) {
