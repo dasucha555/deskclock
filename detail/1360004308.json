@@ -1,6 +1,6 @@
 {
  "id": "1360004308",
- "updated_at": "2026-12-26T13:14:10.442429+00:00",
+ "updated_at": "2026-12-26T13:34:10.138832+00:00",
  "live": true,
  "events": [
   {
@@ -37,6 +37,34 @@
    "player": "Tae-Wook Jeong",
    "assist": null,
    "team": "Uthai Thani"
+  },
+  {
+   "time": "56",
+   "type": "Yellow Card",
+   "player": "Charalampos Charalampous",
+   "assist": null,
+   "team": "Uthai Thani"
+  },
+  {
+   "time": "57",
+   "type": "Yellow Card",
+   "player": "Worachit Kanitsribumphen",
+   "assist": null,
+   "team": "Port FC"
+  },
+  {
+   "time": "59",
+   "type": "Substitution",
+   "player": "Bruno Moreira Soares",
+   "assist": null,
+   "team": "Port FC"
+  },
+  {
+   "time": "59",
+   "type": "Substitution",
+   "player": "Worachit Kanitsribumphen",
+   "assist": null,
+   "team": "Port FC"
   }
  ]
 }
