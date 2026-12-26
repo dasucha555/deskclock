@@ -1,7 +1,7 @@
 {
  "id": "1360006010",
- "updated_at": "2026-12-26T12:39:10.455702+00:00",
- "live": true,
+ "updated_at": "2026-12-26T12:54:10.821981+00:00",
+ "live": false,
  "events": [
   {
    "time": "39",
@@ -11,18 +11,18 @@
    "team": "Bangkok United"
   },
   {
-   "time": "45+3",
-   "type": "Goal",
-   "player": "Thanakrit Chotmuangpak",
-   "assist": "Theerathon Bunmathan",
-   "team": "Buriram United"
-  },
-  {
    "time": "45+2",
    "type": "Substitution",
    "player": "Teerasil Dangda",
    "assist": null,
    "team": "Bangkok United"
+  },
+  {
+   "time": "45+3",
+   "type": "Goal",
+   "player": "Thanakrit Chotmuangpak",
+   "assist": "Theerathon Bunmathan",
+   "team": "Buriram United"
   },
   {
    "time": "50",
@@ -41,14 +41,14 @@
   {
    "time": "66",
    "type": "Substitution",
-   "player": "Theerathon Bunmathan",
+   "player": "Anuntachok Yodsangwal",
    "assist": null,
    "team": "Buriram United"
   },
   {
    "time": "66",
    "type": "Substitution",
-   "player": "Anuntachok Yodsangwal",
+   "player": "Theerathon Bunmathan",
    "assist": null,
    "team": "Buriram United"
   },
@@ -70,6 +70,27 @@
    "time": "70",
    "type": "Substitution",
    "player": "Weerathep Pomphan",
+   "assist": null,
+   "team": "Bangkok United"
+  },
+  {
+   "time": "80",
+   "type": "Substitution",
+   "player": "Thanakrit Chotmuangpak",
+   "assist": null,
+   "team": "Buriram United"
+  },
+  {
+   "time": "80",
+   "type": "Substitution",
+   "player": "Kingsley Schindler",
+   "assist": null,
+   "team": "Buriram United"
+  },
+  {
+   "time": "87",
+   "type": "Substitution",
+   "player": "Yonatan Cohen",
    "assist": null,
    "team": "Bangkok United"
   }

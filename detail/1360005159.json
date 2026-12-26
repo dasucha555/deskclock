@@ -1,6 +1,6 @@
 {
  "id": "1360005159",
- "updated_at": "2026-12-26T12:39:10.455702+00:00",
+ "updated_at": "2026-12-26T12:54:10.821981+00:00",
  "live": true,
  "events": [
   {
@@ -48,7 +48,21 @@
   {
    "time": "45",
    "type": "Substitution",
+   "player": "Hirotaka Mita",
+   "assist": null,
+   "team": "Ayutthaya FC"
+  },
+  {
+   "time": "45",
+   "type": "Substitution",
    "player": "Chakkit Laptrakul",
+   "assist": null,
+   "team": "Ayutthaya FC"
+  },
+  {
+   "time": "55",
+   "type": "Yellow Card",
+   "player": "Caíque Lemes",
    "assist": null,
    "team": "Ayutthaya FC"
   }

@@ -1,6 +1,6 @@
 {
  "id": "1360004308",
- "updated_at": "2026-12-26T12:39:10.455702+00:00",
+ "updated_at": "2026-12-26T12:54:10.821981+00:00",
  "live": true,
  "events": [
   {
@@ -14,6 +14,20 @@
    "time": "27",
    "type": "Red Card",
    "player": "Jaime Giraldo",
+   "assist": null,
+   "team": "Uthai Thani"
+  },
+  {
+   "time": "44",
+   "type": "Substitution",
+   "player": "Willian Lira Sousa",
+   "assist": null,
+   "team": "Uthai Thani"
+  },
+  {
+   "time": "45+4",
+   "type": "Yellow Card",
+   "player": "William Gabriel Weidersjö",
    "assist": null,
    "team": "Uthai Thani"
   }

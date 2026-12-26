@@ -232,5 +232,33 @@
   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
   "home_logo": "https://highlightly.net/soccer/images/teams/2358905.png",
   "away_logo": "https://highlightly.net/soccer/images/teams/2381031.png"
+ },
+ {
+  "id": "1360004308|half",
+  "at": "2026-12-26T12:54:10.821981+00:00",
+  "text": "⏸️ พักครึ่ง · Port FC 0 - 0 Uthai Thani (Thai League 1)",
+  "kind": "half",
+  "side": null,
+  "home": "Port FC",
+  "away": "Uthai Thani",
+  "score": "0 - 0",
+  "league": "Thai League 1",
+  "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+  "home_logo": "https://highlightly.net/soccer/images/teams/2374223.png",
+  "away_logo": "https://highlightly.net/soccer/images/teams/8585672.png"
+ },
+ {
+  "id": "1360006010|full",
+  "at": "2026-12-26T12:54:10.821981+00:00",
+  "text": "🏁 หมดเวลา · Buriram United 3 - 0 Bangkok United (Thai League 1)",
+  "kind": "full",
+  "side": null,
+  "home": "Buriram United",
+  "away": "Bangkok United",
+  "score": "3 - 0",
+  "league": "Thai League 1",
+  "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+  "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
+  "away_logo": "https://highlightly.net/soccer/images/teams/2358054.png"
  }
 ]
