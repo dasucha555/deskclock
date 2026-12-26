@@ -233,7 +233,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 77;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 79;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -1451,12 +1451,12 @@ function msgHtml(m) {
     return '<span class="news-meta mu">' + escHtml(m.time + (m.icons ? " " + m.icons : "") + (m.link ? " \u00B7 แตะอ่าน \u203A" : "")) + '</span><span class="news-tag' + (m.cls || "") + '">' +
            escHtml(m.tag) + "</span> <b>" + (m.pri ? m.pri + " " : "") + escHtml(m.text) + "</b>";
 }
-/* ตอนแจ้งเตือน (กีฬา/ฝน) แถบอากาศกับแถบข่าวถูกรวมเป็นแถบใหญ่แถบเดียว (appState.homeMerged) */
+/* v79: ไม่รวมแถบแล้ว แถบ 1 (อากาศ/ข่าว) กับแถบ 2 (พยากรณ์ + แจ้งเตือนกีฬา/ฝน) ทำงานแยกกัน */
 function setNewsLine(el, base, html, link, areaCls) {
-    var show = !!html && !appState.homeMerged;
+    var show = !!html;
     el.className = "card news-line" + (areaCls || "");
     el.style.display = show ? "block" : "none";
-    base.style.display = show || appState.homeMerged ? "none" : "";
+    base.style.display = show ? "none" : "";
     setIfChanged(el.id, html);
     if (link) { el.setAttribute("href", link); } else { el.removeAttribute("href"); }
 }
@@ -1468,7 +1468,7 @@ function newsSlotKey(now) {
 function updateNewsVisibility(now) {
     var slot = newsSlotKey(now), html = "", link = "", areaCls = "", picks = slot >= 0 ? newsPick(now) : [];
     appState.newsSlot = slot + ":" + now.getHours();
-    if (picks.length && !sportLiveNow()) {   /* ช่วงฟุตบอลเตะ: ซ่อนข่าวไว้ แสดงต่อหลังจบ */
+    if (picks.length) {   /* v79: ข่าวแถบ 1 ไม่ซ่อนตอนบอลเตะ */
         var i = slot % picks.length, it = picks[i];
         var tag = it.kind === "gold" ? "ราคาทอง" : (it.kind === "lotto" ? "ผลสลากฯ" : "ข่าว • " + it.tag);
         var cls = it.kind === "gold" ? " news-gold" : (it.kind === "lotto" ? " news-lotto" : "");
@@ -1486,9 +1486,9 @@ function sportLiveNow() {
     return !!((appState.fbOn && typeof fbLiveNow === "function" && fbLiveNow()) ||
               (typeof window.thaiFbLiveNow === "function" && window.thaiFbLiveNow()));
 }
-/* รวมแถบอากาศ/ข่าว/พยากรณ์เป็นแถบใหญ่เมื่อมีแจ้งเตือนกีฬาหรือฝน */
+/* รวมแถบอากาศ/ข่าว/พยากรณ์เป็นแถบใหญ่: ปิดแล้วตั้งแต่ v79 เหลือไว้ให้ค่า homeMerged เป็น false เสมอ */
 function syncHomeMerge() {
-    var merged = !!(appState.bigAlertOn || appState.rainOn);
+    var merged = false;   /* v79: ปิดการรวมแถบ (เดิมรวมตอนมีแจ้งเตือนกีฬาหรือฝน) */
     if (!!appState.homeMerged === merged) { return; }
     appState.homeMerged = merged;
     if (merged) { document.body.classList.add("home-merged"); } else { document.body.classList.remove("home-merged"); }
