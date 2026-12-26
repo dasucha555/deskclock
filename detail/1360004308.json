@@ -1,7 +1,7 @@
 {
  "id": "1360004308",
- "updated_at": "2026-12-26T13:49:10.647006+00:00",
- "live": true,
+ "updated_at": "2026-12-26T13:59:10.161546+00:00",
+ "live": false,
  "events": [
   {
    "time": "8",
@@ -93,6 +93,13 @@
    "player": "Sittha Boonlha",
    "assist": null,
    "team": "Port FC"
+  },
+  {
+   "time": "87",
+   "type": "Substitution",
+   "player": "Benjamin Davis",
+   "assist": null,
+   "team": "Uthai Thani"
   }
  ]
 }
