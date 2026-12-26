@@ -1,7 +1,7 @@
 {
  "id": "1360006861",
- "updated_at": "2026-12-26T14:09:10.904098+00:00",
- "live": true,
+ "updated_at": "2026-12-26T14:24:10.932478+00:00",
+ "live": false,
  "events": [
   {
    "time": "28",
@@ -63,6 +63,27 @@
    "time": "80",
    "type": "Substitution",
    "player": "Jorge Eduardo Silva Costa",
+   "assist": null,
+   "team": "Chiangrai United"
+  },
+  {
+   "time": "87",
+   "type": "Substitution",
+   "player": "Natcha Promsomboon",
+   "assist": null,
+   "team": "Rayong FC"
+  },
+  {
+   "time": "87",
+   "type": "Substitution",
+   "player": "Matee Sarakum",
+   "assist": null,
+   "team": "Rayong FC"
+  },
+  {
+   "time": "90",
+   "type": "Substitution",
+   "player": "Zé Ricardo",
    "assist": null,
    "team": "Chiangrai United"
   }
