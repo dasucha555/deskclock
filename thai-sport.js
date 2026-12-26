@@ -523,7 +523,10 @@ function tsOpenDetail(m) {
     tsEl(body, 'div', 'กำลังโหลดเหตุการณ์...', 'mu');
     tsGet(TS_BASE + 'detail/' + m.id + '.json', function (x) {
       body.innerHTML = '';
-      if (!x || !x.events || !x.events.length) { tsEl(body, 'div', 'ไม่มีเหตุการณ์', 'mu'); return; }
+      if (!x || !x.events || !x.events.length) {
+        tsEl(body, 'div', TS_LIVE[m.status] ? 'ยังไม่มีเหตุการณ์ · อัปเดตทุก 15 นาที' : 'ไม่มีเหตุการณ์', 'mu');
+        return;
+      }
       for (var j = 0; j < x.events.length; j++) { tsEvRow(body, x.events[j], m); }
     });
   }

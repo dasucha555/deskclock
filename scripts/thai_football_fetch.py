@@ -10,6 +10,7 @@ BASE = os.environ.get("API_BASE", "https://soccer.highlightly.net")
 DATA = os.environ.get("DATA_DIR", "data")
 TH = timezone(timedelta(hours=7))
 DETAIL_BUDGET = 85  # ดึงรายละเอียดคู่จบเกมได้ต่อเมื่อใช้ไม่เกินนี้ในวันนั้น
+DETAIL_LIVE_SEC = 900  # ระหว่างแข่งดึงรายละเอียดซ้ำทุกกี่วินาที (900 = 15 นาที)
 CAP = 95  # เพดานเรียก API ต่อวัน (โควตาฟรี 100/วัน เผื่อไว้ 5)
 INTL = [  # ลีกยุโรป/เอเชียที่เอาเฉพาะคู่ที่มีทีมไทย
     "AFC Champions League Elite", "AFC Champions League Two", "ASEAN Club Championship"]
@@ -220,21 +221,31 @@ def extras():
         save("standings.json", {"updated_at": now.isoformat(), "table": rows})
         st["standings_day"] = td
     os.makedirs(path("detail"), exist_ok=True)
+    now_ts = now.timestamp()
+    at = st.setdefault("detail_at", {})     # เวลาที่ดึงรายละเอียดล่าสุดของแต่ละคู่
+    final = st.setdefault("detail_final", {})  # ดึงตอนจบแล้วครั้งหนึ่งแล้ว
     for mid, v in st["matches"].items():
-        if not v["status"].startswith("Finished"):
+        live = v["status"] in LIVE
+        done = v["status"].startswith("Finished")
+        if not (live or done):
             continue
+        if done and final.get(mid):
+            continue
+        fp = os.path.join("detail", mid + ".json")
+        if live and os.path.exists(path(fp)) and now_ts - at.get(mid, 0) < DETAIL_LIVE_SEC:
+            continue  # ระหว่างแข่งดึงซ้ำทุก 15 นาที เพื่อไม่ให้ใช้โควตาเกิน
         if st["calls"] >= DETAIL_BUDGET:  # กันชน: ถ้าใช้โควตาไปมากแล้ว ข้ามไปก่อนเพื่อไม่ให้การแจ้งเตือนหยุด
             log("ข้ามรายละเอียดคู่ เพราะใกล้เพดานโควตา")
             break
-        fp = os.path.join("detail", mid + ".json")
-        if os.path.exists(path(fp)):
-            continue
         md = api("/matches/" + mid)
         md = md[0] if isinstance(md, list) and md else (md if isinstance(md, dict) else {})
         events = [{"time": e.get("time"), "type": e.get("type"), "player": e.get("player"),
                    "assist": e.get("assist"), "team": (e.get("team") or {}).get("name")}
                   for e in md.get("events", []) if e.get("type")]
-        save(fp, {"id": mid, "events": events})
+        save(fp, {"id": mid, "updated_at": now.isoformat(), "live": live, "events": events})
+        at[mid] = now_ts
+        if done:
+            final[mid] = True
 
 
 os.makedirs(DATA, exist_ok=True)
