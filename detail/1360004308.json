@@ -1,6 +1,6 @@
 {
  "id": "1360004308",
- "updated_at": "2026-12-26T13:34:10.138832+00:00",
+ "updated_at": "2026-12-26T13:49:10.647006+00:00",
  "live": true,
  "events": [
   {
@@ -55,14 +55,42 @@
   {
    "time": "59",
    "type": "Substitution",
-   "player": "Bruno Moreira Soares",
+   "player": "Worachit Kanitsribumphen",
    "assist": null,
    "team": "Port FC"
   },
   {
    "time": "59",
    "type": "Substitution",
-   "player": "Worachit Kanitsribumphen",
+   "player": "Bruno Moreira Soares",
+   "assist": null,
+   "team": "Port FC"
+  },
+  {
+   "time": "72",
+   "type": "Substitution",
+   "player": "Lucas Tocantins",
+   "assist": null,
+   "team": "Port FC"
+  },
+  {
+   "time": "77",
+   "type": "Goal",
+   "player": "Sirod Chatthong",
+   "assist": "Charalampos Charalampous",
+   "team": "Uthai Thani"
+  },
+  {
+   "time": "78",
+   "type": "Substitution",
+   "player": "Itsuki Enomoto",
+   "assist": null,
+   "team": "Uthai Thani"
+  },
+  {
+   "time": "82",
+   "type": "Substitution",
+   "player": "Sittha Boonlha",
    "assist": null,
    "team": "Port FC"
   }
