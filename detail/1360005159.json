@@ -1,7 +1,7 @@
 {
  "id": "1360005159",
- "updated_at": "2026-12-26T13:14:10.442429+00:00",
- "live": true,
+ "updated_at": "2026-12-26T13:29:10.112238+00:00",
+ "live": false,
  "events": [
   {
    "time": "4",
@@ -48,14 +48,14 @@
   {
    "time": "45",
    "type": "Substitution",
-   "player": "Hirotaka Mita",
+   "player": "Chakkit Laptrakul",
    "assist": null,
    "team": "Ayutthaya FC"
   },
   {
    "time": "45",
    "type": "Substitution",
-   "player": "Chakkit Laptrakul",
+   "player": "Hirotaka Mita",
    "assist": null,
    "team": "Ayutthaya FC"
   },
@@ -68,9 +68,9 @@
   },
   {
    "time": "71",
-   "type": "Goal",
-   "player": "Édgar Méndez",
-   "assist": "Kannarin Thawornsak",
+   "type": "Substitution",
+   "player": "Saharat Kanyarot",
+   "assist": null,
    "team": "Prachuap"
   },
   {
@@ -82,9 +82,9 @@
   },
   {
    "time": "71",
-   "type": "Substitution",
-   "player": "Saharat Kanyarot",
-   "assist": null,
+   "type": "Goal",
+   "player": "Édgar Méndez",
+   "assist": "Kannarin Thawornsak",
    "team": "Prachuap"
   },
   {
@@ -93,6 +93,41 @@
    "player": "Chanukun Karin",
    "assist": null,
    "team": "Ayutthaya FC"
+  },
+  {
+   "time": "81",
+   "type": "Substitution",
+   "player": "Pathompon Charoenrattanapirom",
+   "assist": null,
+   "team": "Ayutthaya FC"
+  },
+  {
+   "time": "83",
+   "type": "Yellow Card",
+   "player": "Jeong-Hyeop Lee",
+   "assist": null,
+   "team": "Prachuap"
+  },
+  {
+   "time": "87",
+   "type": "Substitution",
+   "player": "Wanchat Choosong",
+   "assist": null,
+   "team": "Prachuap"
+  },
+  {
+   "time": "87",
+   "type": "Substitution",
+   "player": "Édgar Méndez",
+   "assist": null,
+   "team": "Prachuap"
+  },
+  {
+   "time": "90+3",
+   "type": "Yellow Card",
+   "player": "Kannarin Thawornsak",
+   "assist": null,
+   "team": "Prachuap"
   }
  ]
 }
