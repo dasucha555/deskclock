@@ -2591,11 +2591,10 @@ function sunMoonIcon(now) {
 /* นาฬิกาทั้ง Full Clock และหน้ารวมใช้ HTML ชุดเดียวกันนี้: ชม. · [ไอคอนอากาศ / อุณหภูมิ / พระอาทิตย์-จันทร์] · นาที */
 function refreshClockIcons() {
     var now = new Date(), temp = $("now-temp") ? $("now-temp").innerHTML : "--", haveWx = temp.indexOf("--") === -1;
-    var top = haveWx && $("now-icon") ? $("now-icon").innerHTML : clockIcon(now);
     var tv = parseFloat(temp), wcls = "";
     if (haveWx && !isNaN(tv)) { wcls = tv < 20 ? "wx-cold" : (tv > 32 ? "wx-hot" : "wx-cool"); }
     var tp = haveWx ? escHtml(temp.replace(/&amp;/g, "&").replace("C", "")) : "--°";
-    var html = padZero(now.getHours()) + '<span class="ci"><span class="wxbox ' + wcls + '"><i class="wxi">' + top + '</i><b>' + tp + '</b></span><i>' + sunMoonIcon(now) + '</i></span>' + padZero(now.getMinutes());
+    var html = padZero(now.getHours()) + '<span class="ci"><b class="wxt ' + wcls + '">' + tp + '</b><i>' + sunMoonIcon(now) + '</i></span>' + padZero(now.getMinutes());
     if (html === appState.clockHtml && $("clock").innerHTML.indexOf("ci") !== -1) { return; }
     appState.clockHtml = html;
     setHtml("clock", html);
