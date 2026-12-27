@@ -579,12 +579,10 @@ function fbWhen(t) {
     return day + " " + padZero(d.getHours()) + ":" + padZero(d.getMinutes());
 }
 function fbLineHtml(m, stk) {
-    if (stk) {   /* หลายคอลัมน์: โลโก้อยู่บน ชื่อทีมอยู่ใต้โลโก้ (ช่องแคบ ชื่อเต็มไม่พอ) */
-        return '<table class="fb-line fb-stk"><tr><td class="fb-sh">' + fbLogoRank(m, m.home, false) + '<div class="fb-nm">' + escHtml(m.home.name) + '</div></td><td class="fb-s">' +
-               (m.state === "pre" ? "vs" : m.home.score + " - " + m.away.score) + '</td><td class="fb-sa">' + fbLogoRank(m, m.away, true) + '<div class="fb-nm">' + escHtml(m.away.name) + "</div></td></tr></table>";
-    }
-    return '<table class="fb-line"><tr><td class="fb-h">' + escHtml(m.home.name) + '</td><td class="fb-lr h">' + fbLogoRank(m, m.home, false) + '</td><td class="fb-s">' +
-           (m.state === "pre" ? "vs" : m.home.score + " - " + m.away.score) + '</td><td class="fb-lr">' + fbLogoRank(m, m.away, true) + '</td><td class="fb-a">' + escHtml(m.away.name) + "</td></tr></table>";
+    var pre = m.state === "pre";
+    return sportLineHtml({ name: escHtml(m.home.name), logo: fbLogoRank(m, m.home, false) },
+                         { name: escHtml(m.away.name), logo: fbLogoRank(m, m.away, true) },
+                         pre ? "vs" : m.home.score + " - " + m.away.score, stk);
 }
 function fbMatchHtml(m) {
     var pre = m.state === "pre", live = m.state === "in", ev = "", id = m.id.replace(/\D/g, "");
@@ -594,9 +592,9 @@ function fbMatchHtml(m) {
     var sub = escHtml(status + fbPens(m)) + " · " + escHtml(fbCompName(m.slug)) +
               (m.state !== "post" && m.venue ? " · \uD83C\uDFDF " + escHtml(m.venue) : "");
     var open = "fbOpenDetail('" + id + "', event)";
-    return '<div class="card fb-match" style="border-left-color:' + m.home.color + " !important;border-right-color:" + m.away.color + ' !important;" onclick="' +
-           (pre ? open : "fbToggleMatch('" + id + "')") + '">' + fbLineHtml(m, fb.cols > 1) +
-           '<div class="fb-sub mu">' + sub + "</div>" + fbStatsHtml(m) + ev + '<div class="fb-more-btn" onclick="' + open + '">รายละเอียด \u203A</div></div>';
+    return sportCardHtml({ homeColor: m.home.color, awayColor: m.away.color,
+                           onclick: pre ? open : "fbToggleMatch('" + id + "')",
+                           line: fbLineHtml(m, fb.cols > 1), sub: sub, before: fbStatsHtml(m), after: ev, more: open });
 }
 /* ลำดับ: กำลังแข่ง (ทีมโปรดก่อน) > นัดถัดไปของทีมโปรด > โปรแกรมถัดไป > ผลการแข่งขัน */
 function fbRender() {
@@ -664,16 +662,7 @@ function fbRenderTv() {
 function fbCols() { return fbCfg.cols >= 1 && fbCfg.cols <= 3 ? fbCfg.cols : (!appState.narrow && window.innerWidth >= 900 ? 2 : 1); }
 function fbSetCols(n) { fbCfg.cols = n; fbSave(); fb.listHtml = ""; fbRender(); }
 /* ตารางไม่มีเส้น: เรียงซ้ายไปขวาตามลำดับเวลา เติมช่องว่างท้ายแถวให้ครบ */
-function fbGridHtml(items, cols) {
-    if (cols < 2) { return items.join(""); }
-    var html = '<table class="fb-grid"><tr>', i, w = Math.floor(100 / cols) + "%";
-    for (i = 0; i < items.length; i++) {
-        if (i && i % cols === 0) { html += "</tr><tr>"; }
-        html += '<td style="width:' + w + ';">' + items[i] + "</td>";
-    }
-    while (i % cols) { html += '<td style="width:' + w + ';"></td>'; i++; }
-    return html + "</tr></table>";
-}
+function fbGridHtml(items, cols) { return sportGridHtml(items, cols); }
 function fbToggleMatch(id) {
     var m = fb.matches[id];
     if (!m) { return; }
