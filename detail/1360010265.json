@@ -1,6 +1,6 @@
 {
  "id": "1360010265",
- "updated_at": "2026-12-27T12:55:05.876+00:00",
+ "updated_at": "2026-12-27T13:15:05.670+00:00",
  "live": true,
  "events": [
   {
@@ -28,6 +28,13 @@
    "time": "45",
    "type": "Yellow Card",
    "player": "Nuttee Noiwilai",
+   "assist": null,
+   "team": "Lamphun Warrior"
+  },
+  {
+   "time": "45",
+   "type": "Substitution",
+   "player": "Rodrigo Maranhão",
    "assist": null,
    "team": "Lamphun Warrior"
   }
