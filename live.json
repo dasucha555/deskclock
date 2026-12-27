@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-27T11:25:05.226+00:00",
+ "updated_at": "2026-12-27T11:30:05.752+00:00",
  "matches": [
   {
    "id": 1360008563,
@@ -12,7 +12,7 @@
    "away_logo": null,
    "status": "First half",
    "score": "0 - 0",
-   "clock": 25
+   "clock": 30
   },
   {
    "id": 1360007712,
@@ -25,7 +25,7 @@
    "away_logo": "https://highlightly.net/soccer/images/teams/2369117.png",
    "status": "First half",
    "score": "0 - 0",
-   "clock": 25
+   "clock": 30
   },
   {
    "id": 1360009414,
