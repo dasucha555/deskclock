@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-27T12:45:05.908+00:00",
+ "updated_at": "2026-12-27T12:50:05.256+00:00",
  "matches": [
   {
    "id": 1360008563,
@@ -12,7 +12,7 @@
    "away_logo": null,
    "status": "Second half",
    "score": "4 - 1",
-   "clock": 86
+   "clock": 90
   },
   {
    "id": 1360007712,
@@ -25,7 +25,7 @@
    "away_logo": "https://highlightly.net/soccer/images/teams/2369117.png",
    "status": "Second half",
    "score": "1 - 0",
-   "clock": 82
+   "clock": 87
   },
   {
    "id": 1360009414,
@@ -38,7 +38,7 @@
    "away_logo": null,
    "status": "Second half",
    "score": "0 - 0",
-   "clock": 55
+   "clock": 60
   },
   {
    "id": 1360010265,
@@ -49,17 +49,12 @@
    "away": "Lamphun Warrior",
    "home_logo": "https://highlightly.net/soccer/images/teams/2357203.png",
    "away_logo": null,
-   "status": "First half",
+   "status": "Half time",
    "score": "0 - 1",
    "clock": 45
   }
  ],
  "alerts": [
-  {
-   "id": "1360000053|kickoff",
-   "at": "2026-12-23T12:00:59.854645+00:00",
-   "text": "🟢 เริ่มแข่ง · Rasi Salai United 0 - 0 Prachuap (Thai League 1)"
-  },
   {
    "id": "1360001755|Goal|10|William Gabriel Weidersjö|1",
    "at": "2026-12-23T12:38:37.168058+00:00",
@@ -627,6 +622,20 @@
    "league": "Thai League 1",
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2363160.png",
+   "away_logo": null
+  },
+  {
+   "id": "1360010265|half",
+   "at": "2026-12-27T12:50:05.256+00:00",
+   "text": "⏸️ พักครึ่ง · Bangkok Glass 0 - 1 Lamphun Warrior (Thai League 1)",
+   "kind": "half",
+   "side": null,
+   "home": "Bangkok Glass",
+   "away": "Lamphun Warrior",
+   "score": "0 - 1",
+   "league": "Thai League 1",
+   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+   "home_logo": "https://highlightly.net/soccer/images/teams/2357203.png",
    "away_logo": null
   }
  ]

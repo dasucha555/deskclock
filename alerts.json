@@ -582,5 +582,19 @@
   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
   "home_logo": "https://highlightly.net/soccer/images/teams/2363160.png",
   "away_logo": null
+ },
+ {
+  "id": "1360010265|half",
+  "at": "2026-12-27T12:50:05.256+00:00",
+  "text": "⏸️ พักครึ่ง · Bangkok Glass 0 - 1 Lamphun Warrior (Thai League 1)",
+  "kind": "half",
+  "side": null,
+  "home": "Bangkok Glass",
+  "away": "Lamphun Warrior",
+  "score": "0 - 1",
+  "league": "Thai League 1",
+  "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+  "home_logo": "https://highlightly.net/soccer/images/teams/2357203.png",
+  "away_logo": null
  }
 ]
