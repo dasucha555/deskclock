@@ -1733,12 +1733,12 @@ function bigRender() {
 }
 /* size the clock for the widest digits, so a later minute never gets clipped */
 function fbRelayout() {
-    var a = $("clock"), b = $("fc-clock"), ha = a.innerHTML, hb = b.innerHTML;
+    var a = $("clock"), ha = a.innerHTML;
     function wide(h) { return h.replace(/^\d\d/, "00").replace(/\d\d$/, "00"); }
-    a.innerHTML = wide(ha); b.innerHTML = wide(hb);
+    a.innerHTML = wide(ha);
     layoutPage();
     if (appState.fullClock) { layoutFullClock(); }   /* v80: แบ่งจอครึ่งต่อครึ่งตอนมีแจ้งเตือนกีฬา */
-    a.innerHTML = ha; b.innerHTML = hb;
+    a.innerHTML = ha;
 }
 
 /* ---------- sound effects (generated, no files) ---------- */
