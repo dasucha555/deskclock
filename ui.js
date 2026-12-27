@@ -377,9 +377,8 @@ function bodyClass() {
 /* ===================== Full Clock view ===================== */
 /* v80: มีแจ้งเตือนกีฬา (alert) → นาฬิกากับแถบกีฬาแบ่งครึ่งจอ 50/50 · ไม่มี → นาฬิกาเต็มพื้นที่เหมือนเดิม */
 function layoutFullClock() {
-    if (!appState.fullClock) { return; }   /* นาฬิกาตัวเดียวกัน: ตอนหน้าหลักให้ fitClock คุมขนาด */
     var h = window.innerHeight, w = window.innerWidth, rem = 16 * appState.scale;
-    var fc = $("fullclock"), el = $("clock"), mid = $("fc-mid"), sw = $("fc-slots-wrap"), big = $("fc-big");
+    var fc = $("fullclock"), el = $("fc-clock"), mid = $("fc-mid"), sw = $("fc-slots-wrap"), big = $("fc-big");
     var split = !!appState.bigAlertOn;
     sw.style.height = ""; big.style.height = "";
     fc.style.height = h + "px";
@@ -441,7 +440,7 @@ function syncFullClock() {
 }
 function fitClock(mainH) {
     var el = $("clock"), left = $("left");
-    if (!el || !left || appState.fullClock) { return; }   /* ตอน Full Clock ขนาดนาฬิกาคิดใน layoutFullClock */
+    if (!el || !left) { return; }
     var rem = 16 * appState.scale;
     var availW = left.clientWidth - rem * 0.6;
     el.style.fontSize = "100px";
@@ -470,8 +469,9 @@ function fitClock(mainH) {
 function applyClockColor() {
     var dObj = THAI_DAYS[new Date().getDay()];
     var c = DARK_THEMES[appState.theme] ? dObj.light : dObj.dark;   /* สีนาฬิกาตามวันเสมอ */
-    var a = $("clock");
+    var a = $("clock"), b = $("fc-clock");
     if (a) { a.style.color = c; }
+    if (b) { b.style.color = c; }
 }
 
 /* Reload once a day at CFG.reloadAt, default 04:30 (fresh photo, memory, newest version) — skipped while the radio is on
@@ -532,6 +532,7 @@ function updateClockAndDate() {
     appState.lastMinuteKey = minuteKey;
     var hhmm = padZero(now.getHours()) + ":" + padZero(now.getMinutes());
     setText("clock", hhmm);
+    setText("fc-clock", hhmm);
     refreshClockIcons();
 
     var dayObj = THAI_DAYS[now.getDay()];
@@ -626,16 +627,27 @@ function renderBigCal() {
     if (!tbl) { return; }
     if (!appState.calY) { var n0 = new Date(); appState.calY = n0.getFullYear(); appState.calM = n0.getMonth() + 1; }
     var y = appState.calY, m = appState.calM, todayKey = dateKey(new Date());
-    var g = calGrid(y, m,
-        function (i) { return "<th>" + BC_DAYS[i] + "</th>"; },
-        function (d, k, li, hol, col) {
-            var cls = "bc w" + col + (hol ? " hol" : "") + (k === todayKey ? " today" : "");
-            var inner = '<span class="bn">' + d + "</span>" + (li && li.phra ? BC_LOTUS : "") + (li && li.moon ? bcMoon(li.moon) : "") +
-                    (hol ? '<span class="bh">' + escHtml(hol) + "</span>" : "");
-            return '<td onclick="calPick(' + d + ')"><div class="' + cls + '">' + inner + "</div></td>";
-        }, '<td class="e"><div class="bc"></div></td>');
-    tbl.innerHTML = g.html;
-    appState.calRows = g.rows;
+    var first = new Date(y, m - 1, 1, 12, 0, 0).getDay();
+    var days = new Date(y, m, 0, 12, 0, 0).getDate();
+    var html = "<tr>", i, d, k, li, hol, cls, cell = 0, inner;
+    for (i = 0; i < 7; i++) { html += "<th>" + BC_DAYS[i] + "</th>"; }
+    html += "</tr><tr>";
+    for (i = 0; i < first; i++) { html += '<td class="e"><div class="bc"></div></td>'; cell++; }
+    for (d = 1; d <= days; d++) {
+        k = ymdKey(y, m, d);
+        li = lunarInfo(y, m, d);
+        hol = holidayOf(y, m, d);
+        cls = "bc w" + (cell % 7) + (hol ? " hol" : "") + (k === todayKey ? " today" : "");
+        inner = '<span class="bn">' + d + "</span>" + (li && li.phra ? BC_LOTUS : "") + (li && li.moon ? bcMoon(li.moon) : "") +
+                (hol ? '<span class="bh">' + escHtml(hol) + "</span>" : "");
+        html += '<td onclick="calPick(' + d + ')"><div class="' + cls + '">' + inner + "</div></td>";
+        cell++;
+        if (cell % 7 === 0 && d < days) { html += "</tr><tr>"; }
+    }
+    while (cell % 7 !== 0) { html += '<td class="e"><div class="bc"></div></td>'; cell++; }
+    html += "</tr>";
+    tbl.innerHTML = html;
+    appState.calRows = cell / 7;
     var pm = m === 1 ? 12 : m - 1, nm = m === 12 ? 1 : m + 1;
     setText("bc-th", THAI_MONTHS[m - 1] + " " + (y + 543));
     setText("bc-num", String(m));
@@ -754,9 +766,6 @@ function toggleFullClock() {
     savePref(STORAGE_KEYS.page, 0);
     refreshSwitches();
     appState.lastMinuteKey = "";
-    appState.clockHtml = "";
-    /* นาฬิกาตัวเดียว (#clock) ย้ายไปอยู่ในกรอบของโหมดที่เปิด */
-    (appState.fullClock ? $("fc-box") : $("clock-wrap")).appendChild($("clock"));
     updateClockAndDate();
     syncFullClock();
     renderCalendar();   /* ต้องวาดก่อน layoutPage: วาดใหม่ทีหลังจะทำให้ความสูงช่องวันที่หาย ปฏิทินหด */
@@ -814,44 +823,39 @@ function initPager() {
 }
 
 /* ===================== Month calendar ===================== */
-/* ตารางเดือน 7 คอลัมน์ ใช้ร่วมกันทั้งปฏิทินเล็กและปฏิทินเต็มจอ: headFn(i) หัวคอลัมน์, cellFn(d,k,li,hol,col) ช่องวัน, emptyHtml ช่องว่าง */
-function calGrid(y, m, headFn, cellFn, emptyHtml) {
-    var first = new Date(y, m - 1, 1, 12, 0, 0).getDay();
-    var days = new Date(y, m, 0, 12, 0, 0).getDate();
-    var html = "<tr>", i, d, cell = 0;
-    for (i = 0; i < 7; i++) { html += headFn(i); }
-    html += "</tr><tr>";
-    for (i = 0; i < first; i++) { html += emptyHtml; cell++; }
-    for (d = 1; d <= days; d++) {
-        html += cellFn(d, ymdKey(y, m, d), lunarInfo(y, m, d), holidayOf(y, m, d), cell % 7);
-        cell++;
-        if (cell % 7 === 0 && d < days) { html += "</tr><tr>"; }
-    }
-    while (cell % 7 !== 0) { html += emptyHtml; cell++; }
-    return { html: html + "</tr>", rows: cell / 7 };
-}
 function renderCalendar() {
     if (!appState.calY) { var n0 = new Date(); appState.calY = n0.getFullYear(); appState.calM = n0.getMonth() + 1; }
-    if (appState.fullClock) { renderBigCal(); return; }   /* โหมด Full แสดงแค่ปฏิทินเต็มจอ */
     var y = appState.calY, m = appState.calM;
     var now = new Date();
     var todayKey = dateKey(now);
+    var first = new Date(y, m - 1, 1, 12, 0, 0).getDay();
+    var days = new Date(y, m, 0, 12, 0, 0).getDate();
     var heads = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+    var html = "<tr>", i, d, cls, li, hol, k, cell = 0;
+    for (i = 0; i < 7; i++) { html += '<th class="mu' + (i === 0 ? " sun" : "") + '">' + heads[i] + "</th>"; }
+    html += "</tr><tr>";
+    for (i = 0; i < first; i++) { html += '<td class="e"></td>'; cell++; }
     var monthHols = [];
-    var g = calGrid(y, m,
-        function (i) { return '<th class="mu' + (i === 0 ? " sun" : "") + '">' + heads[i] + "</th>"; },
-        function (d, k, li, hol, col) {
-            var cls = "card";
-            if (col === 0 || hol) { cls += " red"; }
-            if (k === todayKey) { cls += " today"; }
-            if (k === appState.calPicked) { cls += " picked"; }
-            if (hol) { monthHols.push(d + " " + hol); }
-            return '<td class="' + cls + '" onclick="calPick(' + d + ')">' + d + (li && li.phra ? '<i class="dot"></i>' : "") + "</td>";
-        }, '<td class="e"></td>');
-    $("cal").innerHTML = g.html;
-    appState.calRows = g.rows;
+    for (d = 1; d <= days; d++) {
+        k = ymdKey(y, m, d);
+        li = lunarInfo(y, m, d);
+        hol = holidayOf(y, m, d);
+        cls = "card";
+        if (cell % 7 === 0 || hol) { cls += " red"; }
+        if (k === todayKey) { cls += " today"; }
+        if (k === appState.calPicked) { cls += " picked"; }
+        if (hol) { monthHols.push(d + " " + hol); }
+        html += '<td class="' + cls + '" onclick="calPick(' + d + ')">' + d + (li && li.phra ? '<i class="dot"></i>' : "") + "</td>";
+        cell++;
+        if (cell % 7 === 0 && d < days) { html += "</tr><tr>"; }
+    }
+    while (cell % 7 !== 0) { html += '<td class="e"></td>'; cell++; }
+    html += "</tr>";
+    $("cal").innerHTML = html;
+    appState.calRows = cell / 7;
     setText("cal-title", (appState.narrow ? THAI_MONTHS[m - 1] : THAI_MONTHS_SHORT[m - 1]) + " " + (y + 543));
     renderCalInfo(monthHols);
+    renderBigCal();
 }
 
 function renderCalInfo(monthHols) {
@@ -2619,6 +2623,7 @@ function refreshClockIcons() {
     if (html === appState.clockHtml && $("clock").innerHTML.indexOf("ci") !== -1) { return; }
     appState.clockHtml = html;
     setHtml("clock", html);
+    setHtml("fc-clock", html);
 }
 
 /* ===================== Added: rain notice over the bottom forecast ===================== */
