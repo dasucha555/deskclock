@@ -34,6 +34,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -o pipefail   # ให้ exit code ของ update_scores.py ไม่ถูก tee กลืน
           prev="$PWD/prev"
           out="$RUNNER_TEMP/scores-out"
           publish() (

@@ -208,7 +208,8 @@ function tsCheckAlerts(d) {
     if (TS.seen[a.id]) { continue; }
     TS.seen[a.id] = true;
     TS.seenList.push(a.id);
-    if (new Date().getTime() - Date.parse(a.at) > TS_ALERT_TTL_MIN * 60000) { continue; }
+    var at = Date.parse(a.at);
+    if (isNaN(at) || new Date().getTime() - at > TS_ALERT_TTL_MIN * 60000) { continue; }
     tsEnqueue(a);
   }
   tsSaveSeen();

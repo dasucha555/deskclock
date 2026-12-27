@@ -54,13 +54,16 @@
       var ms = d.matches || [], k;
       liveNow = false;
       for (k = 0; k < ms.length; k++) { if (LIVE_STATUS[ms[k].status]) { liveNow = true; } }
+      /* ถ้าหน้าบอลไทยถูกเปิดอยู่ (thai-sport.js ดูแลแจ้งเตือนเอง) ไม่แจ้งซ้ำจากตัวนี้ */
+      if (window.TS && TS.root) { return; }
       var alerts = d.alerts || [];
       for (var j = 0; j < alerts.length; j++) {
         var a = alerts[j];
         if (seen[a.id]) { continue; }
         seen[a.id] = true;
         seenList.push(a.id);
-        if (new Date().getTime() - Date.parse(a.at) > ALERT_TTL_MIN * 60000) { continue; }
+        var at = Date.parse(a.at);
+        if (isNaN(at) || new Date().getTime() - at > ALERT_TTL_MIN * 60000) { continue; }
         /* ส่งเข้าคิวแจ้งเตือนกีฬาเดียวกับ ESPN (แถบใหญ่) ถ้าไม่มีให้ใช้กล่องเดิม */
         if (typeof fbPushThai === 'function') {
           fbPushThai(/goal|ประตู|\u26BD/i.test(a.id + ' ' + a.text) ? 'tgoal' : 'thai', a.text);

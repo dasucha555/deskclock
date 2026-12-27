@@ -123,6 +123,15 @@ def due(s):
     return s["status"] not in DONE and start - timedelta(minutes=5) <= now <= start + timedelta(hours=3, minutes=30)
 
 
+def matches_or_skip(group, date):
+    # ถึงเพดานโควตาแล้ว: ข้ามการดึงรอบนี้ แต่ยังบันทึก live.json ตามที่มีอยู่ (ไม่ให้แจ้งเตือนหยุดทั้งรอบ)
+    try:
+        return matches(group, date)
+    except RuntimeError as e:
+        log(f"ข้าม {group} {date}: {e}")
+        return None
+
+
 def main():
     alerts = load("alerts.json", [])
 
@@ -130,7 +139,7 @@ def main():
         if key in s["sent"]:
             return
         s["sent"].append(key)
-        alerts.append({"id": f"{mid}|{key}", "at": now.isoformat(),
+        alerts.append({"id": f"{mid}|{key}", "at": now.isoformat(timespec="milliseconds"),
                        "text": f"{text} · {s['home']} {s['score']} {s['away']} ({s['league']})",
                        "kind": kind, "side": side, "home": s["home"], "away": s["away"], "score": s["score"],
                        "league": s["league"], "league_logo": s.get("league_logo"),
@@ -140,19 +149,28 @@ def main():
     if st.get("planned") != today:
         st["matches"] = {k: v for k, v in st["matches"].items() if due(v)}
         found_today = []
+        complete = True
         for g in ["TH"] + INTL:
-            for m in matches(g, today):
+            got = matches_or_skip(g, today)
+            if got is None:
+                complete = False
+                continue
+            for m in got:
                 record(m, g)
                 found_today.append(m)
-        archive(today, found_today)
-        st["planned"] = today
+        if found_today:
+            archive(today, found_today)
+        if complete:
+            st["planned"] = today
         log(f"วางแผนวัน {today}: {len(st['matches'])} คู่")
 
     active = {k: v for k, v in st["matches"].items() if due(v)}
     days = {(v["group"], str(datetime.fromisoformat(v["date"].replace("Z", "+00:00")).astimezone(TH).date()))
             for v in active.values()}
     for g, d in days:
-        found = matches(g, d)
+        found = matches_or_skip(g, d)
+        if found is None:
+            continue
         archive(d, found)
         for m in found:
             if str(m["id"]) in active:
@@ -189,7 +207,7 @@ def main():
     save("alerts.json", alerts[-200:])
     public = [{k: (int(mid) if k == "id" else v.get(k)) for k in ("id", "date", "league", "league_logo", "home", "away", "home_logo", "away_logo", "status", "score", "clock")}
               for mid, v in st["matches"].items()]
-    save("live.json", {"updated_at": now.isoformat(), "matches": sorted(public, key=lambda x: x["date"]),
+    save("live.json", {"updated_at": now.isoformat(timespec="milliseconds"), "matches": sorted(public, key=lambda x: x["date"]),
                        "alerts": alerts[-50:]})
     try:
         extras()
@@ -201,7 +219,8 @@ def extras():
     # ตารางคะแนนวันละครั้ง และรายละเอียดคู่ที่จบแล้ว (ประตู ไลน์อัพ) เก็บเป็นไฟล์แยก
     # ห่อด้วย try ใน main เพื่อไม่ให้กระทบการแจ้งเตือนเดิม
     td = str(now.astimezone(TH).date())
-    league = next((v for v in st["matches"].values() if v.get("league_id")), None)
+    # ตารางคะแนนเฉพาะลีกไทย (ไม่หยิบลีกเอเชียที่เจอเป็นคนแรก)
+    league = next((v for v in st["matches"].values() if v.get("group") == "TH" and v.get("league_id")), None)
     if league and st.get("standings_day") != td:
         lid, season = league["league_id"], league.get("season")
         data = api("/standings", leagueId=lid, season=season)
@@ -218,7 +237,7 @@ def extras():
                              "lost": h.get("loses", 0) + a.get("loses", 0), "gf": gf, "ga": ga,
                              "gd": gf - ga, "points": 3 * w + d})
         rows.sort(key=lambda x: (-x["points"], -x["gd"], -x["gf"]))
-        save("standings.json", {"updated_at": now.isoformat(), "table": rows})
+        save("standings.json", {"updated_at": now.isoformat(timespec="milliseconds"), "table": rows})
         st["standings_day"] = td
     os.makedirs(path("detail"), exist_ok=True)
     now_ts = now.timestamp()
@@ -242,7 +261,7 @@ def extras():
         events = [{"time": e.get("time"), "type": e.get("type"), "player": e.get("player"),
                    "assist": e.get("assist"), "team": (e.get("team") or {}).get("name")}
                   for e in md.get("events", []) if e.get("type")]
-        save(fp, {"id": mid, "updated_at": now.isoformat(), "live": live, "events": events})
+        save(fp, {"id": mid, "updated_at": now.isoformat(timespec="milliseconds"), "live": live, "events": events})
         at[mid] = now_ts
         if done:
             final[mid] = True
