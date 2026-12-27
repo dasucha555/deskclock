@@ -470,5 +470,19 @@
   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
   "home_logo": "https://highlightly.net/soccer/images/teams/2359756.png",
   "away_logo": "https://highlightly.net/soccer/images/teams/2369117.png"
+ },
+ {
+  "id": "1360010265|kickoff",
+  "at": "2026-12-27T12:05:05.398+00:00",
+  "text": "🟢 เริ่มแข่ง · Bangkok Glass 0 - 0 Lamphun Warrior (Thai League 1)",
+  "kind": "kickoff",
+  "side": null,
+  "home": "Bangkok Glass",
+  "away": "Lamphun Warrior",
+  "score": "0 - 0",
+  "league": "Thai League 1",
+  "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+  "home_logo": "https://highlightly.net/soccer/images/teams/2357203.png",
+  "away_logo": null
  }
 ]
