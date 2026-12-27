@@ -1,6 +1,6 @@
 {
  "utc_day": "2026-12-27",
- "calls": 2,
+ "calls": 5,
  "matches": {
   "1360010265": {
    "sent": [],
@@ -37,7 +37,9 @@
    "clock": null
   },
   "1360008563": {
-   "sent": [],
+   "sent": [
+    "kickoff"
+   ],
    "id": 1360008563,
    "group": "TH",
    "date": "2026-12-27T11:00:00.000Z",
@@ -49,12 +51,18 @@
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2363160.png",
    "away_logo": null,
-   "status": "Not started",
+   "status": "First half",
    "score": "0 - 0",
-   "clock": null
+   "clock": 5,
+   "last": [
+    "First half",
+    "0 - 0"
+   ]
   },
   "1360007712": {
-   "sent": [],
+   "sent": [
+    "kickoff"
+   ],
    "id": 1360007712,
    "group": "TH",
    "date": "2026-12-27T11:00:00.000Z",
@@ -66,9 +74,13 @@
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2359756.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2369117.png",
-   "status": "Not started",
+   "status": "First half",
    "score": "0 - 0",
-   "clock": null
+   "clock": 5,
+   "last": [
+    "First half",
+    "0 - 0"
+   ]
   }
  },
  "planned": "2026-12-27",
@@ -77,7 +89,9 @@
   "1360004308": 1798293550.161546,
   "1360005159": 1798291750.112238,
   "1360006010": 1798289650.821981,
-  "1360006861": 1798295050.932478
+  "1360006861": 1798295050.932478,
+  "1360008563": 1798369505.555673,
+  "1360007712": 1798369505.555673
  },
  "detail_final": {
   "1360006010": true,
