@@ -1,6 +1,6 @@
 {
  "id": "1360007712",
- "updated_at": "2026-12-27T12:00:05.182+00:00",
+ "updated_at": "2026-12-27T12:15:05.278+00:00",
  "live": true,
  "events": [
   {
@@ -14,6 +14,20 @@
    "time": "37",
    "type": "Yellow Card",
    "player": "Rhuan Da Silveira Castro",
+   "assist": null,
+   "team": "Sukhothai FC"
+  },
+  {
+   "time": "45",
+   "type": "Substitution",
+   "player": "Peerapat Notechaiya",
+   "assist": null,
+   "team": "Chonburi FC"
+  },
+  {
+   "time": "48",
+   "type": "Substitution",
+   "player": "Ratchanat Arunyapairot",
    "assist": null,
    "team": "Sukhothai FC"
   }
