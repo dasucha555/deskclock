@@ -7,8 +7,8 @@
   "away": "Rasi Salai United",
   "home_logo": "https://highlightly.net/soccer/images/teams/2363160.png",
   "away_logo": null,
-  "score": "1 - 0",
-  "status": "Half time"
+  "score": "1 - 1",
+  "status": "Second half"
  },
  {
   "id": 1360007712,
@@ -19,7 +19,7 @@
   "home_logo": "https://highlightly.net/soccer/images/teams/2359756.png",
   "away_logo": "https://highlightly.net/soccer/images/teams/2369117.png",
   "score": "0 - 0",
-  "status": "Half time"
+  "status": "Second half"
  },
  {
   "id": 1360009414,
@@ -40,7 +40,7 @@
   "away": "Lamphun Warrior",
   "home_logo": "https://highlightly.net/soccer/images/teams/2357203.png",
   "away_logo": null,
-  "score": "0 - 0",
+  "score": "0 - 1",
   "status": "First half"
  }
 ]

@@ -1,10 +1,11 @@
 {
  "utc_day": "2026-12-27",
- "calls": 26,
+ "calls": 27,
  "matches": {
   "1360010265": {
    "sent": [
-    "kickoff"
+    "kickoff",
+    "score|0 - 1"
    ],
    "id": 1360010265,
    "group": "TH",
@@ -18,11 +19,11 @@
    "home_logo": "https://highlightly.net/soccer/images/teams/2357203.png",
    "away_logo": null,
    "status": "First half",
-   "score": "0 - 0",
-   "clock": 5,
+   "score": "0 - 1",
+   "clock": 10,
    "last": [
     "First half",
-    "0 - 0"
+    "0 - 1"
    ]
   },
   "1360009414": {
@@ -42,7 +43,7 @@
    "away_logo": null,
    "status": "First half",
    "score": "0 - 0",
-   "clock": 35,
+   "clock": 40,
    "last": [
     "First half",
     "0 - 0"
@@ -52,7 +53,8 @@
    "sent": [
     "kickoff",
     "score|1 - 0",
-    "half"
+    "half",
+    "score|1 - 1"
    ],
    "id": 1360008563,
    "group": "TH",
@@ -65,12 +67,12 @@
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2363160.png",
    "away_logo": null,
-   "status": "Half time",
-   "score": "1 - 0",
-   "clock": 45,
+   "status": "Second half",
+   "score": "1 - 1",
+   "clock": 51,
    "last": [
-    "Half time",
-    "1 - 0"
+    "Second half",
+    "1 - 1"
    ]
   },
   "1360007712": {
@@ -91,11 +93,11 @@
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2359756.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2369117.png",
-   "status": "Half time",
+   "status": "Second half",
    "score": "0 - 0",
-   "clock": 45,
+   "clock": 47,
    "last": [
-    "Half time",
+    "Second half",
     "0 - 0"
    ]
   }
