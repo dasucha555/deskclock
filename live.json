@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-27T12:35:05.420+00:00",
+ "updated_at": "2026-12-27T12:40:05.508+00:00",
  "matches": [
   {
    "id": 1360008563,
@@ -11,8 +11,8 @@
    "home_logo": "https://highlightly.net/soccer/images/teams/2363160.png",
    "away_logo": null,
    "status": "Second half",
-   "score": "2 - 1",
-   "clock": 76
+   "score": "3 - 1",
+   "clock": 81
   },
   {
    "id": 1360007712,
@@ -25,7 +25,7 @@
    "away_logo": "https://highlightly.net/soccer/images/teams/2369117.png",
    "status": "Second half",
    "score": "1 - 0",
-   "clock": 72
+   "clock": 77
   },
   {
    "id": 1360009414,
@@ -36,9 +36,9 @@
    "away": "Pattani",
    "home_logo": null,
    "away_logo": null,
-   "status": "Half time",
+   "status": "Second half",
    "score": "0 - 0",
-   "clock": 45
+   "clock": 50
   },
   {
    "id": 1360010265,
@@ -51,15 +51,10 @@
    "away_logo": null,
    "status": "First half",
    "score": "0 - 1",
-   "clock": 35
+   "clock": 40
   }
  ],
  "alerts": [
-  {
-   "id": "1360001755|kickoff",
-   "at": "2026-12-23T12:00:59.854645+00:00",
-   "text": "🟢 เริ่มแข่ง · Uthai Thani 0 - 0 Buriram United (Thai League 1)"
-  },
   {
    "id": "1360000904|kickoff",
    "at": "2026-12-23T12:00:59.854645+00:00",
@@ -610,6 +605,20 @@
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2359756.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2369117.png"
+  },
+  {
+   "id": "1360008563|score|3 - 1",
+   "at": "2026-12-27T12:40:05.508+00:00",
+   "text": "⚽ สกอร์ · Ratchaburi 3 - 1 Rasi Salai United (Thai League 1)",
+   "kind": "score",
+   "side": "home",
+   "home": "Ratchaburi",
+   "away": "Rasi Salai United",
+   "score": "3 - 1",
+   "league": "Thai League 1",
+   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+   "home_logo": "https://highlightly.net/soccer/images/teams/2363160.png",
+   "away_logo": null
   }
  ]
 }

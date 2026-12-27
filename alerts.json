@@ -554,5 +554,19 @@
   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
   "home_logo": "https://highlightly.net/soccer/images/teams/2359756.png",
   "away_logo": "https://highlightly.net/soccer/images/teams/2369117.png"
+ },
+ {
+  "id": "1360008563|score|3 - 1",
+  "at": "2026-12-27T12:40:05.508+00:00",
+  "text": "⚽ สกอร์ · Ratchaburi 3 - 1 Rasi Salai United (Thai League 1)",
+  "kind": "score",
+  "side": "home",
+  "home": "Ratchaburi",
+  "away": "Rasi Salai United",
+  "score": "3 - 1",
+  "league": "Thai League 1",
+  "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+  "home_logo": "https://highlightly.net/soccer/images/teams/2363160.png",
+  "away_logo": null
  }
 ]

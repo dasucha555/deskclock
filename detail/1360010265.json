@@ -1,6 +1,6 @@
 {
  "id": "1360010265",
- "updated_at": "2026-12-27T12:20:05.517+00:00",
+ "updated_at": "2026-12-27T12:40:05.508+00:00",
  "live": true,
  "events": [
   {
@@ -16,6 +16,13 @@
    "player": "Chatmongkol Tongkiri",
    "assist": null,
    "team": "Lamphun Warrior"
+  },
+  {
+   "time": "34",
+   "type": "Substitution",
+   "player": "Thunwisit Taman",
+   "assist": null,
+   "team": "Bangkok Glass"
   }
  ]
 }
