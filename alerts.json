@@ -512,5 +512,33 @@
   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
   "home_logo": "https://highlightly.net/soccer/images/teams/2363160.png",
   "away_logo": null
+ },
+ {
+  "id": "1360009414|half",
+  "at": "2026-12-27T12:20:05.517+00:00",
+  "text": "⏸️ พักครึ่ง · Sisaket United 0 - 0 Pattani (Thai League 1)",
+  "kind": "half",
+  "side": null,
+  "home": "Sisaket United",
+  "away": "Pattani",
+  "score": "0 - 0",
+  "league": "Thai League 1",
+  "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+  "home_logo": null,
+  "away_logo": null
+ },
+ {
+  "id": "1360008563|score|2 - 1",
+  "at": "2026-12-27T12:20:05.517+00:00",
+  "text": "⚽ สกอร์ · Ratchaburi 2 - 1 Rasi Salai United (Thai League 1)",
+  "kind": "score",
+  "side": "home",
+  "home": "Ratchaburi",
+  "away": "Rasi Salai United",
+  "score": "2 - 1",
+  "league": "Thai League 1",
+  "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+  "home_logo": "https://highlightly.net/soccer/images/teams/2363160.png",
+  "away_logo": null
  }
 ]
