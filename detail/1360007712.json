@@ -1,6 +1,6 @@
 {
  "id": "1360007712",
- "updated_at": "2026-12-27T12:30:05.734+00:00",
+ "updated_at": "2026-12-27T12:45:05.908+00:00",
  "live": true,
  "events": [
   {
@@ -44,6 +44,41 @@
    "player": "Yotsakorn Burapha",
    "assist": "Stenio Marcos Da Fonseca Salazar",
    "team": "Chonburi FC"
+  },
+  {
+   "time": "71",
+   "type": "Substitution",
+   "player": "Alberto Moreira·Gouvea",
+   "assist": null,
+   "team": "Sukhothai FC"
+  },
+  {
+   "time": "71",
+   "type": "Substitution",
+   "player": "Surawich Logarwit",
+   "assist": null,
+   "team": "Sukhothai FC"
+  },
+  {
+   "time": "71",
+   "type": "Substitution",
+   "player": "Jirawat Thongsaengphrao",
+   "assist": null,
+   "team": "Sukhothai FC"
+  },
+  {
+   "time": "80",
+   "type": "Yellow Card",
+   "player": "Yan Victor Silva Paixão",
+   "assist": null,
+   "team": "Sukhothai FC"
+  },
+  {
+   "time": "80",
+   "type": "Substitution",
+   "player": "Barreto",
+   "assist": null,
+   "team": "Sukhothai FC"
   }
  ]
 }
