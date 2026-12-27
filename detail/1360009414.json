@@ -1,7 +1,7 @@
 {
  "id": "1360009414",
- "updated_at": "2026-12-27T13:25:05.963+00:00",
- "live": true,
+ "updated_at": "2026-12-27T13:30:05.466+00:00",
+ "live": false,
  "events": [
   {
    "time": "15",
@@ -20,14 +20,14 @@
   {
    "time": "63",
    "type": "Substitution",
-   "player": "Marlon Henrique Brandão Da Silva",
+   "player": "Boontawee Theppawong",
    "assist": null,
    "team": "Pattani"
   },
   {
    "time": "63",
    "type": "Substitution",
-   "player": "Boontawee Theppawong",
+   "player": "Marlon Henrique Brandão Da Silva",
    "assist": null,
    "team": "Pattani"
   },
@@ -47,17 +47,17 @@
   },
   {
    "time": "80",
-   "type": "Yellow Card",
-   "player": "Igor Neves",
-   "assist": null,
-   "team": "Pattani"
-  },
-  {
-   "time": "80",
    "type": "Substitution",
    "player": "Narongrit Kamnet",
    "assist": null,
    "team": "Sisaket United"
+  },
+  {
+   "time": "80",
+   "type": "Yellow Card",
+   "player": "Igor Neves",
+   "assist": null,
+   "team": "Pattani"
   },
   {
    "time": "82",
@@ -69,21 +69,14 @@
   {
    "time": "85",
    "type": "Red Card",
-   "player": "Igor Neves",
-   "assist": null,
-   "team": "Pattani"
-  },
-  {
-   "time": "85",
-   "type": "Red Card",
    "player": "Kittipong Wongma",
    "assist": null,
    "team": "Sisaket United"
   },
   {
-   "time": "90",
-   "type": "Substitution",
-   "player": "Ekkachai Samre",
+   "time": "85",
+   "type": "Red Card",
+   "player": "Igor Neves",
    "assist": null,
    "team": "Pattani"
   },
@@ -91,6 +84,13 @@
    "time": "90",
    "type": "Substitution",
    "player": "Ignacio Abeledo",
+   "assist": null,
+   "team": "Pattani"
+  },
+  {
+   "time": "90",
+   "type": "Substitution",
+   "player": "Ekkachai Samre",
    "assist": null,
    "team": "Pattani"
   }
