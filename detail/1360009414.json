@@ -1,6 +1,6 @@
 {
  "id": "1360009414",
- "updated_at": "2026-12-27T13:05:05.828+00:00",
+ "updated_at": "2026-12-27T13:25:05.963+00:00",
  "live": true,
  "events": [
   {
@@ -37,6 +37,62 @@
    "player": "Alex Mermoz Djatche Nandje",
    "assist": null,
    "team": "Sisaket United"
+  },
+  {
+   "time": "77",
+   "type": "Substitution",
+   "player": "Janepob Phokhi",
+   "assist": null,
+   "team": "Pattani"
+  },
+  {
+   "time": "80",
+   "type": "Yellow Card",
+   "player": "Igor Neves",
+   "assist": null,
+   "team": "Pattani"
+  },
+  {
+   "time": "80",
+   "type": "Substitution",
+   "player": "Narongrit Kamnet",
+   "assist": null,
+   "team": "Sisaket United"
+  },
+  {
+   "time": "82",
+   "type": "Yellow Card",
+   "player": "Pakornkiat Kaena",
+   "assist": null,
+   "team": "Sisaket United"
+  },
+  {
+   "time": "85",
+   "type": "Red Card",
+   "player": "Igor Neves",
+   "assist": null,
+   "team": "Pattani"
+  },
+  {
+   "time": "85",
+   "type": "Red Card",
+   "player": "Kittipong Wongma",
+   "assist": null,
+   "team": "Sisaket United"
+  },
+  {
+   "time": "90",
+   "type": "Substitution",
+   "player": "Ekkachai Samre",
+   "assist": null,
+   "team": "Pattani"
+  },
+  {
+   "time": "90",
+   "type": "Substitution",
+   "player": "Ignacio Abeledo",
+   "assist": null,
+   "team": "Pattani"
   }
  ]
 }
