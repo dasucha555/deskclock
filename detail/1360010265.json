@@ -1,7 +1,7 @@
 {
  "id": "1360010265",
- "updated_at": "2026-12-27T13:50:05.995+00:00",
- "live": true,
+ "updated_at": "2026-12-27T14:05:05.819+00:00",
+ "live": false,
  "events": [
   {
    "time": "7",
@@ -99,6 +99,13 @@
    "type": "Goal",
    "player": "Boworn Tapla",
    "assist": "Christian Ilić",
+   "team": "Lamphun Warrior"
+  },
+  {
+   "time": "90+1",
+   "type": "Substitution",
+   "player": "Anderson",
+   "assist": null,
    "team": "Lamphun Warrior"
   }
  ]

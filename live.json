@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-27T13:55:05.214+00:00",
+ "updated_at": "2026-12-27T14:05:05.819+00:00",
  "matches": [
   {
    "id": 1360008563,
@@ -49,17 +49,12 @@
    "away": "Lamphun Warrior",
    "home_logo": "https://highlightly.net/soccer/images/teams/2357203.png",
    "away_logo": null,
-   "status": "Second half",
+   "status": "Finished",
    "score": "0 - 2",
    "clock": 90
   }
  ],
  "alerts": [
-  {
-   "id": "1360000053|Goal|48|Ricardo Gué Rosa Cardoso|1",
-   "at": "2026-12-23T12:38:37.168058+00:00",
-   "text": "⚽ ประตู 48' Ricardo Gué Rosa Cardoso (Rasi Salai United) · Rasi Salai United 1 - 1 Prachuap (Thai League 1)"
-  },
   {
    "id": "1360000053|Yellow Card|75|Kannarin Thawornsak|1",
    "at": "2026-12-23T12:38:37.168058+00:00",
@@ -675,6 +670,20 @@
    "text": "⚽ สกอร์ · Bangkok Glass 0 - 2 Lamphun Warrior (Thai League 1)",
    "kind": "score",
    "side": "away",
+   "home": "Bangkok Glass",
+   "away": "Lamphun Warrior",
+   "score": "0 - 2",
+   "league": "Thai League 1",
+   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+   "home_logo": "https://highlightly.net/soccer/images/teams/2357203.png",
+   "away_logo": null
+  },
+  {
+   "id": "1360010265|full",
+   "at": "2026-12-27T14:05:05.819+00:00",
+   "text": "🏁 หมดเวลา · Bangkok Glass 0 - 2 Lamphun Warrior (Thai League 1)",
+   "kind": "full",
+   "side": null,
    "home": "Bangkok Glass",
    "away": "Lamphun Warrior",
    "score": "0 - 2",

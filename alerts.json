@@ -666,5 +666,19 @@
   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
   "home_logo": "https://highlightly.net/soccer/images/teams/2357203.png",
   "away_logo": null
+ },
+ {
+  "id": "1360010265|full",
+  "at": "2026-12-27T14:05:05.819+00:00",
+  "text": "🏁 หมดเวลา · Bangkok Glass 0 - 2 Lamphun Warrior (Thai League 1)",
+  "kind": "full",
+  "side": null,
+  "home": "Bangkok Glass",
+  "away": "Lamphun Warrior",
+  "score": "0 - 2",
+  "league": "Thai League 1",
+  "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+  "home_logo": "https://highlightly.net/soccer/images/teams/2357203.png",
+  "away_logo": null
  }
 ]
