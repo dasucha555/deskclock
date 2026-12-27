@@ -1,6 +1,6 @@
 {
  "id": "1360010265",
- "updated_at": "2026-12-27T13:15:05.670+00:00",
+ "updated_at": "2026-12-27T13:35:05.711+00:00",
  "live": true,
  "events": [
   {
@@ -26,17 +26,45 @@
   },
   {
    "time": "45",
+   "type": "Substitution",
+   "player": "Rodrigo Maranhão",
+   "assist": null,
+   "team": "Lamphun Warrior"
+  },
+  {
+   "time": "45",
    "type": "Yellow Card",
    "player": "Nuttee Noiwilai",
    "assist": null,
    "team": "Lamphun Warrior"
   },
   {
-   "time": "45",
+   "time": "61",
    "type": "Substitution",
-   "player": "Rodrigo Maranhão",
+   "player": "Raniel Santana De Vasconcelos",
    "assist": null,
-   "team": "Lamphun Warrior"
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "61",
+   "type": "Substitution",
+   "player": "Sarach Yooyen",
+   "assist": null,
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "75",
+   "type": "Substitution",
+   "player": "Patrik Gustavsson",
+   "assist": null,
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "75",
+   "type": "Substitution",
+   "player": "Elias Dolah",
+   "assist": null,
+   "team": "Bangkok Glass"
   }
  ]
 }
