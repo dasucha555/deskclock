@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-27T12:25:05.528+00:00",
+ "updated_at": "2026-12-27T12:30:05.734+00:00",
  "matches": [
   {
    "id": 1360008563,
@@ -12,7 +12,7 @@
    "away_logo": null,
    "status": "Second half",
    "score": "2 - 1",
-   "clock": 66
+   "clock": 71
   },
   {
    "id": 1360007712,
@@ -24,8 +24,8 @@
    "home_logo": "https://highlightly.net/soccer/images/teams/2359756.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2369117.png",
    "status": "Second half",
-   "score": "0 - 0",
-   "clock": 62
+   "score": "1 - 0",
+   "clock": 67
   },
   {
    "id": 1360009414,
@@ -51,7 +51,7 @@
    "away_logo": null,
    "status": "First half",
    "score": "0 - 1",
-   "clock": 25
+   "clock": 30
   }
  ],
  "alerts": [
@@ -596,6 +596,20 @@
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2363160.png",
    "away_logo": null
+  },
+  {
+   "id": "1360007712|score|1 - 0",
+   "at": "2026-12-27T12:30:05.734+00:00",
+   "text": "⚽ สกอร์ · Chonburi FC 1 - 0 Sukhothai FC (Thai League 1)",
+   "kind": "score",
+   "side": "home",
+   "home": "Chonburi FC",
+   "away": "Sukhothai FC",
+   "score": "1 - 0",
+   "league": "Thai League 1",
+   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+   "home_logo": "https://highlightly.net/soccer/images/teams/2359756.png",
+   "away_logo": "https://highlightly.net/soccer/images/teams/2369117.png"
   }
  ]
 }

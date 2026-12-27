@@ -1,6 +1,6 @@
 {
  "id": "1360007712",
- "updated_at": "2026-12-27T12:15:05.278+00:00",
+ "updated_at": "2026-12-27T12:30:05.734+00:00",
  "live": true,
  "events": [
   {
@@ -30,6 +30,20 @@
    "player": "Ratchanat Arunyapairot",
    "assist": null,
    "team": "Sukhothai FC"
+  },
+  {
+   "time": "60",
+   "type": "Substitution",
+   "player": "Ryoma Ito",
+   "assist": null,
+   "team": "Chonburi FC"
+  },
+  {
+   "time": "63",
+   "type": "Goal",
+   "player": "Yotsakorn Burapha",
+   "assist": "Stenio Marcos Da Fonseca Salazar",
+   "team": "Chonburi FC"
   }
  ]
 }
