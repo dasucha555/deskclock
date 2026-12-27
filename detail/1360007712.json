@@ -1,7 +1,7 @@
 {
  "id": "1360007712",
- "updated_at": "2026-12-27T12:45:05.908+00:00",
- "live": true,
+ "updated_at": "2026-12-27T13:05:05.828+00:00",
+ "live": false,
  "events": [
   {
    "time": "16",
@@ -48,7 +48,7 @@
   {
    "time": "71",
    "type": "Substitution",
-   "player": "Alberto Moreira·Gouvea",
+   "player": "Jirawat Thongsaengphrao",
    "assist": null,
    "team": "Sukhothai FC"
   },
@@ -62,7 +62,7 @@
   {
    "time": "71",
    "type": "Substitution",
-   "player": "Jirawat Thongsaengphrao",
+   "player": "Alberto Moreira·Gouvea",
    "assist": null,
    "team": "Sukhothai FC"
   },
@@ -79,6 +79,34 @@
    "player": "Barreto",
    "assist": null,
    "team": "Sukhothai FC"
+  },
+  {
+   "time": "90",
+   "type": "Substitution",
+   "player": "Santipharp Channgom",
+   "assist": null,
+   "team": "Chonburi FC"
+  },
+  {
+   "time": "90",
+   "type": "Substitution",
+   "player": "Dennis Murillo Skrzypiec",
+   "assist": null,
+   "team": "Chonburi FC"
+  },
+  {
+   "time": "90+6",
+   "type": "Yellow Card",
+   "player": "Saharat Sontisawat",
+   "assist": null,
+   "team": "Chonburi FC"
+  },
+  {
+   "time": "90+6",
+   "type": "Goal",
+   "player": "Guilherme Ferreira Pinto",
+   "assist": "Yotsakorn Burapha",
+   "team": "Chonburi FC"
   }
  ]
 }

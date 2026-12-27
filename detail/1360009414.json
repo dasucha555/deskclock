@@ -1,6 +1,6 @@
 {
  "id": "1360009414",
- "updated_at": "2026-12-27T12:45:05.908+00:00",
+ "updated_at": "2026-12-27T13:05:05.828+00:00",
  "live": true,
  "events": [
   {
@@ -14,6 +14,27 @@
    "time": "45",
    "type": "Yellow Card",
    "player": "Kittipong Wongma",
+   "assist": null,
+   "team": "Sisaket United"
+  },
+  {
+   "time": "63",
+   "type": "Substitution",
+   "player": "Marlon Henrique Brandão Da Silva",
+   "assist": null,
+   "team": "Pattani"
+  },
+  {
+   "time": "63",
+   "type": "Substitution",
+   "player": "Boontawee Theppawong",
+   "assist": null,
+   "team": "Pattani"
+  },
+  {
+   "time": "74",
+   "type": "Substitution",
+   "player": "Alex Mermoz Djatche Nandje",
    "assist": null,
    "team": "Sisaket United"
   }

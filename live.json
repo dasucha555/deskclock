@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-27T13:00:05.881+00:00",
+ "updated_at": "2026-12-27T13:05:05.828+00:00",
  "matches": [
   {
    "id": 1360008563,
@@ -23,7 +23,7 @@
    "away": "Sukhothai FC",
    "home_logo": "https://highlightly.net/soccer/images/teams/2359756.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2369117.png",
-   "status": "Second half",
+   "status": "Finished",
    "score": "2 - 0",
    "clock": 90
   },
@@ -38,7 +38,7 @@
    "away_logo": null,
    "status": "Second half",
    "score": "0 - 0",
-   "clock": 70
+   "clock": 75
   },
   {
    "id": 1360010265,
@@ -49,17 +49,12 @@
    "away": "Lamphun Warrior",
    "home_logo": "https://highlightly.net/soccer/images/teams/2357203.png",
    "away_logo": null,
-   "status": "Half time",
+   "status": "Second half",
    "score": "0 - 1",
-   "clock": 45
+   "clock": 47
   }
  ],
  "alerts": [
-  {
-   "id": "1360000904|Yellow Card|33|Gustavo Apis Pascoal De Farias|1",
-   "at": "2026-12-23T12:38:37.168058+00:00",
-   "text": "🟨 ใบเหลือง 33' Gustavo Apis Pascoal De Farias (Sukhothai FC) · Sukhothai FC 0 - 1 Bangkok Glass (Thai League 1)"
-  },
   {
    "id": "1360000904|Goal|42|Anthony Belmonte|1",
    "at": "2026-12-23T12:38:37.168058+00:00",
@@ -648,6 +643,20 @@
    "text": "⚽ สกอร์ · Chonburi FC 2 - 0 Sukhothai FC (Thai League 1)",
    "kind": "score",
    "side": "home",
+   "home": "Chonburi FC",
+   "away": "Sukhothai FC",
+   "score": "2 - 0",
+   "league": "Thai League 1",
+   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+   "home_logo": "https://highlightly.net/soccer/images/teams/2359756.png",
+   "away_logo": "https://highlightly.net/soccer/images/teams/2369117.png"
+  },
+  {
+   "id": "1360007712|full",
+   "at": "2026-12-27T13:05:05.828+00:00",
+   "text": "🏁 หมดเวลา · Chonburi FC 2 - 0 Sukhothai FC (Thai League 1)",
+   "kind": "full",
+   "side": null,
    "home": "Chonburi FC",
    "away": "Sukhothai FC",
    "score": "2 - 0",
