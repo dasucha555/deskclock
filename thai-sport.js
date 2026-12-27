@@ -20,6 +20,7 @@ try {
 } catch (e) {}
 
 function tsGet(url, cb) {
+  if (typeof appState !== 'undefined' && appState.netOff) { cb(null); return; }   /* Net Off: ไม่เรียกเครือข่าย */
   var xhr = new XMLHttpRequest();
   xhr.open('GET', url + (url.indexOf('?') === -1 ? '?t=' : '&t=') + new Date().getTime(), true);
   xhr.onreadystatechange = function () {
@@ -576,8 +577,9 @@ function tsDetailBody(body, x, m) {
 function tsMatchHtml(m) {
   var hc = tsTeam(m.home, false), ac = tsPair(hc, tsTeam(m.away, true)), id = String(m.id || '');
   if (id) { TS.byId[id] = m; }
+  var ev = m.status === 'Not started' ? '' : tsEventsHtml(m);
   return sportCardHtml({
-    homeColor: '#' + tsHex(hc[0]), awayColor: '#' + tsHex(ac[0]),
+    homeColor: '#' + tsHex(hc[0]), awayColor: '#' + tsHex(ac[0]), after: ev,
     onclick: id ? "tsOpenById('" + id + "')" : '',
     line: tsLineHtml(m, hc, ac, TS.cols > 1),
     sub: tsEsc(tsStatusText(m) + ' · ' + (m.league || '')),
@@ -608,7 +610,7 @@ function tsPaintBody() {
   }
   hkeys = tsHistKeys();
   for (k = 0; k < hkeys.length; k++) { hcount += (TS.hist[hkeys[k]] || []).length; }
-  body.className = 'fb-c' + TS.cols;
+  body.className = 'sport-list fb-c' + TS.cols;
   if (!shown.length && !(hcount && (TS.tab === 'all' || TS.tab === 'post'))) {
     tsEl(body, 'div', list.length ? 'ไม่มีคู่ในหมวดนี้' : 'ไม่มีคู่วันนี้', 'card fb-match mu');
     return;
@@ -640,6 +642,43 @@ function tsHistKeys() {
   return out;
 }
 function tsRenderTable(d) { tsPaintTable(); }
+/* เหตุการณ์ของแมตช์ที่กำลังแข่งหรือจบแล้ว (จาก detail/{id}.json) ใช้แสดงในการ์ดเหมือนหน้า ESPN */
+function tsLoadEvents() {
+  var list = (TS.live && TS.live.matches) || [], i, m, todo = [];
+  TS.details = TS.details || {};
+  for (i = 0; i < list.length; i++) {
+    m = list[i];
+    if (m.status === 'Not started' || !m.id) { continue; }
+    if (m.status === 'Finished' || m.status === 'Finished after extra time' || m.status === 'Finished after penalties') {
+      if (TS.details[m.id] && TS.details[m.id].final) { continue; }   /* จบแล้วดึงครั้งเดียว */
+    }
+    todo.push(m);
+  }
+  if (!todo.length) { return; }
+  var left = todo.length;
+  todo.forEach(function (m) {
+    tsGet(TS_BASE + 'detail/' + m.id + '.json', function (x) {
+      if (x && x.events) { TS.details[m.id] = { events: x.events, final: m.status.indexOf('Finished') === 0 }; }
+      if (--left === 0 && TS.root) { tsPaintBody(); }
+    });
+  });
+}
+function tsEventsHtml(m) {
+  var det = TS.details && TS.details[m.id], list = det && det.events, html = '', i, e, sd, kind, who;
+  if (!list || !list.length) { return ''; }
+  for (i = 0; i < list.length; i++) {
+    e = list[i];
+    if (!e.team) { continue; }
+    sd = tsEvSide(e, m);
+    kind = tsEvKind(e);
+    who = tsEsc(kind === 'goal' ? tsSurname(e.player || sd.name) : (e.player || sd.name));
+    if (e.assist && kind === 'goal') { who += ' <small class="mu">(' + tsEsc(tsSurname(e.assist)) + ')</small>'; }
+    html += '<div class="' + (sd.away ? 'ev-away' : 'ev-home') + '" style="border-color:#' + tsHex(sd.color) + ';">' +
+            tsEsc((e.time || '') + "'") + ' <span class="fb-ico">' + tsEvIcon(kind) + '</span> ' + who + '</div>';
+  }
+  return html ? '<div class="fb-ev">' + html + '</div>' : '';
+}
+function tsSurname(n) { var s = String(n || '').trim(), i = s.indexOf(' '); return i < 0 ? s : s.substr(i + 1); }
 function tsLoadAll() {
   if (!TS.root) { return; }
   tsGet(TS_BASE + 'live.json', function (d) {
@@ -654,6 +693,7 @@ function tsLoadAll() {
     TS.standings = d;
     tsRenderTable(d);
   });
+  tsLoadEvents();
   var keys = tsHistKeys(), j;
   for (j = 0; j < keys.length; j++) {
     (function (key) {
@@ -694,7 +734,7 @@ function thaiSportMount(root) {
   TS.setBtn.onclick = function () { TS.setBox.style.display = TS.setBox.style.display === 'block' ? 'none' : 'block'; };
   TS.alertBox = tsEl(root, 'div', '');
   TS.alertBox.style.display = 'none';
-  TS.tabBox = tsEl(root, 'div', '', 'fb-tabs');
+  TS.tabBox = tsEl(root, 'div', '', 'fb-tabs sport-tabs');
   TS.setBox = tsEl(root, 'div', '', 'card');
   TS.setBox.style.display = 'none';
   TS.meta = tsEl(root, 'small', 'กำลังโหลด...', 'mu');
