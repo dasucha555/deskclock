@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-27T11:45:05.332+00:00",
+ "updated_at": "2026-12-27T11:50:05.448+00:00",
  "matches": [
   {
    "id": 1360008563,
@@ -10,7 +10,7 @@
    "away": "Rasi Salai United",
    "home_logo": "https://highlightly.net/soccer/images/teams/2363160.png",
    "away_logo": null,
-   "status": "First half",
+   "status": "Half time",
    "score": "1 - 0",
    "clock": 45
   },
@@ -38,7 +38,7 @@
    "away_logo": null,
    "status": "First half",
    "score": "0 - 0",
-   "clock": 15
+   "clock": 20
   },
   {
    "id": 1360010265,
@@ -491,6 +491,20 @@
    "text": "⚽ สกอร์ · Ratchaburi 1 - 0 Rasi Salai United (Thai League 1)",
    "kind": "score",
    "side": "home",
+   "home": "Ratchaburi",
+   "away": "Rasi Salai United",
+   "score": "1 - 0",
+   "league": "Thai League 1",
+   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+   "home_logo": "https://highlightly.net/soccer/images/teams/2363160.png",
+   "away_logo": null
+  },
+  {
+   "id": "1360008563|half",
+   "at": "2026-12-27T11:50:05.448+00:00",
+   "text": "⏸️ พักครึ่ง · Ratchaburi 1 - 0 Rasi Salai United (Thai League 1)",
+   "kind": "half",
+   "side": null,
    "home": "Ratchaburi",
    "away": "Rasi Salai United",
    "score": "1 - 0",
