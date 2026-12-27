@@ -1730,64 +1730,17 @@ function fbRelayout() {
     a.innerHTML = ha; b.innerHTML = hb;
 }
 
-/* ---------- sound effects (generated, no files) ---------- */
-var fbAudio = null;
+/* ---------- sound effects (MP3 files, see sound-kit.js) ---------- */
+var FB_SPORT_SOUNDS = ["sport-kickoff", "sport-half", "sport-full", "sport-goal"];
 function fbUnlock(force) {
     if (force !== true && !fbCfg.sound && !chimeCfg.on) { return; }
-    var C = window.AudioContext || window.webkitAudioContext;
-    if (!C) { return; }
-    try {
-        if (!fbAudio) { fbAudio = new C(); }
-        if (fbAudio.state === "suspended" && fbAudio.resume) { fbAudio.resume(); }
-        var s = fbAudio.createBufferSource();
-        s.buffer = fbAudio.createBuffer(1, 1, 22050);
-        s.connect(fbAudio.destination);
-        if (s.start) { s.start(0); } else { s.noteOn(0); }
-    } catch (e) {}
-}
-/* vol: 0-100, ถ้าไม่ส่งมาใช้ระดับเสียงบอล */
-function fbGain(at, dur, level, vol) {
-    var g = fbAudio.createGain ? fbAudio.createGain() : fbAudio.createGainNode(), v = Math.max(0.0001, level * (vol === undefined ? fbCfg.vol : vol) / 100);
-    g.gain.setValueAtTime(0.0001, at);
-    g.gain.linearRampToValueAtTime(v, at + Math.min(0.04, dur / 3));
-    g.gain.setValueAtTime(v, at + dur * 0.7);
-    g.gain.linearRampToValueAtTime(0.0001, at + dur);
-    g.connect(fbAudio.destination);
-    return g;
-}
-function fbPlay(node, at, dur) {
-    if (node.start) { node.start(at); node.stop(at + dur); } else { node.noteOn(at); node.noteOff(at + dur); }
-}
-function fbTone(freq, at, dur, level, type, vol) {
-    var o = fbAudio.createOscillator();
-    o.type = type || "sine";
-    o.frequency.value = freq;
-    o.connect(fbGain(at, dur, level, vol));
-    fbPlay(o, at, dur);
-}
-function fbWhistle(at, dur) { fbTone(2750, at, dur, 0.35); fbTone(2900, at, dur, 0.35); }
-function fbCrowd(at, dur) {
-    var len = Math.floor(fbAudio.sampleRate * dur), buf = fbAudio.createBuffer(1, len, fbAudio.sampleRate), data = buf.getChannelData(0), i, last = 0;
-    for (i = 0; i < len; i++) { last = last * 0.85 + (Math.random() * 2 - 1) * 0.15; data[i] = last * 4; }
-    var s = fbAudio.createBufferSource();
-    s.buffer = buf;
-    s.connect(fbGain(at, dur, 0.7));
-    fbPlay(s, at, dur);
+    SOUND_KIT.preload(FB_SPORT_SOUNDS);
 }
 function fbSound(kind, test) {
     if (kind === "tgoal") { kind = "goal"; }   /* บอลไทยประตู ใช้เสียงเดียวกับ ESPN */
-    if (!fbCfg.sound || !fbAudio || !fbCfg.vol) { return; }
+    if (!fbCfg.sound || !fbCfg.vol) { return; }
     if (!test && chimeCfg.muteFb && !chimeInHours(new Date())) { return; }
-    try {
-        var t = fbAudio.currentTime + 0.05;
-        if (kind === "kickoff") { fbWhistle(t, 0.7); }
-        else if (kind === "half") { fbWhistle(t, 0.35); fbWhistle(t + 0.5, 0.7); }
-        else if (kind === "full") { fbWhistle(t, 0.3); fbWhistle(t + 0.45, 0.3); fbWhistle(t + 0.9, 1.1); }
-        else if (kind === "goal") {
-            fbCrowd(t, 3);
-            fbTone(523, t, 0.18, 0.3, "square"); fbTone(659, t + 0.2, 0.18, 0.3, "square"); fbTone(784, t + 0.4, 0.5, 0.3, "square");
-        }
-    } catch (e) {}
+    if (kind === "kickoff" || kind === "half" || kind === "full" || kind === "goal") { SOUND_KIT.play("sport-" + kind, fbCfg.vol); }
 }
 function fbToggleSound() { fbCfg.sound = !fbCfg.sound; fbSave(); fbUnlock(); fbRender(); }
 function fbSetVolume(v) { fbCfg.vol = parseInt(v, 10) || 0; fbSave(); fbRender(); }

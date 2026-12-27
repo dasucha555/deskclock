@@ -13,7 +13,7 @@
   District data: OpenGISData-Thailand (CC BY 4.0). Weather: Open-Meteo. Photos: Picsum.
   Holidays (2025-2040) pre-computed from python-holidays (MIT); lunar dates computed in the browser.
 -->
-<link rel="stylesheet" href="style.css?v=85">
+<link rel="stylesheet" href="style.css?v=87">
 </head>
 <body class="theme-light">
 <div id="bgphoto"></div>
@@ -36,10 +36,11 @@
     <div class="field">
       <label for="ch-tone">เสียง</label>
       <select id="ch-tone" onchange="onChimeTone()">
-        <option value="ding">ติ๊ง</option>
-        <option value="dingdong">ติ๊งต่อง</option>
-        <option value="bell">ระฆัง</option>
-        <option value="beep">บี๊บคู่</option>
+        <option value="bowl">ชามทิเบต</option>
+        <option value="bell">ระฆังแก้ว</option>
+        <option value="marimba">มาริมบา</option>
+        <option value="pad">เสียงอุ่น ๆ</option>
+        <option value="harp">พิณเบา ๆ</option>
       </select>
     </div>
     <label>ระดับเสียง (แยกจากเสียงบอล)</label>
@@ -455,12 +456,13 @@
 <audio id="radio-audio" preload="none"></audio>
 <div id="resume-tip">▶ แตะที่ใดก็ได้บนจอ เพื่อเปิดวิทยุต่อ<small id="resume-name"></small></div>
 <!-- ลำดับห้ามสลับ · แก้ไฟล์แล้วให้เพิ่มเลข ?v= กันเครื่องจำไฟล์เก่า -->
-<script src="config.js?v=85"></script>
-<script src="data.js?v=85"></script>
-<script src="sport.js?v=85"></script>
-<script src="ui.js?v=85"></script>
-<script src="football.js?v=85"></script>
-<script src="thai-alert.js?v=85"></script>
-<script src="thai-sport.js?v=85"></script>
+<script src="config.js?v=87"></script>
+<script src="data.js?v=87"></script>
+<script src="sound-kit.js?v=87"></script>
+<script src="sport.js?v=87"></script>
+<script src="ui.js?v=87"></script>
+<script src="football.js?v=87"></script>
+<script src="thai-alert.js?v=87"></script>
+<script src="thai-sport.js?v=87"></script>
 </body>
 </html>

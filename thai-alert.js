@@ -1,8 +1,8 @@
-// แจ้งเตือนบอลไทยบนหน้าแรก (ES5) ทำงานแยกจากระบบเดิม อ่าน live.json ทุก 60 วินาที
+// แจ้งเตือนบอลไทยบนหน้าแรก (ES5) ทำงานแยกจากระบบเดิม อ่าน live.json ทุก 5 นาที
 // ปิดได้จากหน้า บอลไทย (ปุ่มเปิด/ปิด) ค่า thaiFootballOn = "0" คือปิด
 (function () {
   var DATA_URL = 'https://raw.githubusercontent.com/dasucha555/deskclock/thai-football-data/live.json';
-  var REFRESH_MS = 60000;
+  var REFRESH_MS = 300000;   /* ข้อมูลบอลไทยอัปเดตทุก 5 นาที */
   var ALERT_TTL_MIN = 30;
   var BANNER_MS = 20000;
   var MAX_BANNERS = 3;

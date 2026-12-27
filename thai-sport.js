@@ -3,7 +3,7 @@
 // ข้อมูล: live.json (แมตช์ + แจ้งเตือน) · standings.json (ตาราง) · detail/{id}.json (เหตุการณ์) จาก branch thai-football-data
 // สีเสื้อทีม: thai-team-colors.json (ในโฟลเดอร์เดียวกับหน้านี้)
 var TS_BASE = 'https://raw.githubusercontent.com/dasucha555/deskclock/thai-football-data/';
-var TS_REFRESH_MS = 60000;
+var TS_REFRESH_MS = 300000;   /* ข้อมูลบอลไทยอัปเดตทุก 5 นาที */
 var TS_ALERT_TTL_MIN = 30;
 var TS_BANNER_MS = 20000;
 var TS_FLASH_MS = 8000;
@@ -131,58 +131,12 @@ document.addEventListener('click', tsUnlockIfOn, false);
 function tsSaveSound() {
   try { localStorage.setItem('thaiSportSound', TS.sound ? '1' : '0'); localStorage.setItem('thaiSportVol', String(TS.vol)); } catch (e) {}
 }
-function tsUnlock() {
-  var C = window.AudioContext || window.webkitAudioContext, s;
-  if (!C) { return; }
-  try {
-    if (!TS.audio) { TS.audio = new C(); }
-    if (TS.audio.state === 'suspended' && TS.audio.resume) { TS.audio.resume(); }
-    s = TS.audio.createBufferSource();
-    s.buffer = TS.audio.createBuffer(1, 1, 22050);
-    s.connect(TS.audio.destination);
-    if (s.start) { s.start(0); } else { s.noteOn(0); }
-  } catch (e) {}
-}
-function tsGain(at, dur, level) {
-  var A = TS.audio, g = A.createGain ? A.createGain() : A.createGainNode(), v = Math.max(0.0001, level * TS.vol / 100);
-  g.gain.setValueAtTime(0.0001, at);
-  g.gain.linearRampToValueAtTime(v, at + Math.min(0.04, dur / 3));
-  g.gain.setValueAtTime(v, at + dur * 0.7);
-  g.gain.linearRampToValueAtTime(0.0001, at + dur);
-  g.connect(A.destination);
-  return g;
-}
-function tsPlayNode(node, at, dur) {
-  if (node.start) { node.start(at); node.stop(at + dur); } else { node.noteOn(at); node.noteOff(at + dur); }
-}
-function tsTone(freq, at, dur, level, type) {
-  var o = TS.audio.createOscillator();
-  o.type = type || 'sine';
-  o.frequency.value = freq;
-  o.connect(tsGain(at, dur, level));
-  tsPlayNode(o, at, dur);
-}
-function tsWhistle(at, dur) { tsTone(2750, at, dur, 0.35); tsTone(2900, at, dur, 0.35); }
-function tsCrowd(at, dur) {
-  var A = TS.audio, len = Math.floor(A.sampleRate * dur), buf = A.createBuffer(1, len, A.sampleRate), data = buf.getChannelData(0), i, last = 0, s;
-  for (i = 0; i < len; i++) { last = last * 0.85 + (Math.random() * 2 - 1) * 0.15; data[i] = last * 4; }
-  s = A.createBufferSource();
-  s.buffer = buf;
-  s.connect(tsGain(at, dur, 0.7));
-  tsPlayNode(s, at, dur);
-}
+var TS_SPORT_SOUNDS = ['sport-kickoff', 'sport-half', 'sport-full', 'sport-goal'];
+function tsUnlock() { SOUND_KIT.preload(TS_SPORT_SOUNDS); }
 function tsSound(kind) {
-  if (!TS.sound || !TS.audio || !TS.vol) { return; }
-  try {
-    var t = TS.audio.currentTime + 0.05;
-    if (kind === 'kickoff') { tsWhistle(t, 0.7); }
-    else if (kind === 'half') { tsWhistle(t, 0.35); tsWhistle(t + 0.5, 0.7); }
-    else if (kind === 'full') { tsWhistle(t, 0.3); tsWhistle(t + 0.45, 0.3); tsWhistle(t + 0.9, 1.1); }
-    else if (kind === 'goal') {
-      tsCrowd(t, 3);
-      tsTone(523, t, 0.18, 0.3, 'square'); tsTone(659, t + 0.2, 0.18, 0.3, 'square'); tsTone(784, t + 0.4, 0.5, 0.3, 'square');
-    }
-  } catch (e) {}
+  if (!TS.sound || !TS.vol) { return; }
+  var map = { kickoff: 'sport-kickoff', half: 'sport-half', full: 'sport-full', goal: 'sport-goal' };
+  if (map[kind]) { SOUND_KIT.play(map[kind], TS.vol); }
 }
 
 /* ---------- แจ้งเตือน: แถบเดียวบนสุด เรียงคิวทีละอัน (เหมือน #fb-page-alert) ---------- */

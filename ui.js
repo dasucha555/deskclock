@@ -233,7 +233,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 85;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 87;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -3161,7 +3161,7 @@ function initTimer() {
 
 /* ===================== Added: hourly chime (generated sound, own volume and hours) ===================== */
 var CHIME_KEY = KEY_PREFIX + "chime";
-var chimeCfg = { on: false, from: "06:00", to: "22:00", vol: 60, tone: "ding", muteFb: false, last: "" };
+var chimeCfg = { on: false, from: "06:00", to: "22:00", vol: 60, tone: "bowl", muteFb: false, last: "" };
 
 function saveChime() { savePref(CHIME_KEY, JSON.stringify(chimeCfg)); }
 /* true from "from" up to (not including) "to"; may cross midnight; same time = all day */
@@ -3170,22 +3170,18 @@ function chimeInHours(now) {
     if (a === b) { return true; }
     return a < b ? (cur >= a && cur < b) : (cur >= a || cur < b);
 }
+var CHIME_TONES = ["bell", "bowl", "marimba", "pad", "harp"];
 function playChime() {
-    if (!fbAudio || !chimeCfg.vol) { return; }
-    try {
-        if (fbAudio.state === "suspended" && fbAudio.resume) { fbAudio.resume(); }
-        var t = fbAudio.currentTime + 0.05, v = chimeCfg.vol;
-        if (chimeCfg.tone === "dingdong") { fbTone(784, t, 0.45, 0.6, "sine", v); fbTone(622, t + 0.5, 0.9, 0.6, "sine", v); }
-        else if (chimeCfg.tone === "bell") { fbTone(880, t, 1.6, 0.4, "sine", v); fbTone(1320, t, 1.1, 0.2, "sine", v); fbTone(2217, t, 0.6, 0.12, "sine", v); }
-        else if (chimeCfg.tone === "beep") { fbTone(1000, t, 0.15, 0.35, "square", v); fbTone(1000, t + 0.3, 0.15, 0.35, "square", v); }
-        else { fbTone(1047, t, 0.8, 0.6, "sine", v); }
-    } catch (e) {}
+    if (!chimeCfg.vol) { return; }
+    var tone = CHIME_TONES.indexOf(chimeCfg.tone) < 0 ? "bowl" : chimeCfg.tone;
+    SOUND_KIT.play("chime-" + tone, chimeCfg.vol);
 }
 function renderChime() {
     $("sw-chime").className = "sw" + (chimeCfg.on ? " on" : "");
     $("sw-chime-fb").className = "sw" + (chimeCfg.muteFb ? " on" : "");
     if (document.activeElement !== $("ch-from")) { $("ch-from").value = chimeCfg.from; }
     if (document.activeElement !== $("ch-to")) { $("ch-to").value = chimeCfg.to; }
+    if (CHIME_TONES.indexOf(chimeCfg.tone) < 0) { chimeCfg.tone = "bowl"; }
     $("ch-tone").value = chimeCfg.tone;
     setText("ch-vol", chimeCfg.vol + "%");
     setText("ch-status", !chimeCfg.on ? "ปิดอยู่" : (chimeInHours(new Date()) ? "เปิดอยู่ · จะดังตอนต้นชั่วโมง" : "เปิดอยู่ · ตอนนี้นอกช่วงเวลา (เงียบ)"));
