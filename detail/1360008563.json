@@ -1,7 +1,7 @@
 {
  "id": "1360008563",
- "updated_at": "2026-12-27T12:45:05.908+00:00",
- "live": true,
+ "updated_at": "2026-12-27T12:55:05.876+00:00",
+ "live": false,
  "events": [
   {
    "time": "37",
@@ -61,15 +61,15 @@
   },
   {
    "time": "79",
-   "type": "Goal",
-   "player": "Phongsakorn Sangkasopha",
+   "type": "Substitution",
+   "player": "Pedro Tanausú Domínguez Placeres",
    "assist": null,
    "team": "Ratchaburi"
   },
   {
    "time": "79",
-   "type": "Substitution",
-   "player": "Pedro Tanausú Domínguez Placeres",
+   "type": "Goal",
+   "player": "Phongsakorn Sangkasopha",
    "assist": null,
    "team": "Ratchaburi"
   },
@@ -83,14 +83,49 @@
   {
    "time": "82",
    "type": "Substitution",
-   "player": "Paripan Wongsa",
+   "player": "Ricardo Gué Rosa Cardoso",
    "assist": null,
    "team": "Rasi Salai United"
   },
   {
    "time": "82",
    "type": "Substitution",
-   "player": "Ricardo Gué Rosa Cardoso",
+   "player": "Paripan Wongsa",
+   "assist": null,
+   "team": "Rasi Salai United"
+  },
+  {
+   "time": "84",
+   "type": "Goal",
+   "player": "Robert Žulj",
+   "assist": "Ekanit Panya",
+   "team": "Ratchaburi"
+  },
+  {
+   "time": "88",
+   "type": "Substitution",
+   "player": "Ekanit Panya",
+   "assist": null,
+   "team": "Ratchaburi"
+  },
+  {
+   "time": "88",
+   "type": "Substitution",
+   "player": "Thanawat Suengchitthawon",
+   "assist": null,
+   "team": "Ratchaburi"
+  },
+  {
+   "time": "88",
+   "type": "Yellow Card",
+   "player": "Bruno Mendes",
+   "assist": null,
+   "team": "Ratchaburi"
+  },
+  {
+   "time": "89",
+   "type": "Yellow Card",
+   "player": "Somyos Pongsuwan",
    "assist": null,
    "team": "Rasi Salai United"
   }

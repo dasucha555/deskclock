@@ -1,6 +1,6 @@
 {
  "id": "1360010265",
- "updated_at": "2026-12-27T12:40:05.508+00:00",
+ "updated_at": "2026-12-27T12:55:05.876+00:00",
  "live": true,
  "events": [
   {
@@ -23,6 +23,13 @@
    "player": "Thunwisit Taman",
    "assist": null,
    "team": "Bangkok Glass"
+  },
+  {
+   "time": "45",
+   "type": "Yellow Card",
+   "player": "Nuttee Noiwilai",
+   "assist": null,
+   "team": "Lamphun Warrior"
   }
  ]
 }
