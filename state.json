@@ -1,6 +1,6 @@
 {
  "utc_day": "2026-12-27",
- "calls": 19,
+ "calls": 21,
  "matches": {
   "1360010265": {
    "sent": [],
@@ -36,7 +36,7 @@
    "away_logo": null,
    "status": "First half",
    "score": "0 - 0",
-   "clock": 20,
+   "clock": 25,
    "last": [
     "First half",
     "0 - 0"
@@ -71,7 +71,8 @@
    "sent": [
     "kickoff",
     "score|0 - 1",
-    "score|0 - 0"
+    "score|0 - 0",
+    "half"
    ],
    "id": 1360007712,
    "group": "TH",
@@ -84,11 +85,11 @@
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2359756.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2369117.png",
-   "status": "First half",
+   "status": "Half time",
    "score": "0 - 0",
    "clock": 45,
    "last": [
-    "First half",
+    "Half time",
     "0 - 0"
    ]
   }
@@ -102,7 +103,7 @@
   "1360006861": 1798295050.932478,
   "1360008563": 1798371605.95695,
   "1360007712": 1798371605.95695,
-  "1360009414": 1798371305.448728
+  "1360009414": 1798372505.907215
  },
  "detail_final": {
   "1360006010": true,

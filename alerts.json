@@ -456,5 +456,19 @@
   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
   "home_logo": "https://highlightly.net/soccer/images/teams/2363160.png",
   "away_logo": null
+ },
+ {
+  "id": "1360007712|half",
+  "at": "2026-12-27T11:55:05.907+00:00",
+  "text": "⏸️ พักครึ่ง · Chonburi FC 0 - 0 Sukhothai FC (Thai League 1)",
+  "kind": "half",
+  "side": null,
+  "home": "Chonburi FC",
+  "away": "Sukhothai FC",
+  "score": "0 - 0",
+  "league": "Thai League 1",
+  "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+  "home_logo": "https://highlightly.net/soccer/images/teams/2359756.png",
+  "away_logo": "https://highlightly.net/soccer/images/teams/2369117.png"
  }
 ]
