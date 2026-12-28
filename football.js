@@ -807,7 +807,7 @@ function fbFavSummary() {
     for (id in fbCfg.fav) {
         g = fbCfg.fav[id];
         var list = fb.teams[g.slug], gone = list && list.list.length && !fbRowOf(list.list, id);
-        names.push('<span class="fb-chip" onclick="fbToggleFav(\'' + id.replace(/\W/g, "") + '\')">' + (id === "tha" ? "" : fbLogoBy(g.slug, id, g.name) + " ") + escHtml(g.name) + (gone ? " (ไม่อยู่ในลีกนี้แล้ว)" : "") + " ✕</span>");
+        names.push('<span class="fb-chip" onclick="fbToggleFav(\'' + encodeURIComponent(id) + '\')">' + (id === "tha" ? "" : fbLogoBy(g.slug, id, g.name) + " ") + escHtml(g.name) + (gone ? " (ไม่อยู่ในลีกนี้แล้ว)" : "") + " ✕</span>");
     }
     html = names.length ? names.join(" ") : "ยังไม่ได้เลือก";
     return '<div class="fb-favs"><b>⭐ ทีมโปรด:</b> ' + html + "</div>";
@@ -824,7 +824,7 @@ function fbPickHtml(g) {
     html += '<div class="fb-teams">';
     for (i = 0; i < list.length; i++) {
         t = list[i];
-        html += '<label class="fb-team"><input type="checkbox"' + (fbCfg.fav[t.id] ? ' checked="checked"' : "") + ' onclick="fbToggleFav(\'' + t.id.replace(/\D/g, "") + '\')">' +
+        html += '<label class="fb-team"><input type="checkbox"' + (fbCfg.fav[t.id] ? ' checked="checked"' : "") + ' onclick="fbToggleFav(\'' + encodeURIComponent(t.id) + '\')">' +
                 fbLogo(t) + escHtml(t.name) + "</label>";
     }
     return html + "</div>";
@@ -832,6 +832,8 @@ function fbPickHtml(g) {
 function fbTogglePick(id) { fb.pick[id] = !fb.pick[id]; fbRender(); }
 function fbToggleFav(id) {
     var slug, t, i, found = null;
+    id = decodeURIComponent(id);   /* id ทีมไทยเป็น "T:..." มีตัวอักษรพิเศษ ต้องส่งผ่าน onclick แบบเข้ารหัส */
+    if (id !== "tha" && !fbCfg.fav[id] && (!fb.teams[TF_SLUG] || !fb.teams[TF_SLUG].list.length)) { tfTeams(); }
     if (fbCfg.fav[id]) { delete fbCfg.fav[id]; }
     else if (id === "tha") { fbCfg.fav.tha = { name: "ไทย", slug: "" }; }
     else {
