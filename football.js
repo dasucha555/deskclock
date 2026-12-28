@@ -3,7 +3,7 @@
 /* Strict ES5, same as the rest of the page */
 var FB_KEY = KEY_PREFIX + "fb", FB_CACHE_KEY = KEY_PREFIX + "fb_cache";
 var FB_API = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
-var fbCfg = { on: false, groups: { eng: true, ger: false, ita: false, esp: false, fra: false, eur: true, tha: true, tennis: true, thl: true }, yellow: true, subs: true, sound: false, vol: 60, fav: {}, cols: 0 };
+var fbCfg = { on: false, groups: { eng: true, ger: false, ita: false, esp: false, fra: false, eur: true, tha: true, tennis: false, thl: true }, yellow: true, subs: true, sound: false, vol: 60, fav: {}, cols: 0 };
 var fb = { matches: {}, src: {}, seen: {}, sum: {}, queue: [], current: null, busy: false, timer: null, filter: "all", country: "all", open: {}, gen: 0,
     table: {}, teams: {}, detail: {}, favNext: {}, pick: {}, shown: "", minute: -1, view: "", viewNext: 0, extra: {}, scorers: {} };
 var FB_SCORERS_KEY = KEY_PREFIX + "fb_scorers";
@@ -497,7 +497,7 @@ function tnInterval(tour) {
 }
 function tnTick() {
     var i, tour;
-    if (!fbCfg.groups.tennis) { return false; }
+    if (!fbCfg.groups.tennis) { return false; }   /* เทนนิสปิดอยู่ (ยังเก็บโค้ดไว้) */
     for (i = 0; i < TN_TOURS.length; i++) {
         tour = TN_TOURS[i];
         if (fbNow() >= (fb.tn.next[tour] || 0)) { tnLoad(tour); return true; }
@@ -604,12 +604,18 @@ function fbRender() {
 }
 function fbRenderAll() {
     var all = [], id, m, g, i, j, html = "", tabs = "", cols = fb.cols = fbCols();
-    for (id in fb.matches) { m = fb.matches[id]; g = fbGroupOf(m.slug); if (g && fbCfg.groups[g.id] && (fb.country === "all" || fb.country === g.id)) { all.push(m); } }
-    var T = [["all", "ทั้งหมด"], ["in", "สด"], ["pre", "โปรแกรม"], ["post", "ผล"], ["tv", "\uD83D\uDCFA ถ่ายทอดสด"]], C = [["all", "ทุกประเทศ"]], CG = FB_GROUPS;
-    for (i = 0; i < CG.length; i++) { C.push([CG[i].id, FB_CTRY_LABEL[CG[i].id] || CG[i].name]); }
+    for (id in fb.matches) { m = fb.matches[id]; g = fbGroupOf(m.slug); if (g && fbCfg.groups[g.id] && (fb.country === "all" || fb.country === g.id || (fb.country === "fav" && (fbFavKey(m.home) || fbFavKey(m.away))))) { all.push(m); } }
+    var T = [["all", "ทั้งหมด"], ["in", "สด"], ["pre", "โปรแกรม"], ["post", "ผล"], ["tv", "\uD83D\uDCFA ถ่ายทอดสด"]], C = [["all", "ทุกประเทศ"]], CG = FB_GROUPS, top = fb.country === "fav" ? "all" : fb.country;
+    for (i = 0; i < CG.length; i++) { if (fbCfg.groups[CG[i].id] && !CG[i].local) { C.push([CG[i].id, FB_CTRY_LABEL[CG[i].id] || CG[i].name]); } }
     tabs += '<div class="fb-ctry">';
-    for (i = 0; i < C.length; i++) { tabs += '<button type="button" class="btn' + (fb.country === C[i][0] ? " btn-p" : "") + '" onclick="fbSetCountry(\'' + C[i][0] + '\')">' + C[i][1] + "</button>"; }
+    for (i = 0; i < C.length; i++) { tabs += '<button type="button" class="btn' + (top === C[i][0] ? " btn-p" : "") + '" onclick="fbSetCountry(\'' + C[i][0] + '\')">' + C[i][1] + "</button>"; }
     tabs += "</div>";
+    if (top === "all") {   /* ตัวเลือกทีมโปรด (ทุกประเทศรวมไทยลีก 1) แสดงเฉพาะตอนเลือกทุกประเทศ */
+        tabs += '<div class="fb-ctry fb-ctry2">';
+        tabs += '<button type="button" class="btn' + (fb.country === "all" ? " btn-p" : "") + '" onclick="fbSetCountry(\'all\')">ทั้งหมด</button>';
+        tabs += '<button type="button" class="btn' + (fb.country === "fav" ? " btn-p" : "") + '" onclick="fbSetCountry(\'fav\')">\u2B50 ทีมโปรด</button>';
+        tabs += "</div>";
+    }
     for (i = 0; i < T.length; i++) { tabs += '<button type="button" class="btn' + (fb.filter === T[i][0] ? " btn-p" : "") + '" onclick="fbSetFilter(\'' + T[i][0] + '\')">' + T[i][1] + "</button>"; }
     tabs += '<span class="fb-colbtns">คอลัมน์ ';
     for (i = 1; i <= 3; i++) { tabs += '<button type="button" class="btn' + (cols === i ? " btn-p" : "") + '" onclick="fbSetCols(' + i + ')">' + i + "</button>"; }
@@ -623,23 +629,23 @@ function fbRenderAll() {
         if ((h && !used[h]) || (a && !used[a])) { favNext[m.id] = 1; if (h) { used[h] = 1; } if (a) { used[a] = 1; } }
     }
     function isFav(x) { return fbFavKey(x.home) || fbFavKey(x.away) ? 1 : 0; }
-    var S = [["in", "กำลังแข่ง", "in"], ["fav", "\u2B50 ทีมโปรด · นัดถัดไป", "pre"], ["pre", "โปรแกรมถัดไป", "pre"], ["post", "ผลการแข่งขัน", "post"]];
+    var S = [["in", "\uD83D\uDD34 กำลังแข่ง", "in", "live"], ["fav", "\u2B50 ทีมโปรด · โปรแกรมถัดไป", "pre", "fav"], ["pre", "\uD83D\uDCC5 โปรแกรมถัดไป", "pre", "pre"], ["favpost", "\u2B50 ทีมโปรด · ผลการแข่งขัน", "post", "fav"], ["post", "\uD83C\uDFC1 ผลการแข่งขัน", "post", "post"]];
     for (i = 0; i < S.length; i++) {
         if (fb.filter !== "all" && fb.filter !== S[i][2]) { continue; }
         var rows = [];
         for (j = 0; j < all.length; j++) {
             m = all[j];
-            if (m.state === S[i][2] && !(S[i][0] === "fav" && !favNext[m.id]) && !(S[i][0] === "pre" && favNext[m.id])) { rows.push(m); }
+            if (m.state === S[i][2] && !(S[i][0] === "fav" && !favNext[m.id]) && !(S[i][0] === "pre" && favNext[m.id]) && !(S[i][0] === "favpost" && !isFav(m)) && !(S[i][0] === "post" && isFav(m))) { rows.push(m); }
         }
         if (!rows.length) { continue; }
-        if (S[i][0] === "post") { rows.reverse(); }
+        if (S[i][0] === "post" || S[i][0] === "favpost") { rows.reverse(); }
         if (S[i][0] === "in") { rows.sort(function (x, y) { return (isFav(y) - isFav(x)) || (x.time - y.time); }); }
-        html += '<div class="fb-head">' + S[i][1] + "</div>";
+        html += '<div class="fb-head fb-hd-' + S[i][3] + '">' + S[i][1] + "</div>";
         var cards = [];
         for (j = 0; j < rows.length; j++) { cards.push(fbMatchHtml(rows[j])); }
         html += fbGridHtml(cards, cols);
     }
-    var tennis = tnListHtml();
+    var tennis = "";
     if (!html && !tennis) { html = '<div class="card fb-match mu" style="border-left-color:#9aa0a6 !important;border-right-color:#9aa0a6 !important;">ยังไม่มีข้อมูลในหมวดนี้</div>'; }
     else if (html) { html += '<div class="fb-legend mu">เลขหลังโลโก้ = อันดับสด (กดดูตาราง) · <b class="z1">แชมเปียนส์ลีก</b> <b class="z2">ยูโรปา/คอนเฟอเรนซ์</b> <b class="z0">ไม่มีผล</b> <b class="z3">ตกชั้น</b> · \u25B2\u25BC เปลี่ยนจากผลที่กำลังแข่ง</div>'; }
     html = tennis + html;
@@ -654,7 +660,7 @@ function fbRenderAll() {
 function fbSetFilter(f) { fb.filter = f; fbRender(); }
 /* แยกประเทศ / ถ้วย: ทั้งหมด (เริ่มต้น) หรือกลุ่มเดียวใน FB_GROUPS */
 function fbSetCountry(c) { fb.country = c; fbRender(); }
-var FB_CTRY_LABEL = { eng: "อังกฤษ", ger: "เยอรมัน", ita: "อิตาลี", esp: "สเปน", fra: "ฝรั่งเศส", eur: "ถ้วยยุโรป", tha: "ทีมชาติไทย", thl: "ลีก 1 ไทย" };
+var FB_CTRY_LABEL = { eng: "อังกฤษ", ger: "เยอรมัน", ita: "อิตาลี", esp: "สเปน", fra: "ฝรั่งเศส", eur: "ถ้วยยุโรป", tha: "ทีมชาติไทย", thl: "ไทยลีก 1" };
 /* พื้นหลังการ์ด: ลีกในประเทศ = ลายธงประเทศ · บอลถ้วยทวีป = สีของทวีป (แก้สีได้ที่นี่) */
 var FB_BG_GROUP = { eng: "eng", ger: "ger", ita: "ita", esp: "esp", fra: "fra", tha: "tha", thl: "tha", eur: "eur" };
 var FB_BG_SLUG = { "afc.cupq": "asia", "afc.asian.cup": "asia", "aff.championship": "asia" };
@@ -1548,7 +1554,6 @@ function fbRenderSettings() {
         }
         html += fbOption(fbCfg.groups[g.id], "fbToggleGroup('" + g.id + "')", g.name, text) + fbPickHtml(g);
     }
-    html += fbOption(fbCfg.groups.tennis, "fbToggleTennis()", "\uD83C\uDFBE เทนนิส · นักกีฬาไทย", fbCfg.groups.tennis && (fb.tn.failed.atp && fb.tn.failed.wta) ? "ดึงข้อมูลไม่ได้" : "");
     html = fbFavSummary() + html;
     html += '<div class="fb-head">แจ้งเตือนเพิ่มเติม</div>' + fbOption(fbCfg.yellow, "fbToggleOpt('yellow')", "ใบเหลือง") + fbOption(fbCfg.subs, "fbToggleOpt('subs')", "เปลี่ยนตัว");
     html += '<div class="fb-head">เสียงเอฟเฟกต์ (เริ่มเกม · จบครึ่ง · หมดเวลา · ประตู)</div>' + fbOption(fbCfg.sound, "fbToggleSound()", "เปิดเสียง") +
