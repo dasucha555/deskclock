@@ -13,6 +13,7 @@ var TF_DETAIL_MS = 60000;       /* เหตุการณ์คู่กำล
 var TF_LIVE = { "First half": 1, "Second half": 1, "Extra time": 1, "Break time": 1, "Penalties": 1, "In progress": 1, "Half time": 1 };
 var TF_TH = { "Postponed": "เลื่อน", "Cancelled": "ยกเลิก", "Awarded": "ให้ผล", "Finished after extra time": "จบแล้ว (ต่อเวลา)", "Finished after penalties": "จบแล้ว (จุดโทษ)", "Finished": "จบแล้ว" };
 var TF = { next: 0, busy: false, colors: null, days: {}, daysAt: 0, det: {}, detAt: {} };
+var TF_LOGOS = null;            /* logos/index.json: ลิงก์โลโก้เดิม → ไฟล์ที่เก็บไว้ใน GitHub */
 
 /* ---------- ตัวช่วย ---------- */
 function tfHex(c, d) { var h = String(c || "").replace("#", "").toLowerCase(); return /^[0-9a-f]{6}$/.test(h) ? h : d; }
@@ -64,7 +65,7 @@ function tfTeam(name, logo, pair) {
 /* แมตช์ของ Highlightly → รูปแบบ event ของ ESPN แล้วให้ fbParseMatch อ่านต่อ (ได้ทั้งการแสดงผลและการแจ้งเตือนเดิม) */
 function tfEvent(m, det) {
     var st = tfStatus(m.status), sc = String(m.score || "").split(/\s*-\s*/), hp = tfColorOf(m.home, false), ap = tfColorOf(m.away, true), t = Date.parse(m.date), clock = m.clock != null && st.state === "in" ? m.clock + "'" : "";
-    var home = { homeAway: "home", team: tfTeam(m.home, m.home_logo, hp) }, away = { homeAway: "away", team: tfTeam(m.away, m.away_logo, ap) };
+    var home = { homeAway: "home", team: tfTeam(m.home, tfLogoUrl(m.home_logo), hp) }, away = { homeAway: "away", team: tfTeam(m.away, tfLogoUrl(m.away_logo), ap) };
     if (st.state !== "pre" && sc.length === 2) { home.score = String(parseInt(sc[0], 10) || 0); away.score = String(parseInt(sc[1], 10) || 0); }
     else { home.score = "0"; away.score = "0"; }
     return {
@@ -116,7 +117,13 @@ function tfTick() {
     tfLoad();
     return true;
 }
+/* โลโก้: ถ้ามีในที่เก็บของ GitHub ใช้ไฟล์นั้น ไม่มีก็ใช้ลิงก์เดิม */
+function tfLogoUrl(u) { var n = TF_LOGOS && u && TF_LOGOS[u]; return n ? TF_BASE + "logos/" + n : (u || ""); }
+function tfLoadLogos(done) {
+    tfGet("logos/index.json?t=" + Math.floor(fbNow() / 300000), function (d) { TF_LOGOS = d || {}; done(); }, function () { TF_LOGOS = TF_LOGOS || {}; done(); });
+}
 function tfLoad() {
+    if (!TF_LOGOS) { tfLoadLogos(tfLoad); return; }
     if (!TF.colors) {
         tfGet("thai-team-colors.json", function (d) { TF.colors = d || {}; tfLoadMatches(); }, function () { TF.colors = {}; tfLoadMatches(); });
         return;

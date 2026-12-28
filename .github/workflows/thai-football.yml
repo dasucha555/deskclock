@@ -14,6 +14,10 @@ on:
       check_date:
         description: "ตรวจความครอบคลุม (YYYY-MM-DD) เว้นว่าง = ทำงานปกติ"
         required: false
+      logos_only:
+        description: "โหลดโลโก้ทีมอย่างเดียว แล้วจบ (ใช้ครั้งแรกหรืออัปเดตทีม)"
+        type: boolean
+        default: false
 permissions:
   contents: write
   actions: write   # ใช้สั่งเปิดรอบถัดไป
@@ -35,8 +39,17 @@ jobs:
         with:
           python-version: "3.12"
       # ตรวจความครอบคลุมครั้งเดียวแล้วจบ ไม่วน
+      # โหลดโลโก้ทีมจากลิงก์ที่มีในข้อมูล (ผลพลาดไม่หยุดระบบ)
+      - name: Team logos only
+        if: inputs.logos_only
+        env:
+          DATA_DIR: data
+        run: |
+          python scripts/thai_logos.py
+          cd data && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && (git diff --staged --quiet || (git commit -qm "thai team logos" && git push -q))
       - name: Check coverage
-        if: inputs.check_date != ''
+        if: inputs.check_date != '' && !inputs.logos_only
         env:
           HIGHLIGHTLY_API_KEY: ${{ secrets.HIGHLIGHTLY_API_KEY }}
           CHECK_DATE: ${{ inputs.check_date }}
@@ -44,7 +57,7 @@ jobs:
         run: python scripts/thai_football_fetch.py --check "$CHECK_DATE"
       # ดึงทันที 1 รอบ แล้วดึงต่อทุก 5 นาที จนครบราว 5.5 ชม.
       - name: Fetch and publish in a loop
-        if: inputs.check_date == ''
+        if: inputs.check_date == '' && !inputs.logos_only
         env:
           HIGHLIGHTLY_API_KEY: ${{ secrets.HIGHLIGHTLY_API_KEY }}
           DATA_DIR: data
@@ -62,6 +75,7 @@ jobs:
           SECONDS=0
           while true; do
             if python scripts/thai_football_fetch.py; then
+              DATA_DIR=data python scripts/thai_logos.py || true
               publish || echo "::warning::บันทึกข้อมูลไม่สำเร็จ จะลองใหม่รอบหน้า"
             else
               echo "::warning::รอบนี้ดึงข้อมูลไม่สำเร็จ จะลองใหม่รอบหน้า"
@@ -71,7 +85,7 @@ jobs:
             sleep "$wait"
           done
       - name: Start next run
-        if: inputs.check_date == ''
+        if: inputs.check_date == '' && !inputs.logos_only
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run thai-football.yml --ref main

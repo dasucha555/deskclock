@@ -921,6 +921,7 @@ function fbUpdateTeams() {
     var slug;
     if (fb.fileBusy) { return; }
     setText("fb-teams-status", "กำลังอัปเดต...");
+    tfLoadLogos(function () { tfLoadMatches(); });   /* โลโก้และผลบอลไทย */
     fbLoadTeamsFile(function (n) {
         var latest = "", s;
         for (s in fb.teams) { if (fb.teams[s].file > latest) { latest = fb.teams[s].file; } }
