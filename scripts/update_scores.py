@@ -57,6 +57,7 @@ def read_slugs():
     block = text[text.index("var FB_GROUPS"):]
     block = block[:block.index("];")]
     slugs = []
+    block = "\n".join(l for l in block.splitlines() if "local: true" not in l)   # กลุ่มในเครื่อง (บอลไทย) ไม่ดึงจาก ESPN
     for arr in re.findall(r"slugs: \[(.*?)\]", block, re.S):
         for s in re.findall(r'"([^"]+)"', arr):
             if s not in slugs:

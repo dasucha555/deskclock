@@ -3,7 +3,7 @@
 /* Strict ES5, same as the rest of the page */
 var FB_KEY = KEY_PREFIX + "fb", FB_CACHE_KEY = KEY_PREFIX + "fb_cache";
 var FB_API = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
-var fbCfg = { on: false, groups: { eng: true, ger: false, ita: false, esp: false, fra: false, eur: true, tha: true, tennis: true }, yellow: true, subs: true, sound: false, vol: 60, fav: {}, cols: 0 };
+var fbCfg = { on: false, groups: { eng: true, ger: false, ita: false, esp: false, fra: false, eur: true, tha: true, tennis: true, thl: true }, yellow: true, subs: true, sound: false, vol: 60, fav: {}, cols: 0 };
 var fb = { matches: {}, src: {}, seen: {}, sum: {}, queue: [], current: null, busy: false, timer: null, filter: "all", open: {}, gen: 0,
     table: {}, teams: {}, detail: {}, favNext: {}, pick: {}, shown: "", minute: -1, view: "", viewNext: 0, extra: {}, scorers: {} };
 var FB_SCORERS_KEY = KEY_PREFIX + "fb_scorers";
@@ -248,7 +248,7 @@ function fbActiveSources() {
     var i, j, g, out = [];
     for (i = 0; i < FB_GROUPS.length; i++) {
         g = FB_GROUPS[i];
-        if (!fbCfg.groups[g.id]) { continue; }
+        if (g.local || !fbCfg.groups[g.id]) { continue; }   /* กลุ่มในเครื่อง (บอลไทย) ไม่ดึงจาก ESPN */
         var tops = g.clubs ? fbClubTops() : (g.top ? [g.top] : []);
         if (g.clubs && !tops.length) { continue; }   /* ไม่ได้เลือกประเทศไหนเลย */
         for (j = 0; j < g.slugs.length; j++) { out.push({ slug: g.slugs[j], only: g.only || "", tops: g.slugs[j] === g.top ? [] : tops }); }
@@ -409,11 +409,12 @@ function fbTick() {
         s = fb.src[list[i].slug];
         if (!s || now >= s.next) { fbLoadBoard(list[i]); return; }
     }
+    if (tfTick()) { return; }   /* บอลไทย (thai-feed.js) รอบของมันเอง */
     if (fbExtraTick(list)) { return; }
     if (tnTick()) { return; }
     for (id in fb.matches) {
         m = fb.matches[id];
-        if (m.state !== "in") { continue; }
+        if (m.state !== "in" || m.local) { continue; }
         s = fb.sum[id] || (fb.sum[id] = { next: 0, seen: null });
         if (now >= s.next) { s.next = now + 60000; fbLoadSummary(m); return; }
     }
