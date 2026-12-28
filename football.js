@@ -4,7 +4,7 @@
 var FB_KEY = KEY_PREFIX + "fb", FB_CACHE_KEY = KEY_PREFIX + "fb_cache";
 var FB_API = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
 var fbCfg = { on: false, groups: { eng: true, ger: false, ita: false, esp: false, fra: false, eur: true, tha: true, tennis: true, thl: true }, yellow: true, subs: true, sound: false, vol: 60, fav: {}, cols: 0 };
-var fb = { matches: {}, src: {}, seen: {}, sum: {}, queue: [], current: null, busy: false, timer: null, filter: "all", open: {}, gen: 0,
+var fb = { matches: {}, src: {}, seen: {}, sum: {}, queue: [], current: null, busy: false, timer: null, filter: "all", country: "all", open: {}, gen: 0,
     table: {}, teams: {}, detail: {}, favNext: {}, pick: {}, shown: "", minute: -1, view: "", viewNext: 0, extra: {}, scorers: {} };
 var FB_SCORERS_KEY = KEY_PREFIX + "fb_scorers";
 var FB_TABLE_KEY = KEY_PREFIX + "fb_table", FB_TEAMS_KEY = KEY_PREFIX + "fb_teams";
@@ -593,7 +593,7 @@ function fbMatchHtml(m) {
     var sub = escHtml(status + fbPens(m)) + " · " + escHtml(fbCompName(m.slug)) +
               (m.state !== "post" && m.venue ? " · \uD83C\uDFDF " + escHtml(m.venue) : "");
     var open = "fbOpenDetail('" + id + "', event)";
-    return sportCardHtml({ homeColor: m.home.color, awayColor: m.away.color,
+    return sportCardHtml({ bg: fbBgOf(m.slug), homeColor: m.home.color, awayColor: m.away.color,
                            onclick: pre ? open : "fbToggleMatch('" + id + "')",
                            line: fbLineHtml(m, fb.cols > 1), sub: sub, before: fbStatsHtml(m), after: ev, more: open });
 }
@@ -604,8 +604,12 @@ function fbRender() {
 }
 function fbRenderAll() {
     var all = [], id, m, g, i, j, html = "", tabs = "", cols = fb.cols = fbCols();
-    for (id in fb.matches) { m = fb.matches[id]; g = fbGroupOf(m.slug); if (g && fbCfg.groups[g.id]) { all.push(m); } }
-    var T = [["all", "ทั้งหมด"], ["in", "สด"], ["pre", "โปรแกรม"], ["post", "ผล"], ["tv", "\uD83D\uDCFA ถ่ายทอดสด"]];
+    for (id in fb.matches) { m = fb.matches[id]; g = fbGroupOf(m.slug); if (g && fbCfg.groups[g.id] && (fb.country === "all" || fb.country === g.id)) { all.push(m); } }
+    var T = [["all", "ทั้งหมด"], ["in", "สด"], ["pre", "โปรแกรม"], ["post", "ผล"], ["tv", "\uD83D\uDCFA ถ่ายทอดสด"]], C = [["all", "ทุกประเทศ"]], CG = FB_GROUPS;
+    for (i = 0; i < CG.length; i++) { C.push([CG[i].id, FB_CTRY_LABEL[CG[i].id] || CG[i].name]); }
+    tabs += '<div class="fb-ctry">';
+    for (i = 0; i < C.length; i++) { tabs += '<button type="button" class="btn' + (fb.country === C[i][0] ? " btn-p" : "") + '" onclick="fbSetCountry(\'' + C[i][0] + '\')">' + C[i][1] + "</button>"; }
+    tabs += "</div>";
     for (i = 0; i < T.length; i++) { tabs += '<button type="button" class="btn' + (fb.filter === T[i][0] ? " btn-p" : "") + '" onclick="fbSetFilter(\'' + T[i][0] + '\')">' + T[i][1] + "</button>"; }
     tabs += '<span class="fb-colbtns">คอลัมน์ ';
     for (i = 1; i <= 3; i++) { tabs += '<button type="button" class="btn' + (cols === i ? " btn-p" : "") + '" onclick="fbSetCols(' + i + ')">' + i + "</button>"; }
@@ -648,6 +652,17 @@ function fbRenderAll() {
     if (fb.view) { fbPaintDetail(); }
 }
 function fbSetFilter(f) { fb.filter = f; fbRender(); }
+/* แยกประเทศ / ถ้วย: ทั้งหมด (เริ่มต้น) หรือกลุ่มเดียวใน FB_GROUPS */
+function fbSetCountry(c) { fb.country = c; fbRender(); }
+var FB_CTRY_LABEL = { eng: "อังกฤษ", ger: "เยอรมัน", ita: "อิตาลี", esp: "สเปน", fra: "ฝรั่งเศส", eur: "ถ้วยยุโรป", tha: "ทีมชาติไทย", thl: "ลีก 1 ไทย" };
+/* พื้นหลังการ์ด: ลีกในประเทศ = ลายธงประเทศ · บอลถ้วยทวีป = สีของทวีป (แก้สีได้ที่นี่) */
+var FB_BG_GROUP = { eng: "eng", ger: "ger", ita: "ita", esp: "esp", fra: "fra", tha: "tha", thl: "tha", eur: "eur" };
+var FB_BG_SLUG = { "afc.cupq": "asia", "afc.asian.cup": "asia", "aff.championship": "asia" };
+function fbBgOf(slug) {
+    var g = fbGroupOf(slug);
+    if (FB_BG_SLUG[slug]) { return FB_BG_SLUG[slug]; }
+    return g && FB_BG_GROUP[g.id] ? FB_BG_GROUP[g.id] : "";
+}
 function fbRenderTv() {
     fb.listHtml = "";
     $("fb-list").className = "fb-c1";

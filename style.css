@@ -811,3 +811,16 @@ body.narrow .ts-ev-row { font-size: 0.9rem; }
 .bs-row input[type="text"] { width: 4.2rem; padding: 5px 4px; text-align: center; }
 .bs-row .btn { padding: 4px 7px; }
 .bs-days { display: flex; flex-wrap: wrap; gap: 3px; width: 100%; }
+
+/* หน้ากีฬา: พื้นหลังลายธงประเทศ (ลีกในประเทศ) หรือสีทวีป (บอลถ้วย) · ทับด้วยสีจางให้อ่านตัวหนังสือได้ */
+.fb-match[class*="fb-bg-"] { box-shadow: inset 0 0 0 999px rgba(255,255,255,0.8); }
+.theme-dark .fb-match[class*="fb-bg-"], .theme-black .fb-match[class*="fb-bg-"] { box-shadow: inset 0 0 0 999px rgba(0,0,0,0.72); }
+.fb-bg-eng { background: linear-gradient(to right, transparent 40%, #CE1124 40%, #CE1124 60%, transparent 60%), linear-gradient(to bottom, transparent 40%, #CE1124 40%, #CE1124 60%, transparent 60%), #ffffff !important; }
+.fb-bg-ger { background: linear-gradient(#000000 0, #000000 33.3%, #DD0000 33.3%, #DD0000 66.6%, #FFCE00 66.6%, #FFCE00 100%) !important; }
+.fb-bg-ita { background: linear-gradient(to right, #009246 0, #009246 33.3%, #ffffff 33.3%, #ffffff 66.6%, #CE2B37 66.6%, #CE2B37 100%) !important; }
+.fb-bg-esp { background: linear-gradient(#AA151B 0, #AA151B 25%, #F1BF00 25%, #F1BF00 75%, #AA151B 75%, #AA151B 100%) !important; }
+.fb-bg-fra { background: linear-gradient(to right, #002395 0, #002395 33.3%, #ffffff 33.3%, #ffffff 66.6%, #ED2939 66.6%, #ED2939 100%) !important; }
+.fb-bg-tha { background: linear-gradient(#A51931 0, #A51931 16.6%, #F4F5F8 16.6%, #F4F5F8 33.3%, #2D2A4A 33.3%, #2D2A4A 66.6%, #F4F5F8 66.6%, #F4F5F8 83.3%, #A51931 83.3%, #A51931 100%) !important; }
+.fb-bg-eur { background: #003DA5 !important; }
+.fb-bg-asia { background: #E07B00 !important; }
+.fb-ctry { width: 100%; margin: 0.2rem 0; }

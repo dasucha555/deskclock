@@ -82,7 +82,7 @@ function sportLineHtml(home, away, score, stk) {
    p = { homeColor, awayColor, onclick, line, sub, before, after, more }
    before/after = ส่วนเสริมก่อน/หลังบรรทัดย่อย (สถิติ เหตุการณ์ ฯลฯ) · more = onclick ของปุ่ม "รายละเอียด" (ไม่ใส่ = ไม่มีปุ่ม) */
 function sportCardHtml(p) {
-    var html = '<div class="card fb-match" style="border-left-color:' + p.homeColor + " !important;border-right-color:" + p.awayColor + ' !important;" onclick="' + p.onclick + '">' +
+    var html = '<div class="card fb-match' + (p.bg ? ' fb-bg-' + p.bg : '') + '" style="border-left-color:' + p.homeColor + " !important;border-right-color:" + p.awayColor + ' !important;" onclick="' + p.onclick + '">' +
                p.line + '<div class="fb-sub mu">' + p.sub + "</div>" + (p.before || "") + (p.after || "");
     if (p.more) { html += '<div class="fb-more-btn" onclick="' + p.more + '">รายละเอียด \u203A</div>'; }
     return html + "</div>";
