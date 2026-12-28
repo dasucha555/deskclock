@@ -62,8 +62,9 @@ var FB_GROUPS = [
     { id: "eur", name: "ถ้วยยุโรป · กระชับมิตรสโมสร", clubs: true,
       slugs: ["uefa.champions", "uefa.europa", "uefa.europa.conf", "uefa.super_cup", "club.friendly"] },
     { id: "tha", name: "ทีมชาติไทย (เท่าที่แหล่งข้อมูลมี)", only: "Thailand",
-      slugs: ["fifa.friendly", "fifa.friendly.w", "fifa.worldq.afc", "afc.cupq", "afc.asian.cup", "aff.championship",
+      slugs: ["fifa.friendly", "fifa.friendly.w", "fifa.worldq.afc",
               "fifa.wwc", "fifa.world.u17", "fifa.world.u20", "fifa.wworld.u17", "fifa.w.olympics"] },
+    { id: "asia", name: "ถ้วยเอเชีย", only: "Thailand", slugs: ["afc.cupq", "afc.asian.cup", "aff.championship", "thai.asia"] },
     { id: "thl", name: "ไทย · ลีก 1 (Highlightly)", local: true, slugs: ["thai.hl"] }
 ];
 /* ชื่อถ้วยที่แสดงบนการ์ด */

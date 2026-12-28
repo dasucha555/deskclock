@@ -68,6 +68,7 @@ function tfEvent(m, det) {
     if (st.state !== "pre" && sc.length === 2) { home.score = String(parseInt(sc[0], 10) || 0); away.score = String(parseInt(sc[1], 10) || 0); }
     else { home.score = "0"; away.score = "0"; }
     return {
+        tfSlug: /AFC|ASEAN/i.test(String(m.league || "")) ? "thai.asia" : TF_SLUG,
         id: "t" + m.id, date: isNaN(t) ? "" : new Date(t).toISOString(),
         status: { type: { state: st.state, name: st.status, shortDetail: st.note || clock || TF_TH[m.status] || "" }, displayClock: clock },
         competitions: [{ competitors: [home, away], details: tfDetails(det && det.events, { home: tfKey(m.home), away: tfKey(m.away) }, m.home, m.away) }]
@@ -79,7 +80,7 @@ function tfGet(url, ok, fail) { xhrGet(url, 15000, function (d) { ok(d); }, func
 function tfMerge(list) {
     var seen = {}, i, m, old, id, live = {};
     for (i = 0; i < list.length; i++) {
-        m = fbParseMatch(list[i], TF_SLUG);
+        m = fbParseMatch(list[i], list[i].tfSlug || TF_SLUG);
         if (!m) { continue; }
         m.local = true;
         id = m.id;
@@ -92,6 +93,20 @@ function tfMerge(list) {
         fb.matches[id] = m;
     }
     for (id in fb.matches) { if (fb.matches[id].local && !seen[id]) { delete fb.matches[id]; } }
+    tfTeams();
+}
+/* รายชื่อทีมไทยลีก 1 (จากคู่ที่มี) ใช้เลือกทีมโปรด */
+function tfTeams() {
+    var list = [], seen = {}, id, m, sides = ["home", "away"], k, t;
+    for (id in fb.matches) {
+        m = fb.matches[id];
+        if (!m.local || m.slug !== TF_SLUG) { continue; }
+        for (k = 0; k < 2; k++) {
+            t = m[sides[k]];
+            if (!seen[t.id]) { seen[t.id] = 1; list.push({ id: t.id, name: t.name, abbr: t.abbr, color: t.color, alt: t.alt, logo: t.logo }); }
+        }
+    }
+    fb.teams[TF_SLUG] = { list: list, next: 0, tried: true, file: "" };
 }
 /* เรียกจาก fbTick: true = กำลังโหลด ให้ fbTick รอรอบหน้า */
 function tfTick() {

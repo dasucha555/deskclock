@@ -60,7 +60,7 @@ def read_slugs():
     block = "\n".join(l for l in block.splitlines() if "local: true" not in l)   # กลุ่มในเครื่อง (บอลไทย) ไม่ดึงจาก ESPN
     for arr in re.findall(r"slugs: \[(.*?)\]", block, re.S):
         for s in re.findall(r'"([^"]+)"', arr):
-            if s not in slugs:
+            if s not in slugs and not s.startswith("thai."):   # thai.* มาจากบอลไทย ไม่ดึงจาก ESPN
                 slugs.append(s)
     ranked = re.search(r"var FB_RANKED = \{(.*?)\};", open(os.path.join(ROOT, "football.js"), encoding="utf-8").read(), re.S)
     tables = re.findall(r'"([a-z]+\.[0-9]+)"', ranked.group(1)) if ranked else []

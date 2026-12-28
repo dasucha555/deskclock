@@ -3,7 +3,7 @@
 /* Strict ES5, same as the rest of the page */
 var FB_KEY = KEY_PREFIX + "fb", FB_CACHE_KEY = KEY_PREFIX + "fb_cache";
 var FB_API = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
-var fbCfg = { on: false, groups: { eng: true, ger: false, ita: false, esp: false, fra: false, eur: true, tha: true, tennis: false, thl: true }, yellow: true, subs: true, sound: false, vol: 60, fav: {}, cols: 0 };
+var fbCfg = { on: false, groups: { eng: true, ger: false, ita: false, esp: false, fra: false, eur: true, tha: true, tennis: false, thl: true, asia: true }, yellow: true, subs: true, sound: false, vol: 60, fav: {}, cols: 0 };
 var fb = { matches: {}, src: {}, seen: {}, sum: {}, queue: [], current: null, busy: false, timer: null, filter: "all", country: "all", open: {}, gen: 0,
     table: {}, teams: {}, detail: {}, favNext: {}, pick: {}, shown: "", minute: -1, view: "", viewNext: 0, extra: {}, scorers: {} };
 var FB_SCORERS_KEY = KEY_PREFIX + "fb_scorers";
@@ -251,7 +251,7 @@ function fbActiveSources() {
         if (g.local || !fbCfg.groups[g.id]) { continue; }   /* กลุ่มในเครื่อง (บอลไทย) ไม่ดึงจาก ESPN */
         var tops = g.clubs ? fbClubTops() : (g.top ? [g.top] : []);
         if (g.clubs && !tops.length) { continue; }   /* ไม่ได้เลือกประเทศไหนเลย */
-        for (j = 0; j < g.slugs.length; j++) { out.push({ slug: g.slugs[j], only: g.only || "", tops: g.slugs[j] === g.top ? [] : tops }); }
+        for (j = 0; j < g.slugs.length; j++) { if (g.slugs[j].indexOf("thai.") === 0) { continue; } out.push({ slug: g.slugs[j], only: g.only || "", tops: g.slugs[j] === g.top ? [] : tops }); }   /* thai.* มาจากบอลไทย ไม่ดึงจาก ESPN */
     }
     return out;
 }
@@ -606,7 +606,7 @@ function fbRenderAll() {
     var all = [], id, m, g, i, j, html = "", tabs = "", cols = fb.cols = fbCols();
     for (id in fb.matches) { m = fb.matches[id]; g = fbGroupOf(m.slug); if (g && fbCfg.groups[g.id] && (fb.country === "all" || fb.country === g.id || (fb.country === "fav" && (fbFavKey(m.home) || fbFavKey(m.away))))) { all.push(m); } }
     var T = [["all", "ทั้งหมด"], ["in", "สด"], ["pre", "โปรแกรม"], ["post", "ผล"], ["tv", "\uD83D\uDCFA ถ่ายทอดสด"]], C = [["all", "ทุกประเทศ"]], CG = FB_GROUPS, top = fb.country === "fav" ? "all" : fb.country;
-    for (i = 0; i < CG.length; i++) { if (fbCfg.groups[CG[i].id] && !CG[i].local) { C.push([CG[i].id, FB_CTRY_LABEL[CG[i].id] || CG[i].name]); } }
+    for (i = 0; i < CG.length; i++) { if (fbCfg.groups[CG[i].id]) { C.push([CG[i].id, FB_CTRY_LABEL[CG[i].id] || CG[i].name]); } }
     tabs += '<div class="fb-ctry">';
     for (i = 0; i < C.length; i++) { tabs += '<button type="button" class="btn' + (top === C[i][0] ? " btn-p" : "") + '" onclick="fbSetCountry(\'' + C[i][0] + '\')">' + C[i][1] + "</button>"; }
     tabs += "</div>";
@@ -660,10 +660,10 @@ function fbRenderAll() {
 function fbSetFilter(f) { fb.filter = f; fbRender(); }
 /* แยกประเทศ / ถ้วย: ทั้งหมด (เริ่มต้น) หรือกลุ่มเดียวใน FB_GROUPS */
 function fbSetCountry(c) { fb.country = c; fbRender(); }
-var FB_CTRY_LABEL = { eng: "อังกฤษ", ger: "เยอรมัน", ita: "อิตาลี", esp: "สเปน", fra: "ฝรั่งเศส", eur: "ถ้วยยุโรป", tha: "ทีมชาติไทย", thl: "ไทยลีก 1" };
+var FB_CTRY_LABEL = { eng: "อังกฤษ", ger: "เยอรมัน", ita: "อิตาลี", esp: "สเปน", fra: "ฝรั่งเศส", eur: "ถ้วยยุโรป", tha: "ทีมชาติไทย", thl: "ไทยลีก 1", asia: "ถ้วยเอเชีย" };
 /* พื้นหลังการ์ด: ลีกในประเทศ = ลายธงประเทศ · บอลถ้วยทวีป = สีของทวีป (แก้สีได้ที่นี่) */
-var FB_BG_GROUP = { eng: "eng", ger: "ger", ita: "ita", esp: "esp", fra: "fra", tha: "tha", thl: "tha", eur: "eur" };
-var FB_BG_SLUG = { "afc.cupq": "asia", "afc.asian.cup": "asia", "aff.championship": "asia" };
+var FB_BG_GROUP = { eng: "eng", ger: "ger", ita: "ita", esp: "esp", fra: "fra", tha: "tha", thl: "tha", eur: "eur", asia: "asia" };
+var FB_BG_SLUG = {};
 function fbBgOf(slug) {
     var g = fbGroupOf(slug);
     if (FB_BG_SLUG[slug]) { return FB_BG_SLUG[slug]; }
@@ -816,7 +816,7 @@ function fbPickHtml(g) {
     var slug = g.slugs[0], html, list, i, t;
     if (!fbCfg.groups[g.id]) { return ""; }
     if (g.id === "tha") { return '<div class="fb-teams">' + fbOption(!!fbCfg.fav.tha, "fbToggleFav('tha')", "⭐ ให้ทีมชาติไทยเป็นทีมโปรด") + "</div>"; }
-    if (!FB_RANKED[slug]) { return ""; }
+    if (!FB_RANKED[slug] && g.id !== "thl") { return ""; }   /* ไทยลีก 1 ใช้รายชื่อทีมจากบอลไทย */
     html = '<div class="fb-more-btn" onclick="fbTogglePick(\'' + g.id + '\')">' + (fb.pick[g.id] ? "▲ ซ่อนรายชื่อทีม" : "▼ ⭐ เลือกทีมโปรด") + "</div>";
     if (!fb.pick[g.id]) { return html; }
     list = (fb.teams[slug] && fb.teams[slug].list) || [];
