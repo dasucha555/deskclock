@@ -2366,6 +2366,8 @@ function refreshSwitches() {
     $("sw-shift").className = "sw" + (appState.shift ? " on" : "");
     $("sw-full").className = "sw" + (appState.fullClock ? " on" : "");
     $("sw-gps").className = "sw" + (appState.gpsAuto ? " on" : "");
+    var nb = $("gps-near");
+    if (nb) { nb.style.display = (!appState.gpsAuto && nb.innerHTML) ? "block" : "none"; }
 }
 function toggleSetting(name) {
     appState[name] = !appState[name];
@@ -2521,7 +2523,7 @@ function showNearDistricts(lat, lon) {
         html += '<button type="button" class="btn" onclick="pickDistrict(\'' + near[i].loc.id + '\')">' + escHtml(near[i].loc.shortLabel) + ' · ' + km + ' กม.</button>';
     }
     box.innerHTML = html + "</div>";
-    box.style.display = "block";
+    box.style.display = appState.gpsAuto ? "none" : "block";
 }
 function pickDistrict(id) {
     appState.gpsAuto = false; savePref(STORAGE_KEYS.gpsAuto, "0"); refreshSwitches();
