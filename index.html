@@ -278,10 +278,8 @@
 <div class="pop-head"><h2>📍 ตำแหน่ง</h2><button type="button" class="btn btn-red" onclick="closePop('pop-loc')">✕ ปิด</button></div>
 <div class="panel card">
     <div class="panel-title">📍 ตำแหน่ง (928 อำเภอ/เขต ทั่วไทย)</div>
-    <div class="actions" style="margin-top:0;">
-      <button type="button" class="btn btn-p" onclick="useCurrentPosition()">📍 Update Real GPS</button>
-      <span id="gps-status" class="mu" style="font-size:13px;"></span>
-    </div>
+    <div class="sw-row"><div class="sw-text">📍 Update Real GPS<small class="mu">เปิดแล้วอัพเดทตำแหน่งตอนเปิดเว็บและทุก 1 ชม. · เลือกอำเภอเองจะปิดให้อัตโนมัติ</small></div><div id="sw-gps" class="sw" onclick="toggleGps()"></div></div>
+    <div id="gps-status" class="mu" style="font-size:13px;margin:4px 0 8px;"></div>
     <div id="gps-near" style="display:none;"></div>
     <div class="field">
       <label for="loc-search">หรือพิมพ์ชื่ออำเภอ เขต จังหวัด ไทยหรืออังกฤษ (เช่น สตึก, สีคิ้ว, hat yai)</label>

@@ -360,6 +360,7 @@ select { margin-top: 6px; padding: 9px 10px; }
             -webkit-transition: left 0.2s; transition: left 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
 .sw.on { background: #43A047; }
 .sw.on:after { left: 29px; }
+.sw.pending { background: #F9A825; }
 #dev-info { font-size: 13px; line-height: 1.6; }
 #dev-info b { display: inline-block; min-width: 120px; }
 .credit { font-size: 11px; text-align: center; margin-top: 16px; line-height: 1.6; }
