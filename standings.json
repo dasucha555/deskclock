@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-26T17:04:10.160202+00:00",
+ "updated_at": "2026-12-29T17:02:28.069+00:00",
  "table": [
   {
    "team": "Prachuap",
@@ -24,6 +24,18 @@
    "ga": 13,
    "gd": 16,
    "points": 28
+  },
+  {
+   "team": "Ratchaburi",
+   "logo": "https://highlightly.net/soccer/images/teams/2363160.png",
+   "played": 14,
+   "won": 7,
+   "drawn": 2,
+   "lost": 5,
+   "gf": 29,
+   "ga": 18,
+   "gd": 11,
+   "points": 23
   },
   {
    "team": "Bangkok United",
@@ -60,18 +72,6 @@
    "ga": 11,
    "gd": 8,
    "points": 21
-  },
-  {
-   "team": "Ratchaburi",
-   "logo": "https://highlightly.net/soccer/images/teams/2363160.png",
-   "played": 13,
-   "won": 6,
-   "drawn": 2,
-   "lost": 5,
-   "gf": 25,
-   "ga": 17,
-   "gd": 8,
-   "points": 20
   },
   {
    "team": "Ayutthaya FC",
@@ -112,85 +112,85 @@
   {
    "team": "Bangkok Glass",
    "logo": "https://highlightly.net/soccer/images/teams/2357203.png",
-   "played": 11,
+   "played": 12,
    "won": 5,
    "drawn": 4,
-   "lost": 2,
+   "lost": 3,
    "gf": 15,
-   "ga": 9,
-   "gd": 6,
+   "ga": 11,
+   "gd": 4,
    "points": 19
   },
   {
    "team": "Sisaket United",
    "logo": null,
-   "played": 13,
+   "played": 14,
    "won": 5,
-   "drawn": 3,
+   "drawn": 4,
    "lost": 5,
    "gf": 18,
    "ga": 22,
    "gd": -4,
-   "points": 18
-  },
-  {
-   "team": "Sukhothai FC",
-   "logo": "https://highlightly.net/soccer/images/teams/2369117.png",
-   "played": 14,
-   "won": 4,
-   "drawn": 4,
-   "lost": 6,
-   "gf": 18,
-   "ga": 25,
-   "gd": -7,
-   "points": 16
+   "points": 19
   },
   {
    "team": "Chonburi FC",
    "logo": "https://highlightly.net/soccer/images/teams/2359756.png",
-   "played": 14,
-   "won": 4,
+   "played": 15,
+   "won": 5,
    "drawn": 3,
    "lost": 7,
-   "gf": 17,
+   "gf": 19,
    "ga": 20,
-   "gd": -3,
-   "points": 15
+   "gd": -1,
+   "points": 18
   },
   {
    "team": "Lamphun Warrior",
    "logo": null,
-   "played": 14,
-   "won": 4,
+   "played": 15,
+   "won": 5,
    "drawn": 2,
    "lost": 8,
-   "gf": 21,
+   "gf": 23,
    "ga": 29,
-   "gd": -8,
-   "points": 14
+   "gd": -6,
+   "points": 17
+  },
+  {
+   "team": "Sukhothai FC",
+   "logo": "https://highlightly.net/soccer/images/teams/2369117.png",
+   "played": 15,
+   "won": 4,
+   "drawn": 4,
+   "lost": 7,
+   "gf": 18,
+   "ga": 27,
+   "gd": -9,
+   "points": 16
   },
   {
    "team": "Pattani",
    "logo": null,
-   "played": 14,
+   "played": 15,
    "won": 2,
-   "drawn": 3,
+   "drawn": 4,
    "lost": 9,
    "gf": 13,
    "ga": 33,
    "gd": -20,
-   "points": 9
+   "points": 10
   },
   {
    "team": "Rasi Salai United",
    "logo": null,
-   "played": 14,
+   "played": 15,
    "won": 2,
    "drawn": 1,
-   "lost": 11,
-   "gf": 15,
-   "ga": 35,
-   "gd": -20,
+   "lost": 12,
+   "gf": 16,
+   "ga": 39,
+   "gd": -23,
    "points": 7
   }
  ]
