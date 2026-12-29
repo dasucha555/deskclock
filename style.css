@@ -833,3 +833,13 @@ body.narrow .ts-ev-row { font-size: 0.9rem; }
 .fb-hd-pre { background: #1565c0; color: #ffffff; border-color: #0d47a1; }
 .fb-hd-post { background: #2e7d32; color: #ffffff; border-color: #1b5e20; }
 .fb-ctry2 { margin-top: 0; }
+
+/* ปฏิทินใหญ่: อากาศซ้าย · วันพระ/พระจันทร์ขวา */
+.bwl { position: absolute; left: 0.12em; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 0.06em; line-height: 1.1; }
+.bwl > svg { width: 0.46em; height: 0.46em; display: block; flex: none; }
+.bwt { display: flex; flex-direction: column; font-size: 0.25em; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.bwmin { color: #1e88e5; }
+.bwmax { color: #e53935; }
+.bwrn { color: #64b5f6; font-weight: 600; }
+.bwr { position: absolute; right: 0.12em; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.04em; }
+.bwr .blot, .bwr .bmo { position: static; width: 0.34em; height: 0.34em; }

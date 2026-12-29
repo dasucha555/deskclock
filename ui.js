@@ -622,6 +622,19 @@ function bcMoon(t) {
     else { s += '<circle class="mo-n" cx="10" cy="10" r="8.5"/>'; }
     return s + "</svg>";
 }
+/* ซ้าย: ไอคอนอากาศ + ต่ำสุด(บน) สูงสุด(ล่าง) + ฝน%  ·  ขวา: วันพระ + พระจันทร์ */
+function bcWeather(k) {
+    var w = appState.dailyWx[k];
+    if (!w) { return ""; }
+    var rainNum = typeof w.rain === "number";
+    var icon = (rainNum && w.rain > 0) ? '<svg viewBox="0 0 64 64">' + svgCloud("#78909C", -6) + SVG_DROPS + "</svg>" : '<svg viewBox="0 0 64 64">' + SVG_SUN + "</svg>";
+    return '<span class="bwl">' + icon + '<span class="bwt"><span class="bwmin">' + w.min + "°</span><span class=\"bwmax\">" + w.max + "°</span>" +
+           (rainNum ? '<span class="bwrn">' + w.rain + "%</span>" : "") + "</span></span>";
+}
+function bcRight(li) {
+    if (!li || (!li.phra && !li.moon)) { return ""; }
+    return '<span class="bwr">' + (li.phra ? BC_LOTUS : "") + (li.moon ? bcMoon(li.moon) : "") + "</span>";
+}
 function renderBigCal() {
     var tbl = $("bigcal");
     if (!tbl) { return; }
@@ -638,7 +651,7 @@ function renderBigCal() {
         li = lunarInfo(y, m, d);
         hol = holidayOf(y, m, d);
         cls = "bc w" + (cell % 7) + (hol ? " hol" : "") + (k === todayKey ? " today" : "");
-        inner = '<span class="bn">' + d + "</span>" + (li && li.phra ? BC_LOTUS : "") + (li && li.moon ? bcMoon(li.moon) : "") +
+        inner = '<span class="bn">' + d + "</span>" + bcWeather(k) + bcRight(li) +
                 (hol ? '<span class="bh">' + escHtml(hol) + "</span>" : "");
         html += '<td onclick="calPick(' + d + ')"><div class="' + cls + '">' + inner + "</div></td>";
         cell++;
@@ -1109,6 +1122,7 @@ function renderWeather(data, cachedTime) {
         }
     }
     appState.wxData = data;
+    if (appState.calY) { renderBigCal(); }
     appState.sky = { code: code, isDay: isDay, hour: nowKey };
     refreshClockIcons();
     appState.stripKey = "";
