@@ -5,7 +5,7 @@
 var KEY_PREFIX = "deskclock_";
 var STORAGE_KEYS = {
     radioId: KEY_PREFIX + "radio", radioVol: KEY_PREFIX + "radio_vol", radioOn: KEY_PREFIX + "radio_on", linkMode: KEY_PREFIX + "link_mode", customRadioUrl: KEY_PREFIX + "custom_url", locationId: KEY_PREFIX + "location",
-    gpsCoords: KEY_PREFIX + "gps", theme: KEY_PREFIX + "theme", dayColor: KEY_PREFIX + "daycolor",
+    gpsCoords: KEY_PREFIX + "gps", gpsAuto: KEY_PREFIX + "gps_auto", theme: KEY_PREFIX + "theme", dayColor: KEY_PREFIX + "daycolor",
     page: KEY_PREFIX + "page", fullClock: KEY_PREFIX + "fullclock", bgOpacity: KEY_PREFIX + "bg_opacity", reloadDay: KEY_PREFIX + "reload_day", shift: KEY_PREFIX + "shift", brightness: KEY_PREFIX + "brightness", weatherCache: KEY_PREFIX + "wx_cache", pmCache: KEY_PREFIX + "pm_cache"
 };
 var OLD_KEYS = ["ipad2_dash_radio_id_v2", "ipad2_dash_custom_radio_url_v2", "ipad2_dash_location_id_v3", "ipad2_dash_theme_v2", "ipad2_dash_gps_coords_v1"];
@@ -2334,6 +2334,7 @@ function onLocationDropdownChange() {
     var sel = $("loc-select");
     if (!sel || !sel.value || sel.value === appState.locationId) { return; }
     rememberLocation(appState.locationId, sel.value);
+    if (sel.value !== "gps") { appState.gpsAuto = false; savePref(STORAGE_KEYS.gpsAuto, "0"); }
     appState.locationId = sel.value; savePref(STORAGE_KEYS.locationId, appState.locationId);
     resetNews();
     fetchWeather(); fetchNews();
@@ -2522,6 +2523,7 @@ function showNearDistricts(lat, lon) {
     box.style.display = "block";
 }
 function pickDistrict(id) {
+    appState.gpsAuto = false; savePref(STORAGE_KEYS.gpsAuto, "0");
     rememberLocation(appState.locationId, id);
     appState.locationId = id; savePref(STORAGE_KEYS.locationId, id);
     setText("gps-status", "เลือกแล้ว: " + getLocationById(id).label);
@@ -2536,26 +2538,43 @@ function buildGpsLocation(lat, lon) {
              label: "📍 ตำแหน่งปัจจุบัน (ใกล้ " + near.label + ")", shortLabel: "ใกล้ " + near.shortLabel,
              lat: Math.round(lat * 10000) / 10000, lon: Math.round(lon * 10000) / 10000, search: "" };
 }
-function useCurrentPosition() {
-    if (!navigator.geolocation) { setText("gps-status", "เครื่องนี้ไม่รองรับการหาตำแหน่ง"); return; }
-    setText("gps-status", "กำลังหาตำแหน่ง... (ถ้ามีหน้าต่างถาม ให้กด อนุญาต)");
+function useCurrentPosition() { requestGps(false); }
+/* อัพเดท GPS อัตโนมัติ (ตอนเปิดเว็บ / ทุก 1 ชม.) — ทำงานเฉพาะเมื่อผู้ใช้เปิดโหมดนี้ไว้ และไม่แสดง error */
+function autoGpsUpdate() {
+    if (!appState.gpsAuto || !appState.gpsLocation) { return; }
+    requestGps(true);
+}
+function requestGps(silent) {
+    if (!navigator.geolocation) { if (!silent) { setText("gps-status", "เครื่องนี้ไม่รองรับการหาตำแหน่ง"); } return; }
+    if (!silent) { setText("gps-status", "กำลังหาตำแหน่ง... (ถ้ามีหน้าต่างถาม ให้กด อนุญาต)"); }
     navigator.geolocation.getCurrentPosition(function (pos) {
-        appState.gpsLocation = buildGpsLocation(pos.coords.latitude, pos.coords.longitude);
-        appState.locationId = "gps";
-        savePref(STORAGE_KEYS.gpsCoords, appState.gpsLocation.lat + "," + appState.gpsLocation.lon);
-        savePref(STORAGE_KEYS.locationId, "gps");
+        var prev = appState.gpsLocation, g = buildGpsLocation(pos.coords.latitude, pos.coords.longitude);
+        var changed = !prev || prev.district !== g.district || prev.province !== g.province;
+        appState.gpsLocation = g;
+        appState.lastGpsAt = new Date().getTime();
+        savePref(STORAGE_KEYS.gpsCoords, g.lat + "," + g.lon);
+        if (silent) {
+            /* อัพเดทเงียบ: ไม่เปลี่ยนโหมด ไม่เปลี่ยนอำเภอที่ผู้ใช้เลือกเอง */
+            if (appState.locationId === "gps" && changed) { resetNews(); fetchWeather(); fetchNews(); }
+            return;
+        }
+        appState.gpsAuto = true; savePref(STORAGE_KEYS.gpsAuto, "1");
+        appState.locationId = "gps"; savePref(STORAGE_KEYS.locationId, "gps");
         var acc = pos.coords.accuracy ? " (คลาดเคลื่อนประมาณ " + Math.round(pos.coords.accuracy) + " ม.)" : "";
-        setText("gps-status", "ได้ตำแหน่งแล้ว: " + appState.gpsLocation.label + acc);
+        setText("gps-status", "ได้ตำแหน่งแล้ว: " + g.label + acc);
         $("loc-search").value = "";
         populateLocationSelect("");
-        showNearDistricts(appState.gpsLocation.lat, appState.gpsLocation.lon);
+        showNearDistricts(g.lat, g.lon);
         resetNews();
         fetchWeather(); fetchNews();
     }, function (err) {
-        var msg = "หาตำแหน่งไม่สำเร็จ";
-        if (err && err.code === 1) { msg = "ไม่ได้รับอนุญาต — เปิดสิทธิ์ตำแหน่งให้เบราว์เซอร์ในการตั้งค่าเครื่อง แล้วลองใหม่"; }
-        else if (err && err.code === 2) { msg = "หาตำแหน่งไม่ได้ — ตรวจว่าเปิด Wi-Fi และบริการตำแหน่งแล้ว"; }
-        else if (err && err.code === 3) { msg = "หมดเวลาหาตำแหน่ง — ลองกดใหม่"; }
+        /* อัพเดทเงียบ: ถ้าขอไม่ได้ (เช่น ผู้ใช้เคยปฏิเสธ) คงพิกัดและอำเภอเดิมไว้ */
+        if (silent) { return; }
+        /* กดเอง: ไม่เปลี่ยนอำเภอที่เลือกอยู่ แค่แจ้งสาเหตุ */
+        var msg = "หาตำแหน่งไม่สำเร็จ (คงอำเภอเดิมไว้)";
+        if (err && err.code === 1) { msg = "ไม่ได้รับอนุญาต — เปิดสิทธิ์ตำแหน่งให้เบราว์เซอร์ในการตั้งค่าเครื่อง แล้วลองใหม่ (คงอำเภอเดิมไว้)"; }
+        else if (err && err.code === 2) { msg = "หาตำแหน่งไม่ได้ — ตรวจว่าเปิด Wi-Fi และบริการตำแหน่งแล้ว (คงอำเภอเดิมไว้)"; }
+        else if (err && err.code === 3) { msg = "หมดเวลาหาตำแหน่ง — ลองกดใหม่ (คงอำเภอเดิมไว้)"; }
         setText("gps-status", msg);
     }, { enableHighAccuracy: false, timeout: 20000, maximumAge: 10 * 60 * 1000 });
 }
@@ -3240,6 +3259,7 @@ function initDashboard() {
     if (!found) { appState.radioId = "coolfahrenheit"; }
     var gps = loadPref(STORAGE_KEYS.gpsCoords, "");
     if (gps && gps.indexOf(",") > 0) { var gp = gps.split(","); appState.gpsLocation = buildGpsLocation(parseFloat(gp[0]), parseFloat(gp[1])); }
+    appState.gpsAuto = loadPref(STORAGE_KEYS.gpsAuto, "0") === "1";
     found = (appState.locationId === "gps" && appState.gpsLocation) ? true : false;
     for (i = 0; i < THAI_LOCATIONS.length && !found; i++) { if (THAI_LOCATIONS[i].id === appState.locationId) { found = true; } }
     if (!found) { appState.locationId = DEFAULT_LOCATION_ID; }
@@ -3286,6 +3306,11 @@ function initDashboard() {
     fetchWeather();
     fetchNews();
 
+    autoGpsUpdate();
+    setInterval(autoGpsUpdate, 60 * 60 * 1000);
+    document.addEventListener("visibilitychange", function () {
+        if (!document.hidden && new Date().getTime() - (appState.lastGpsAt || 0) > 60 * 60 * 1000) { autoGpsUpdate(); }
+    }, false);
     window.addEventListener("resize", onResize, false);
     window.addEventListener("orientationchange", function () { setTimeout(onResize, 300); }, false);
     setInterval(mainTick, 1000);   /* ตัวจับเวลา 1 วินาทีตัวเดียว: นาฬิกา + ตั้งเวลาวิทยุ + ออดชั่วโมง */
