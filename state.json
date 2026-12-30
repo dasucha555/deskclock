@@ -1,6 +1,6 @@
 {
  "utc_day": "2026-12-30",
- "calls": 55,
+ "calls": 56,
  "matches": {
   "1359965162": {
    "sent": [
@@ -18,11 +18,11 @@
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2357203.png",
-   "status": "Half time",
+   "status": "Second half",
    "score": "0 - 0",
-   "clock": 45,
+   "clock": 50,
    "last": [
-    "Half time",
+    "Second half",
     "0 - 0"
    ]
   },
@@ -42,11 +42,11 @@
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2358905.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2374223.png",
-   "status": "Half time",
+   "status": "Second half",
    "score": "0 - 0",
-   "clock": 45,
+   "clock": 47,
    "last": [
-    "Half time",
+    "Second half",
     "0 - 0"
    ]
   },

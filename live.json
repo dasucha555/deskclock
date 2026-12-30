@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-30T12:03:49.809+00:00",
+ "updated_at": "2026-12-30T12:08:49.389+00:00",
  "matches": [
   {
    "id": 1403701456,
@@ -23,9 +23,9 @@
    "away": "Bangkok Glass",
    "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2357203.png",
-   "status": "Half time",
+   "status": "Second half",
    "score": "0 - 0",
-   "clock": 45
+   "clock": 50
   },
   {
    "id": 1359951546,
@@ -36,9 +36,9 @@
    "away": "Port FC",
    "home_logo": "https://highlightly.net/soccer/images/teams/2358905.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2374223.png",
-   "status": "Half time",
+   "status": "Second half",
    "score": "0 - 0",
-   "clock": 45
+   "clock": 47
   }
  ],
  "alerts": [
