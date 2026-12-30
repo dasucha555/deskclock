@@ -764,5 +764,19 @@
   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
   "home_logo": "https://highlightly.net/soccer/images/teams/2358905.png",
   "away_logo": "https://highlightly.net/soccer/images/teams/2374223.png"
+ },
+ {
+  "id": "1359965162|half",
+  "at": "2026-12-30T11:48:49.263+00:00",
+  "text": "⏸️ พักครึ่ง · Buriram United 0 - 0 Bangkok Glass (Thai League 1)",
+  "kind": "half",
+  "side": null,
+  "home": "Buriram United",
+  "away": "Bangkok Glass",
+  "score": "0 - 0",
+  "league": "Thai League 1",
+  "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+  "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
+  "away_logo": "https://highlightly.net/soccer/images/teams/2357203.png"
  }
 ]
