@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-30T12:48:49.419+00:00",
+ "updated_at": "2026-12-30T12:53:49.835+00:00",
  "matches": [
   {
    "id": 1403701456,
@@ -24,7 +24,7 @@
    "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2357203.png",
    "status": "Second half",
-   "score": "0 - 1",
+   "score": "0 - 2",
    "clock": 90
   },
   {
@@ -38,24 +38,10 @@
    "away_logo": "https://highlightly.net/soccer/images/teams/2374223.png",
    "status": "Second half",
    "score": "1 - 0",
-   "clock": 87
+   "clock": 90
   }
  ],
  "alerts": [
-  {
-   "id": "1360005159|score|1 - 1",
-   "at": "2026-12-26T11:53:55.872470+00:00",
-   "text": "⚽ สกอร์ · Prachuap 1 - 1 Ayutthaya FC (Thai League 1)",
-   "kind": "score",
-   "side": "home",
-   "home": "Prachuap",
-   "away": "Ayutthaya FC",
-   "score": "1 - 1",
-   "league": "Thai League 1",
-   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
-   "home_logo": "https://highlightly.net/soccer/images/teams/2375925.png",
-   "away_logo": "https://highlightly.net/soccer/images/teams/2386137.png"
-  },
   {
    "id": "1360006010|half",
    "at": "2026-12-26T11:53:55.872470+00:00",
@@ -737,6 +723,20 @@
    "home": "Buriram United",
    "away": "Bangkok Glass",
    "score": "0 - 1",
+   "league": "Thai League 1",
+   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+   "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
+   "away_logo": "https://highlightly.net/soccer/images/teams/2357203.png"
+  },
+  {
+   "id": "1359965162|score|0 - 2",
+   "at": "2026-12-30T12:53:49.835+00:00",
+   "text": "⚽ สกอร์ · Buriram United 0 - 2 Bangkok Glass (Thai League 1)",
+   "kind": "score",
+   "side": "away",
+   "home": "Buriram United",
+   "away": "Bangkok Glass",
+   "score": "0 - 2",
    "league": "Thai League 1",
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",

@@ -1,6 +1,6 @@
 {
  "id": "1359965162",
- "updated_at": "2026-12-30T12:33:49.869+00:00",
+ "updated_at": "2026-12-30T12:53:49.835+00:00",
  "live": true,
  "events": [
   {
@@ -13,14 +13,14 @@
   {
    "time": "45",
    "type": "Substitution",
-   "player": "Pansa Hemviboon",
+   "player": "Guilherme Bissoli",
    "assist": null,
    "team": "Buriram United"
   },
   {
    "time": "45",
    "type": "Substitution",
-   "player": "Guilherme Bissoli",
+   "player": "Pansa Hemviboon",
    "assist": null,
    "team": "Buriram United"
   },
@@ -42,6 +42,55 @@
    "time": "71",
    "type": "Substitution",
    "player": "Joao Magno",
+   "assist": null,
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "79",
+   "type": "Substitution",
+   "player": "Chanapach Buaphan",
+   "assist": null,
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "79",
+   "type": "Substitution",
+   "player": "Matheus Costa",
+   "assist": null,
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "79",
+   "type": "Substitution",
+   "player": "Anthony Belmonte",
+   "assist": null,
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "83",
+   "type": "Substitution",
+   "player": "Sebas Moyano",
+   "assist": null,
+   "team": "Buriram United"
+  },
+  {
+   "time": "89",
+   "type": "Goal",
+   "player": "Patrik Gustavsson",
+   "assist": "Raniel Santana De Vasconcelos",
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "90+3",
+   "type": "Yellow Card",
+   "player": "Nathan Pelae",
+   "assist": null,
+   "team": "Buriram United"
+  },
+  {
+   "time": "90+4",
+   "type": "Yellow Card",
+   "player": "Saharat Pongsuwan",
    "assist": null,
    "team": "Bangkok Glass"
   }

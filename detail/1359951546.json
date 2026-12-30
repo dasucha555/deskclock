@@ -1,6 +1,6 @@
 {
  "id": "1359951546",
- "updated_at": "2026-12-30T12:33:49.869+00:00",
+ "updated_at": "2026-12-30T12:53:49.835+00:00",
  "live": true,
  "events": [
   {
@@ -55,7 +55,7 @@
   {
    "time": "71",
    "type": "Substitution",
-   "player": "Noboru Shimura",
+   "player": "Bordin Phala",
    "assist": null,
    "team": "Port FC"
   },
@@ -65,6 +65,48 @@
    "player": "Teerasak Poeiphimai",
    "assist": null,
    "team": "Port FC"
+  },
+  {
+   "time": "71",
+   "type": "Substitution",
+   "player": "Noboru Shimura",
+   "assist": null,
+   "team": "Port FC"
+  },
+  {
+   "time": "82",
+   "type": "Substitution",
+   "player": "Sanukran Thinjom",
+   "assist": null,
+   "team": "Chiangrai United"
+  },
+  {
+   "time": "84",
+   "type": "Substitution",
+   "player": "Lucas Tocantins",
+   "assist": null,
+   "team": "Port FC"
+  },
+  {
+   "time": "85",
+   "type": "Yellow Card",
+   "player": "Chaiyaphon Otton",
+   "assist": null,
+   "team": "Port FC"
+  },
+  {
+   "time": "87",
+   "type": "Substitution",
+   "player": "Douglas De Souza Nascimento",
+   "assist": null,
+   "team": "Chiangrai United"
+  },
+  {
+   "time": "88",
+   "type": "Yellow Card",
+   "player": "Wendell",
+   "assist": null,
+   "team": "Chiangrai United"
   }
  ]
 }

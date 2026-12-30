@@ -820,5 +820,19 @@
   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
   "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
   "away_logo": "https://highlightly.net/soccer/images/teams/2357203.png"
+ },
+ {
+  "id": "1359965162|score|0 - 2",
+  "at": "2026-12-30T12:53:49.835+00:00",
+  "text": "⚽ สกอร์ · Buriram United 0 - 2 Bangkok Glass (Thai League 1)",
+  "kind": "score",
+  "side": "away",
+  "home": "Buriram United",
+  "away": "Bangkok Glass",
+  "score": "0 - 2",
+  "league": "Thai League 1",
+  "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+  "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
+  "away_logo": "https://highlightly.net/soccer/images/teams/2357203.png"
  }
 ]
