@@ -1,6 +1,6 @@
 {
  "id": "1359965162",
- "updated_at": "2026-12-30T12:18:49.760+00:00",
+ "updated_at": "2026-12-30T12:33:49.869+00:00",
  "live": true,
  "events": [
   {
@@ -28,6 +28,20 @@
    "time": "59",
    "type": "Yellow Card",
    "player": "Chanapach Buaphan",
+   "assist": null,
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "62",
+   "type": "Substitution",
+   "player": "Anuntachok Yodsangwal",
+   "assist": null,
+   "team": "Buriram United"
+  },
+  {
+   "time": "71",
+   "type": "Substitution",
+   "player": "Joao Magno",
    "assist": null,
    "team": "Bangkok Glass"
   }

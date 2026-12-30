@@ -1,6 +1,6 @@
 {
  "id": "1359951546",
- "updated_at": "2026-12-30T12:18:49.760+00:00",
+ "updated_at": "2026-12-30T12:33:49.869+00:00",
  "live": true,
  "events": [
   {
@@ -42,6 +42,27 @@
    "time": "53",
    "type": "Yellow Card",
    "player": "Bordin Phala",
+   "assist": null,
+   "team": "Port FC"
+  },
+  {
+   "time": "66",
+   "type": "Goal",
+   "player": "Jorge Eduardo Silva Costa",
+   "assist": "Wanderson Papaterra Matos",
+   "team": "Chiangrai United"
+  },
+  {
+   "time": "71",
+   "type": "Substitution",
+   "player": "Noboru Shimura",
+   "assist": null,
+   "team": "Port FC"
+  },
+  {
+   "time": "71",
+   "type": "Substitution",
+   "player": "Teerasak Poeiphimai",
    "assist": null,
    "team": "Port FC"
   }
