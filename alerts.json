@@ -708,5 +708,19 @@
   "league_logo": "https://highlightly.net/soccer/images/leagues/764982.png",
   "home_logo": null,
   "away_logo": "https://highlightly.net/soccer/images/teams/2363160.png"
+ },
+ {
+  "id": "1403701456|half",
+  "at": "2026-12-30T08:53:33.707+00:00",
+  "text": "⏸️ พักครึ่ง · Ayutthaya Pk 1 - 0 Ratchaburi (League Cup)",
+  "kind": "half",
+  "side": null,
+  "home": "Ayutthaya Pk",
+  "away": "Ratchaburi",
+  "score": "1 - 0",
+  "league": "League Cup",
+  "league_logo": "https://highlightly.net/soccer/images/leagues/764982.png",
+  "home_logo": null,
+  "away_logo": "https://highlightly.net/soccer/images/teams/2363160.png"
  }
 ]
