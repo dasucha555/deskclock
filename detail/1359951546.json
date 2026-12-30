@@ -1,6 +1,6 @@
 {
  "id": "1359951546",
- "updated_at": "2026-12-30T11:58:49.349+00:00",
+ "updated_at": "2026-12-30T12:18:49.760+00:00",
  "live": true,
  "events": [
   {
@@ -23,6 +23,27 @@
    "player": "Zé Ricardo",
    "assist": null,
    "team": "Chiangrai United"
+  },
+  {
+   "time": "45",
+   "type": "Substitution",
+   "player": "Sittha Boonlha",
+   "assist": null,
+   "team": "Port FC"
+  },
+  {
+   "time": "50",
+   "type": "Yellow Card",
+   "player": "Jorge Eduardo Silva Costa",
+   "assist": null,
+   "team": "Chiangrai United"
+  },
+  {
+   "time": "53",
+   "type": "Yellow Card",
+   "player": "Bordin Phala",
+   "assist": null,
+   "team": "Port FC"
   }
  ]
 }
