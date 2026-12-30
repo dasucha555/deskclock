@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-30T09:03:33.275+00:00",
+ "updated_at": "2026-12-30T09:08:33.392+00:00",
  "matches": [
   {
    "id": 1403701456,
@@ -10,9 +10,9 @@
    "away": "Ratchaburi",
    "home_logo": null,
    "away_logo": "https://highlightly.net/soccer/images/teams/2363160.png",
-   "status": "Half time",
+   "status": "Second half",
    "score": "1 - 0",
-   "clock": 45
+   "clock": 46
   },
   {
    "id": 1359965162,
