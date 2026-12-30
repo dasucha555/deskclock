@@ -1,6 +1,6 @@
 {
  "utc_day": "2026-12-30",
- "calls": 50,
+ "calls": 51,
  "matches": {
   "1359965162": {
    "sent": [
@@ -28,7 +28,8 @@
   },
   "1359951546": {
    "sent": [
-    "kickoff"
+    "kickoff",
+    "half"
    ],
    "id": 1359951546,
    "group": "TH",
@@ -41,11 +42,11 @@
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2358905.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2374223.png",
-   "status": "First half",
+   "status": "Half time",
    "score": "0 - 0",
    "clock": 45,
    "last": [
-    "First half",
+    "Half time",
     "0 - 0"
    ]
   },

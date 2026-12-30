@@ -778,5 +778,19 @@
   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
   "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
   "away_logo": "https://highlightly.net/soccer/images/teams/2357203.png"
+ },
+ {
+  "id": "1359951546|half",
+  "at": "2026-12-30T11:53:49.757+00:00",
+  "text": "⏸️ พักครึ่ง · Chiangrai United 0 - 0 Port FC (Thai League 1)",
+  "kind": "half",
+  "side": null,
+  "home": "Chiangrai United",
+  "away": "Port FC",
+  "score": "0 - 0",
+  "league": "Thai League 1",
+  "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+  "home_logo": "https://highlightly.net/soccer/images/teams/2358905.png",
+  "away_logo": "https://highlightly.net/soccer/images/teams/2374223.png"
  }
 ]
