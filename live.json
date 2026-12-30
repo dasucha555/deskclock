@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-30T09:53:33.423+00:00",
+ "updated_at": "2026-12-30T09:58:33.924+00:00",
  "matches": [
   {
    "id": 1403701456,
@@ -10,7 +10,7 @@
    "away": "Ratchaburi",
    "home_logo": null,
    "away_logo": "https://highlightly.net/soccer/images/teams/2363160.png",
-   "status": "Second half",
+   "status": "Finished",
    "score": "1 - 0",
    "clock": 90
   },
@@ -42,11 +42,6 @@
   }
  ],
  "alerts": [
-  {
-   "id": "1360001755|full",
-   "at": "2026-12-23T14:18:03.024028+00:00",
-   "text": "🏁 หมดเวลา · Uthai Thani 1 - 1 Buriram United (Thai League 1)"
-  },
   {
    "id": "1360000904|full",
    "at": "2026-12-23T14:18:03.024028+00:00",
@@ -697,6 +692,20 @@
    "at": "2026-12-30T08:53:33.707+00:00",
    "text": "⏸️ พักครึ่ง · Ayutthaya Pk 1 - 0 Ratchaburi (League Cup)",
    "kind": "half",
+   "side": null,
+   "home": "Ayutthaya Pk",
+   "away": "Ratchaburi",
+   "score": "1 - 0",
+   "league": "League Cup",
+   "league_logo": "https://highlightly.net/soccer/images/leagues/764982.png",
+   "home_logo": null,
+   "away_logo": "https://highlightly.net/soccer/images/teams/2363160.png"
+  },
+  {
+   "id": "1403701456|full",
+   "at": "2026-12-30T09:58:33.924+00:00",
+   "text": "🏁 หมดเวลา · Ayutthaya Pk 1 - 0 Ratchaburi (League Cup)",
+   "kind": "full",
    "side": null,
    "home": "Ayutthaya Pk",
    "away": "Ratchaburi",
