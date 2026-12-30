@@ -694,5 +694,19 @@
   "league_logo": "https://highlightly.net/soccer/images/leagues/764982.png",
   "home_logo": null,
   "away_logo": "https://highlightly.net/soccer/images/teams/2363160.png"
+ },
+ {
+  "id": "1403701456|score|1 - 0",
+  "at": "2026-12-30T08:43:33.552+00:00",
+  "text": "⚽ สกอร์ · Ayutthaya Pk 1 - 0 Ratchaburi (League Cup)",
+  "kind": "score",
+  "side": "home",
+  "home": "Ayutthaya Pk",
+  "away": "Ratchaburi",
+  "score": "1 - 0",
+  "league": "League Cup",
+  "league_logo": "https://highlightly.net/soccer/images/leagues/764982.png",
+  "home_logo": null,
+  "away_logo": "https://highlightly.net/soccer/images/teams/2363160.png"
  }
 ]
