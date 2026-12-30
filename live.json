@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-30T12:53:49.835+00:00",
+ "updated_at": "2026-12-30T12:58:49.107+00:00",
  "matches": [
   {
    "id": 1403701456,
@@ -23,7 +23,7 @@
    "away": "Bangkok Glass",
    "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2357203.png",
-   "status": "Second half",
+   "status": "Finished",
    "score": "0 - 2",
    "clock": 90
   },
@@ -36,40 +36,12 @@
    "away": "Port FC",
    "home_logo": "https://highlightly.net/soccer/images/teams/2358905.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2374223.png",
-   "status": "Second half",
+   "status": "Finished",
    "score": "1 - 0",
    "clock": 90
   }
  ],
  "alerts": [
-  {
-   "id": "1360006010|half",
-   "at": "2026-12-26T11:53:55.872470+00:00",
-   "text": "⏸️ พักครึ่ง · Buriram United 1 - 0 Bangkok United (Thai League 1)",
-   "kind": "half",
-   "side": null,
-   "home": "Buriram United",
-   "away": "Bangkok United",
-   "score": "1 - 0",
-   "league": "Thai League 1",
-   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
-   "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
-   "away_logo": "https://highlightly.net/soccer/images/teams/2358054.png"
-  },
-  {
-   "id": "1360006010|score|1 - 0",
-   "at": "2026-12-26T11:53:55.872470+00:00",
-   "text": "⚽ สกอร์ · Buriram United 1 - 0 Bangkok United (Thai League 1)",
-   "kind": "score",
-   "side": "home",
-   "home": "Buriram United",
-   "away": "Bangkok United",
-   "score": "1 - 0",
-   "league": "Thai League 1",
-   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
-   "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
-   "away_logo": "https://highlightly.net/soccer/images/teams/2358054.png"
-  },
   {
    "id": "1360004308|kickoff",
    "at": "2026-12-26T12:03:55.750529+00:00",
@@ -741,6 +713,34 @@
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2357203.png"
+  },
+  {
+   "id": "1359965162|full",
+   "at": "2026-12-30T12:58:49.107+00:00",
+   "text": "🏁 หมดเวลา · Buriram United 0 - 2 Bangkok Glass (Thai League 1)",
+   "kind": "full",
+   "side": null,
+   "home": "Buriram United",
+   "away": "Bangkok Glass",
+   "score": "0 - 2",
+   "league": "Thai League 1",
+   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+   "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
+   "away_logo": "https://highlightly.net/soccer/images/teams/2357203.png"
+  },
+  {
+   "id": "1359951546|full",
+   "at": "2026-12-30T12:58:49.107+00:00",
+   "text": "🏁 หมดเวลา · Chiangrai United 1 - 0 Port FC (Thai League 1)",
+   "kind": "full",
+   "side": null,
+   "home": "Chiangrai United",
+   "away": "Port FC",
+   "score": "1 - 0",
+   "league": "Thai League 1",
+   "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
+   "home_logo": "https://highlightly.net/soccer/images/teams/2358905.png",
+   "away_logo": "https://highlightly.net/soccer/images/teams/2374223.png"
   }
  ]
 }

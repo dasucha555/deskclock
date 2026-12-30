@@ -1,7 +1,7 @@
 {
  "id": "1359951546",
- "updated_at": "2026-12-30T12:53:49.835+00:00",
- "live": true,
+ "updated_at": "2026-12-30T12:58:49.107+00:00",
+ "live": false,
  "events": [
   {
    "time": "26",
@@ -55,7 +55,7 @@
   {
    "time": "71",
    "type": "Substitution",
-   "player": "Bordin Phala",
+   "player": "Noboru Shimura",
    "assist": null,
    "team": "Port FC"
   },
@@ -69,7 +69,7 @@
   {
    "time": "71",
    "type": "Substitution",
-   "player": "Noboru Shimura",
+   "player": "Bordin Phala",
    "assist": null,
    "team": "Port FC"
   },
@@ -105,6 +105,20 @@
    "time": "88",
    "type": "Yellow Card",
    "player": "Wendell",
+   "assist": null,
+   "team": "Chiangrai United"
+  },
+  {
+   "time": "90+3",
+   "type": "Substitution",
+   "player": "Robson Santos Do Carmo Junior",
+   "assist": null,
+   "team": "Chiangrai United"
+  },
+  {
+   "time": "90+3",
+   "type": "Substitution",
+   "player": "Jorge Eduardo Silva Costa",
    "assist": null,
    "team": "Chiangrai United"
   }

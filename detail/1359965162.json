@@ -1,7 +1,7 @@
 {
  "id": "1359965162",
- "updated_at": "2026-12-30T12:53:49.835+00:00",
- "live": true,
+ "updated_at": "2026-12-30T12:58:49.107+00:00",
+ "live": false,
  "events": [
   {
    "time": "37",
@@ -13,14 +13,14 @@
   {
    "time": "45",
    "type": "Substitution",
-   "player": "Guilherme Bissoli",
+   "player": "Pansa Hemviboon",
    "assist": null,
    "team": "Buriram United"
   },
   {
    "time": "45",
    "type": "Substitution",
-   "player": "Pansa Hemviboon",
+   "player": "Guilherme Bissoli",
    "assist": null,
    "team": "Buriram United"
   },
@@ -93,6 +93,20 @@
    "player": "Saharat Pongsuwan",
    "assist": null,
    "team": "Bangkok Glass"
+  },
+  {
+   "time": "90+5",
+   "type": "Goal",
+   "player": "Patrik Gustavsson",
+   "assist": "Raniel Santana De Vasconcelos",
+   "team": "Bangkok Glass"
+  },
+  {
+   "time": "90+8",
+   "type": "Substitution",
+   "player": "Theerathon Bunmathan",
+   "assist": null,
+   "team": "Buriram United"
   }
  ]
 }

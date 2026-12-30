@@ -1,13 +1,14 @@
 {
  "utc_day": "2026-12-30",
- "calls": 71,
+ "calls": 74,
  "matches": {
   "1359965162": {
    "sent": [
     "kickoff",
     "half",
     "score|0 - 1",
-    "score|0 - 2"
+    "score|0 - 2",
+    "full"
    ],
    "id": 1359965162,
    "group": "TH",
@@ -20,11 +21,11 @@
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2366564.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2357203.png",
-   "status": "Second half",
+   "status": "Finished",
    "score": "0 - 2",
    "clock": 90,
    "last": [
-    "Second half",
+    "Finished",
     "0 - 2"
    ]
   },
@@ -32,7 +33,8 @@
    "sent": [
     "kickoff",
     "half",
-    "score|1 - 0"
+    "score|1 - 0",
+    "full"
    ],
    "id": 1359951546,
    "group": "TH",
@@ -45,11 +47,11 @@
    "league_logo": "https://highlightly.net/soccer/images/leagues/252680.png",
    "home_logo": "https://highlightly.net/soccer/images/teams/2358905.png",
    "away_logo": "https://highlightly.net/soccer/images/teams/2374223.png",
-   "status": "Second half",
+   "status": "Finished",
    "score": "1 - 0",
    "clock": 90,
    "last": [
-    "Second half",
+    "Finished",
     "1 - 0"
    ]
   },
@@ -92,8 +94,8 @@
   "1360009414": 1798378205.466452,
   "1360010265": 1798380305.81957,
   "1403701456": 1798624713.924823,
-  "1359965162": 1798635229.835836,
-  "1359951546": 1798635229.835836
+  "1359965162": 1798635529.107076,
+  "1359951546": 1798635529.107076
  },
  "detail_final": {
   "1360006010": true,
@@ -104,6 +106,8 @@
   "1360007712": true,
   "1360009414": true,
   "1360010265": true,
-  "1403701456": true
+  "1403701456": true,
+  "1359965162": true,
+  "1359951546": true
  }
 }
