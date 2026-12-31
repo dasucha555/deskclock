@@ -233,7 +233,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 95;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 100;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -366,6 +366,7 @@ function layoutPage() {
     fitClock(mainH);
     layoutCalendar(mainH);
     layoutFullClock();
+    layoutBigClock();
     layoutBigCal();
     updateDeviceInfo();
 }
@@ -436,6 +437,7 @@ function syncFullClock() {
     ex.innerHTML = extra;
     if (changed || chg) { layoutFullClock(); }
     syncHeaders();
+    syncBigClock();
     layoutWatch();   /* ความสูงเปลี่ยนจริงเท่านั้นถึงจัดใหม่ · เรียกเมื่อมีข้อมูลมา/ทุกนาที ไม่ใช่ทุกวินาที */
 }
 function fitClock(mainH) {
@@ -540,6 +542,7 @@ function updateClockAndDate() {
     if (circle) { circle.style.backgroundColor = dayObj.color; }
     setText("thai-date", dayObj.name + "ที่ " + now.getDate() + " " + THAI_MONTHS[now.getMonth()] + " " + (now.getFullYear() + 543));
     setText("fc-date-text", dayObj.name + "ที่ " + now.getDate() + " " + THAI_MONTHS[now.getMonth()] + " " + (now.getFullYear() + 543));
+    setText("bcx-date", dayObj.name + "ที่ " + now.getDate() + " " + THAI_MONTHS[now.getMonth()] + " " + (now.getFullYear() + 543));
     var fcDot = $("fc-dot");
     if (fcDot) { fcDot.style.backgroundColor = dayObj.color; }
     applyClockColor();
@@ -701,9 +704,31 @@ function layoutBigCal() {
     for (i = 0; i < hs.length; i++) { hs[i].style.fontSize = hf + "px"; }
 }
 
+/* ===================== CLOCK page (นาฬิกาใหญ่สุด) ===================== */
+/* ใช้ข้อมูลชุดเดียวกับหน้าแรก: เวลา/อุณหภูมิ/ดวงอาทิตย์ (refreshClockIcons) อากาศ (#fc-wx) ข่าว (updateNewsVisibility) */
+function syncBigClock() {
+    if (setIfChanged("bcx-wx", $("fc-wx").innerHTML.replace(/ id="[^"]*"/g, ""))) { layoutBigClock(); }
+}
+function layoutBigClock() {
+    var page = $("bigclk"), el = $("bcx-clock"), mid = $("bcx-mid");
+    if (!page || !el || !mid) { return; }
+    var h = window.innerHeight, w = window.innerWidth, rem = 16 * appState.scale;
+    page.style.height = h + "px";
+    var other = $("bcx-top").offsetHeight + $("bcx-wx").offsetHeight + $("bcx-news").offsetHeight + rem * 2.4;   /* 2.4rem = ที่ของจุดเลื่อนหน้าด้านล่าง */
+    var availH = Math.max(100, h - other);
+    var availW = w - rem * 2;
+    el.style.fontSize = "100px";
+    var w100 = el.offsetWidth || 280;
+    var size = Math.max(40, Math.floor(Math.min(100 * availW / w100, availH / 0.86)));
+    el.style.fontSize = size + "px";
+    if (el.offsetWidth > availW) { size = Math.max(40, Math.floor(size * availW / el.offsetWidth)); el.style.fontSize = size + "px"; }   /* วัดซ้ำ: ถ้ายังล้นให้ย่อตามสัดส่วนจริง */
+    mid.style.height = availH + "px";
+    mid.style.paddingTop = Math.max(0, Math.floor((availH - el.offsetHeight) / 2)) + "px";
+}
+
 /* ===================== Pages: Full Clock · Home · Calendar · Menu ===================== */
 /* Normal mode: Home + (news) + (football) + 4 menu pages (last: 9 = วิทยุ, 3, 4, 5). Full Clock mode: Full Clock + Full calendar first. */
-function activePages() { return (appState.fullClock ? [0, 2] : [1]).concat(appState.newsOn ? [8] : [], appState.fbOn ? [6] : [], [5]); }
+function activePages() { return (appState.fullClock ? [0, 2] : [1]).concat([7], appState.newsOn ? [8] : [], appState.fbOn ? [6] : [], [5]); }
 /* ตอนเปิด/ปิดข่าวหรือบอล ลำดับหน้าเลื่อน: ให้อยู่หน้าเดิมต่อ */
 function stayOnPage(change) {
     var cur = activePages()[appState.page], n;
@@ -724,7 +749,7 @@ function setTrack(px, animate) {
 }
 /* คำนวณขนาดหน้าจอใหม่เมื่อ "ความสูงของส่วนที่วัดไว้เปลี่ยน" (ส่วนหัวเพิ่งโหลดเสร็จ ข้อความขึ้นบรรทัดใหม่ ข้อมูลอากาศมาถึง ฯลฯ)
    ไม่ใช่แค่ตอนหมุนจอ/ย่อขยาย: เรียกทุกวินาที ถ้าค่าที่วัดไม่เปลี่ยนก็ไม่ทำอะไร */
-var LAYOUT_WATCH = ["topbar", "bottom", "chips", "left-bottom", "fc-top", "gh2", "fc-extra", "fc-wx", "fc-news", "fc-slots-wrap", "fc-sync", "fc-hint", "bc-head"];
+var LAYOUT_WATCH = ["topbar", "bottom", "chips", "left-bottom", "fc-top", "gh2", "fc-extra", "fc-wx", "fc-news", "fc-slots-wrap", "fc-sync", "fc-hint", "bc-head", "bcx-top", "bcx-wx", "bcx-news"];
 function layoutWatch() {
     var sig = window.innerWidth + "x" + window.innerHeight, i, el;
     for (i = 0; i < LAYOUT_WATCH.length; i++) { el = $(LAYOUT_WATCH[i]); sig += "," + (el ? el.offsetHeight : 0); }
@@ -1506,6 +1531,7 @@ function updateNewsVisibility(now) {
     var wasShown = $("fc-news").style.display !== "none";
     setNewsLine($("news-line"), $("now-line"), html, link, areaCls);
     setNewsLine($("fc-news"), $("fc-wx"), html, link, areaCls);
+    setNewsLine($("bcx-news"), $("bcx-wx"), html, link, areaCls);
     if (wasShown !== !!html) { layoutPage(); layoutFullClock(); }
 }
 /* มีบอลกำลังเตะ (ESPN หรือบอลไทย) */
@@ -2655,6 +2681,7 @@ function refreshClockIcons() {
     appState.clockHtml = html;
     setHtml("clock", html);
     setHtml("fc-clock", html);
+    setHtml("bcx-clock", html);
 }
 
 /* ===================== Added: rain notice over the bottom forecast ===================== */

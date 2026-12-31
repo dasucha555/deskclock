@@ -843,3 +843,18 @@ body.narrow .ts-ev-row { font-size: 0.9rem; }
 .bwrn { color: #64b5f6; font-weight: 600; }
 .bwr { position: absolute; right: 0.12em; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.04em; }
 .bwr .blot, .bwr .bmo { position: static; width: 0.34em; height: 0.34em; }
+
+/* ===== หน้า CLOCK (นาฬิกาใหญ่สุด · ดู syncBigClock ใน ui.js) ===== */
+#bigclk { position: relative; z-index: 1; width: 100%; padding: 0.6rem 1rem 0; overflow: hidden; box-sizing: border-box; }
+#bcx-top { height: 3rem; line-height: 3rem; white-space: nowrap; overflow: hidden; margin-left: 5.6rem; margin-right: 2.8rem; }
+#bcx-date { font-size: 1.5rem; font-weight: 700; }
+#bcx-btns { float: right; }
+#bcx-btns .btn { margin-left: 0.4rem; }
+#bcx-mid { text-align: center; overflow: hidden; }
+#bcx-clock { font-weight: 700; letter-spacing: -0.045em; line-height: 0.86; white-space: nowrap; display: inline-block; font-size: 200px; }
+#bcx-wx, #bcx-news.news-line { display: block; box-sizing: border-box; height: 2.8rem; line-height: 2.8rem; margin-top: 0.4rem; padding: 0 0.8rem; border-radius: 0.8rem; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+#bcx-news.news-line { text-align: left; }
+#bcx-wx .wico { width: 2rem; height: 2rem; vertical-align: -0.55rem; margin-right: 0.3rem; }
+#bcx-wx b { font-size: 1.35rem; }
+#bcx-wx .sep { margin: 0 0.5rem; }
+body.narrow #bcx-wx, body.narrow #bcx-news.news-line { height: 2.8rem; max-height: 2.8rem; line-height: 2.8rem; white-space: nowrap; overflow: hidden; }
