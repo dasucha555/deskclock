@@ -737,7 +737,7 @@ function modeLabel() { return "โหมด: " + MODE_NAME[appState.mode]; }
 function modeButtonHtml() { return '<button type="button" class="btn" onclick="cycleMode()">' + escHtml(modeLabel()) + "</button>"; }
 function refreshModeLabels() {
     var t = modeLabel();
-    setText("btn-full-top", t); setText("fc-btn", t); setText("sw-full", t); setText("bcx-mode", t);
+    setText("btn-full-top", t); setText("fc-btn", t); setText("sw-full", t); setText("bcx-mode", t); setText("mode-menu", t);
 }
 /* ตอนเปิด/ปิดข่าวหรือบอล ลำดับหน้าเลื่อน: ให้อยู่หน้าเดิมต่อ */
 function stayOnPage(change) {
