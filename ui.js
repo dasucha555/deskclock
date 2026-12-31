@@ -6,7 +6,7 @@ var KEY_PREFIX = "deskclock_";
 var STORAGE_KEYS = {
     radioId: KEY_PREFIX + "radio", radioVol: KEY_PREFIX + "radio_vol", radioOn: KEY_PREFIX + "radio_on", linkMode: KEY_PREFIX + "link_mode", customRadioUrl: KEY_PREFIX + "custom_url", locationId: KEY_PREFIX + "location",
     gpsCoords: KEY_PREFIX + "gps", gpsAuto: KEY_PREFIX + "gps_auto", theme: KEY_PREFIX + "theme", dayColor: KEY_PREFIX + "daycolor",
-    page: KEY_PREFIX + "page", fullClock: KEY_PREFIX + "fullclock", bgOpacity: KEY_PREFIX + "bg_opacity", reloadDay: KEY_PREFIX + "reload_day", shift: KEY_PREFIX + "shift", brightness: KEY_PREFIX + "brightness", weatherCache: KEY_PREFIX + "wx_cache", pmCache: KEY_PREFIX + "pm_cache"
+    page: KEY_PREFIX + "page", mode: KEY_PREFIX + "mode", fullClock: KEY_PREFIX + "fullclock", bgOpacity: KEY_PREFIX + "bg_opacity", reloadDay: KEY_PREFIX + "reload_day", shift: KEY_PREFIX + "shift", brightness: KEY_PREFIX + "brightness", weatherCache: KEY_PREFIX + "wx_cache", pmCache: KEY_PREFIX + "pm_cache"
 };
 var OLD_KEYS = ["ipad2_dash_radio_id_v2", "ipad2_dash_custom_radio_url_v2", "ipad2_dash_location_id_v3", "ipad2_dash_theme_v2", "ipad2_dash_gps_coords_v1"];
 
@@ -20,7 +20,7 @@ var MAX_LOCATION_OPTIONS = 250;
 
 var appState = {
     radioId: "coolfahrenheit", linkMode: "auto", testSeq: 0, customRadioUrl: "", locationId: DEFAULT_LOCATION_ID, theme: "light",
-    dayColor: true, shift: false, page: 0, fullClock: false, bgOpacity: 5, lastHourKey: "", loadedAt: 0,
+    dayColor: true, shift: false, page: 0, mode: "all", fullClock: false, bgOpacity: 5, lastHourKey: "", loadedAt: 0,
     radioMode: "idle", isPlaying: false, usingBackup: false, reconnectCount: 0,
     checkTimer: null, reconnectTimer: null, weatherRetryTimer: null, newsRetryTimer: null,
     lastMinuteKey: "", lastDayKey: "", gpsLocation: null, newsPool: {},
@@ -233,7 +233,7 @@ function lunarInfo(y, m, d) {
 function holidayOf(y, m, d) { return HOLIDAYS[ymdKey(y, m, d)] || ""; }
 
 /* ===================== Holiday & web updates ===================== */
-var WEB_VERSION = 100;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
+var WEB_VERSION = 101;   /* เพิ่มเลขนี้และ "web" ใน version.json เมื่อแก้โค้ด เครื่องที่เปิดค้างจะรีโหลดเอง */
 var HOL_KEY = KEY_PREFIX + "holidays", HOL_INFO_KEY = KEY_PREFIX + "holinfo", WEB_TRIED_KEY = KEY_PREFIX + "webtried";
 var upd = { okDay: "", lastTry: 0, reloadTo: 0 };
 
@@ -405,7 +405,7 @@ function setIfChanged(id, html) { var el = $(id); if (el && el.lastHtml !== html
 var GH_IDS = ["gh2", "gh8", "gh6"];
 function syncHeaders() {
     var i, el, now = new Date(), dot = $("fc-dot"), rg = $("fc-rg"), net = $("fc-net"), html;
-    html = '<span class="ghr">' + (net ? net.outerHTML : "") + (rg ? rg.outerHTML : "") + "</span>" +
+    html = '<span class="ghr">' + modeButtonHtml() + (net ? net.outerHTML : "") + (rg ? rg.outerHTML : "") + "</span>" +
            '<span class="ghd"><span class="ghdot" style="background-color:' + (dot ? dot.style.backgroundColor : "#999") + ';"></span>' +
            THAI_DAYS[now.getDay()].name + "ที่ " + now.getDate() + " " + THAI_MONTHS_SHORT[now.getMonth()] + " " + (now.getFullYear() + 543) +
            ' <b class="ghtime">' + padZero(now.getHours()) + ":" + padZero(now.getMinutes()) + "</b></span>";
@@ -728,7 +728,17 @@ function layoutBigClock() {
 
 /* ===================== Pages: Full Clock · Home · Calendar · Menu ===================== */
 /* Normal mode: Home + (news) + (football) + 4 menu pages (last: 9 = วิทยุ, 3, 4, 5). Full Clock mode: Full Clock + Full calendar first. */
-function activePages() { return (appState.fullClock ? [0, 2] : [1]).concat([7], appState.newsOn ? [8] : [], appState.fbOn ? [6] : [], [5]); }
+/* 3 โหมดสลับด้วยปุ่มเดียว: ALL = หน้ารวม · FULL = Full Clock + ปฏิทินเต็ม · CLOCK = นาฬิกาใหญ่ + ปฏิทินเต็ม (แยกหน้า เหมาะจอเล็ก) */
+var MODE_ORDER = ["all", "full", "clock"];
+var MODE_NAME = { all: "ALL", full: "FULL", clock: "CLOCK" };
+function modePages() { return appState.mode === "clock" ? [7, 2] : (appState.mode === "full" ? [0, 2] : [1]); }
+function activePages() { return modePages().concat(appState.newsOn ? [8] : [], appState.fbOn ? [6] : [], [5]); }
+function modeLabel() { return "โหมด: " + MODE_NAME[appState.mode]; }
+function modeButtonHtml() { return '<button type="button" class="btn" onclick="cycleMode()">' + escHtml(modeLabel()) + "</button>"; }
+function refreshModeLabels() {
+    var t = modeLabel();
+    setText("btn-full-top", t); setText("fc-btn", t); setText("sw-full", t); setText("bcx-mode", t);
+}
 /* ตอนเปิด/ปิดข่าวหรือบอล ลำดับหน้าเลื่อน: ให้อยู่หน้าเดิมต่อ */
 function stayOnPage(change) {
     var cur = activePages()[appState.page], n;
@@ -797,19 +807,23 @@ function goPage(n, instant) {
     if (onNewsPage()) { showNewsPage(false); }
 }
 function goMenu() { goPage(activePages().indexOf(5)); }
-function toggleFullClock() {
-    appState.fullClock = !appState.fullClock;
+function cycleMode() {
+    var i = MODE_ORDER.indexOf(appState.mode);
+    appState.mode = MODE_ORDER[(i + 1) % MODE_ORDER.length];
+    appState.fullClock = appState.mode !== "all";
+    savePref(STORAGE_KEYS.mode, appState.mode);
     savePref(STORAGE_KEYS.fullClock, appState.fullClock ? "1" : "0");
     appState.page = 0;
     savePref(STORAGE_KEYS.page, 0);
-    refreshSwitches();
+    refreshModeLabels();
+    syncHeaders();
     appState.lastMinuteKey = "";
     updateClockAndDate();
     syncFullClock();
-    renderCalendar();   /* ต้องวาดก่อน layoutPage: วาดใหม่ทีหลังจะทำให้ความสูงช่องวันที่หาย ปฏิทินหด */
+    renderCalendar();
     layoutPage();
-    goPage(0, true);
 }
+function toggleFullClock() { cycleMode(); }
 var swipe = { on: false, lock: "", x0: 0, y0: 0, dx: 0 };
 function isFormTag(t) {
     var tag = t && t.tagName ? t.tagName.toLowerCase() : "";
@@ -2404,7 +2418,7 @@ function onThemeChange() { applyTheme($("theme-select").value); }
 function refreshSwitches() {
     $("sw-daycolor").className = "sw" + (appState.dayColor ? " on" : "");
     $("sw-shift").className = "sw" + (appState.shift ? " on" : "");
-    $("sw-full").className = "sw" + (appState.fullClock ? " on" : "");
+    refreshModeLabels();
     $("sw-gps").className = "sw" + (appState.gpsAuto ? " on" : "");
     var nb = $("gps-near");
     if (nb) { nb.style.display = (!appState.gpsAuto && nb.innerHTML) ? "block" : "none"; }
@@ -3304,7 +3318,9 @@ function initDashboard() {
     appState.theme = loadPref(STORAGE_KEYS.theme, "light");
     appState.dayColor = loadPref(STORAGE_KEYS.dayColor, "1") === "1";
     appState.shift = loadPref(STORAGE_KEYS.shift, "0") === "1";
-    appState.fullClock = loadPref(STORAGE_KEYS.fullClock, "0") === "1";
+    var savedMode = loadPref(STORAGE_KEYS.mode, "");
+    appState.mode = MODE_NAME[savedMode] ? savedMode : (loadPref(STORAGE_KEYS.fullClock, "0") === "1" ? "full" : "all");
+    appState.fullClock = appState.mode !== "all";
     appState.bgOpacity = parseInt(loadPref(STORAGE_KEYS.bgOpacity, "5"), 10);
     if (isNaN(appState.bgOpacity)) { appState.bgOpacity = 5; }
     appState.loadedAt = new Date().getTime();
