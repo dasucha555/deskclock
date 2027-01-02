@@ -239,6 +239,7 @@ body.narrow #dl-date, body.narrow #sunwrap { display: table-cell; }
 body.narrow #corner { max-width: 100%; float: none; text-align: left; padding: 0.2rem 0 0 0; }
 body.narrow #date-area { max-width: 100%; float: none; }
 body.narrow #topbar { height: auto; }
+body.narrow #lunar-line { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.6; }
 body.narrow #chips { height: auto; white-space: normal; }
 body.narrow #screen { padding-bottom: 2.4rem; }
 body.narrow .chip { margin-bottom: 0.3rem; }
